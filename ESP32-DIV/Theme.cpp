@@ -11,9 +11,14 @@ uint16_t uiUniversalColor() {
 }
 
 void applyThemeToPalette(Theme t) {
-  const uint16_t universal = accentColor565(settings().accentColor);
+  uint16_t universal = accentColor565(settings().accentColor);
 
   if (t == Theme::Light) {
+    // Match ESP32-DIV-Design-01.pdf Light Theme (Page 1 center): high-contrast
+    // deep emerald #0F7B60 when MK Green or White preset is active on pale surface.
+    if (settings().accentColor == 2 || settings().accentColor == 7) {
+      universal = D01_MINT_LIGHT;
+    }
     UI.bg     =  BG_Light;
     UI.fg     =  FG_Light;
     UI.icon   =  universal;
@@ -21,12 +26,11 @@ void applyThemeToPalette(Theme t) {
     UI.line   =  LINE_Light;
     UI.accent =  universal;
     UI.lable  =  L_Light;
-    UI.warn   =  universal;
-    UI.ok     =  GREEN;
+    UI.warn   =  D01_AMBER;
+    UI.ok     =  D01_MINT_LIGHT;
     UI.highlight = HIGHLIGHT_Light;
     UI.shadow    = SHADOW_Light;
     UI.motif     = MOTIF_Light;
-
   } else {
     UI.bg     =  BG_Dark;
     UI.fg     =  FG_Dark;
@@ -35,8 +39,8 @@ void applyThemeToPalette(Theme t) {
     UI.line   =  LINE_Dark;
     UI.accent =  universal;
     UI.lable  =  L_Dark;
-    UI.warn   =  universal;
-    UI.ok     =  GREEN;
+    UI.warn   =  D01_AMBER;
+    UI.ok     =  D01_MINT;
     UI.highlight = HIGHLIGHT_Dark;
     UI.shadow    = SHADOW_Dark;
     UI.motif     = MOTIF_Dark;

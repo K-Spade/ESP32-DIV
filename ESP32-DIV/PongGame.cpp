@@ -89,17 +89,18 @@ int16_t clampPaddle(int16_t y) {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
   canvas().setTextColor(TFT_GREEN, TFT_NAVY);
-  canvas().setCursor(2, 4);
+  canvas().setCursor(6, 4);
   canvas().print(F("YOU "));
   canvas().print(playerScore);
   canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor((GAME_WIDTH / 2) - 15, 4);
+  canvas().setCursor((GAME_WIDTH / 2) - 14, 4);
   canvas().print(F("PONG"));
   canvas().setTextColor(TFT_RED, TFT_NAVY);
-  canvas().setCursor(GAME_WIDTH - 42, 4);
+  canvas().setCursor(GAME_WIDTH - 40, 4);
   canvas().print(F("AI "));
   canvas().print(aiScore);
 }
@@ -110,12 +111,13 @@ void drawFrame() {
   for (int16_t y = PLAY_TOP + 3; y < GAME_HEIGHT; y += 9)
     canvas().fillRect((GAME_WIDTH / 2) - 1, y, 2, 4, TFT_DARKGREY);
 
-  canvas().fillRect(PLAYER_X, playerY, PADDLE_WIDTH,
-                    PADDLE_HEIGHT, TFT_GREEN);
-  canvas().fillRect(AI_X, aiY, PADDLE_WIDTH,
-                    PADDLE_HEIGHT, TFT_RED);
-  canvas().fillRect(ballX / FIXED_SCALE, ballY / FIXED_SCALE,
-                    BALL_SIZE, BALL_SIZE, TFT_WHITE);
+  canvas().fillRoundRect(PLAYER_X, playerY, PADDLE_WIDTH,
+                         PADDLE_HEIGHT, 2, TFT_GREEN);
+  canvas().fillRoundRect(AI_X, aiY, PADDLE_WIDTH,
+                         PADDLE_HEIGHT, 2, TFT_RED);
+  canvas().fillCircle(ballX / FIXED_SCALE + BALL_SIZE / 2,
+                      ballY / FIXED_SCALE + BALL_SIZE / 2,
+                      BALL_SIZE / 2, TFT_WHITE);
   presentFrame();
 }
 
@@ -161,16 +163,16 @@ void setBounceFromPaddle(int16_t paddleY) {
 void finishMatch(bool won) {
   matchFinished = true;
   playerWon = won;
-  canvas().fillRect(12, 43, GAME_WIDTH - 24, 49, TFT_BLACK);
-  canvas().drawRect(12, 43, GAME_WIDTH - 24, 49,
-                    won ? TFT_GREEN : TFT_RED);
+  const uint8_t edge = won ? TFT_GREEN : TFT_YELLOW;
+  canvas().fillRoundRect(16, 98, GAME_WIDTH - 32, 64, 7, TFT_NAVY);
+  canvas().drawRoundRect(16, 98, GAME_WIDTH - 32, 64, 7, edge);
   canvas().setTextDatum(TC_DATUM);
-  canvas().setTextColor(won ? TFT_GREEN : TFT_RED, TFT_BLACK);
+  canvas().setTextColor(edge, TFT_NAVY);
   canvas().drawString(won ? "YOU WIN" : "AI WINS",
-                      GAME_WIDTH / 2, 48, 2);
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
-  canvas().drawString("Direction: retry", GAME_WIDTH / 2, 69, 1);
-  canvas().drawString("Center: exit", GAME_WIDTH / 2, 80, 1);
+                      GAME_WIDTH / 2, 106, 2);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().drawString("Direction: retry", GAME_WIDTH / 2, 130, 1);
+  canvas().drawString("Center: exit", GAME_WIDTH / 2, 144, 1);
   canvas().setTextDatum(TL_DATUM);
   presentFrame();
 }
@@ -279,8 +281,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, GAME_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

@@ -4,6 +4,8 @@
 #include "freertos/ringbuf.h"
 #include "KeyboardUI.h"
 #include "NrfSupervisor.h"
+#include "RfAndGpsTools.h"
+#include "SdAtomicWrite.h"
 #include "Touchscreen.h"
 #include "config.h"
 #include "icon.h"
@@ -572,16 +574,16 @@ namespace {
 #define TFT_BLACK FEATURE_BG
 
 #ifndef FEATURE_TEXT
-#define FEATURE_TEXT ORANGE
+#define FEATURE_TEXT UI_ACCENT
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE 0xFFFF
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
 #undef TFT_WHITE
 #endif
-#define TFT_WHITE FEATURE_TEXT
+#define TFT_WHITE UI_TEXT
 
 #ifdef WHITE
 #undef WHITE
@@ -1051,6 +1053,8 @@ enum class SubGhzOwner : uint8_t {
   Jammer,
   Brute,
   Detector,
+  Waterfall,
+  PulseScope,
 };
 
 static bool s_subghzLifecycleActive = false;
@@ -3563,8 +3567,12 @@ static bool sameCatalogProfile(const SubGhzParsedCapture& a,
 static void appendCatalogEntry(const String& path,
                                const SubGhzParsedCapture& parsed,
                                uint16_t localIndex, bool binarySource) {
-  for (const auto& existing : sdCaptures) {
-    if (sameCatalogProfile(existing, parsed)) return;
+  for (size_t idx = 0; idx < sdCaptures.size(); ++idx) {
+    // Never hide distinct .sub files on SD that happen to share pulse count/name.
+    if (!binarySource && !sdBinarySources[idx] && sdFiles[idx] != path) {
+      continue;
+    }
+    if (sameCatalogProfile(sdCaptures[idx], parsed)) return;
   }
   sdFiles.push_back(path);
   sdCaptures.push_back(parsed);
@@ -5812,17 +5820,11 @@ void subBruteLoop() {
   }
   bruteHandleNavButtons();
 
-#if HAS_PCF8574_BUTTONS
-  const int btnLeftState = pcf.digitalRead(BTN_LEFT);
-  const int btnRightState = pcf.digitalRead(BTN_RIGHT);
-  const int btnUpState = pcf.digitalRead(BTN_UP);
-  const int btnDownState = pcf.digitalRead(BTN_DOWN);
-#else
+  // Use thread-safe I2C-serialized button reader to avoid colliding with Core 0 IP5306!
   const int btnLeftState = isPhysicalButtonPressed(BTN_LEFT) ? LOW : HIGH;
   const int btnRightState = isPhysicalButtonPressed(BTN_RIGHT) ? LOW : HIGH;
   const int btnUpState = isPhysicalButtonPressed(BTN_UP) ? LOW : HIGH;
   const int btnDownState = isPhysicalButtonPressed(BTN_DOWN) ? LOW : HIGH;
-#endif
 
   if (btnLeftState == LOW && millis() - s_lastDebounce > kDebounceMs) {
     adjustFocused(-1);
@@ -6518,6 +6520,544 @@ void lifecycleFlushLogs() {
 
 }  // namespace jammingdetector
 
+// ─────────────────────────────────────────────────────────────────────────────
+// SubGhzWaterfall: Multi-Band Sub-GHz Spectrum + Peak Hold + Color Waterfall
+// ─────────────────────────────────────────────────────────────────────────────
+namespace SubGhzWaterfall {
+
+namespace {
+struct BandPreset {
+  const char* name;
+  float startMhz;
+  float stopMhz;
+};
+
+static constexpr BandPreset kBands[4] = {
+    {"315 ISM", 313.50f, 316.50f},
+    {"433.92",  432.42f, 435.42f},
+    {"868.35",  866.85f, 869.85f},
+    {"915 ISM", 902.00f, 928.00f},
+};
+
+static constexpr int kBins  = 55;
+static constexpr int kPlotX = 10;
+static constexpr int kPlotW = 220;
+static constexpr int kSpecY = 48;
+static constexpr int kSpecH = 54;
+static constexpr int kWfY   = 108;
+static constexpr int kWfH   = 136;
+
+static uint16_t* s_wfImg = nullptr; // Allocated ONLY while open (59.8 KB)
+static int8_t s_binDbm[kBins];
+static int8_t s_binPeak[kBins];
+static int s_bandIdx = 1; // 433.92 MHz default
+static int s_cursorBin = kBins / 2;
+static bool s_peakHold = true;
+static bool s_ccReady = false;
+
+static float binToMhz(int bin) {
+  const auto& b = kBands[s_bandIdx];
+  return b.startMhz + ((b.stopMhz - b.startMhz) * (float)bin) / (float)(kBins - 1);
+}
+
+static void resetBins() {
+  for (int i = 0; i < kBins; ++i) {
+    s_binDbm[i] = -104;
+    s_binPeak[i] = -104;
+  }
+  if (s_wfImg) {
+    memset(s_wfImg, 0, kPlotW * kWfH * sizeof(uint16_t));
+  }
+}
+
+static void sweepOnce() {
+  for (int i = 0; i < kBins; ++i) {
+    int dbm = -102;
+    if (s_ccReady) {
+      ELECHOUSE_cc1101.setMHZ(binToMhz(i));
+      ELECHOUSE_cc1101.SetRx();
+      delayMicroseconds(380);
+      dbm = ELECHOUSE_cc1101.getRssi();
+    }
+    dbm = constrain(dbm, -108, -25);
+    s_binDbm[i] = (int8_t)dbm;
+    if (dbm > s_binPeak[i]) s_binPeak[i] = (int8_t)dbm;
+  }
+
+  if (!s_wfImg) return;
+  memmove(s_wfImg + kPlotW, s_wfImg, (size_t)(kPlotW * (kWfH - 1) * sizeof(uint16_t)));
+  for (int x = 0; x < kPlotW; ++x) {
+    const int b0 = (x * (kBins - 1)) / (kPlotW - 1);
+    s_wfImg[x] = RfWaterfallPalette::rssiToHeat565(s_binDbm[b0], -105, -35);
+  }
+}
+
+static void drawFrame(bool fullChrome) {
+  if (fullChrome) {
+    subghzClearBody(UI_BG);
+    drawStatusBar(readBatteryVoltage(), true);
+    setTouchNavLabels("Band", "Peak", "Exit", "Reset", "Next");
+    subghzRedrawNavChrome();
+
+    tft.setTextDatum(TL_DATUM);
+    tft.setTextFont(2);
+    tft.setTextColor(UI_ICON, UI_BG);
+    tft.setCursor(10, 22);
+    tft.print("RF Waterfall");
+  }
+
+  // Top-right band badge (NÁVRH 01 style)
+  tft.fillRoundRect(156, 21, 74, 20, 6, UI_FG);
+  tft.drawRoundRect(156, 21, 74, 20, 6, D01_PINK);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(D01_PINK, UI_FG);
+  tft.drawString(kBands[s_bandIdx].name, 193, 31, 1);
+  tft.setTextDatum(TL_DATUM);
+
+  // Spectrum box
+  tft.fillRect(kPlotX, kSpecY, kPlotW, kSpecH, UI_LABLE);
+  tft.drawRoundRect(kPlotX - 1, kSpecY - 1, kPlotW + 2, kSpecH + 2, 4, UI_LINE);
+
+  auto dbmToY = [](int dbm) -> int {
+    const int cl = constrain(dbm, -106, -26);
+    return kSpecY + kSpecH - 2 - ((cl + 106) * (kSpecH - 4)) / 80;
+  };
+
+  for (int x = 0; x < kPlotW - 1; ++x) {
+    const int b0 = (x * (kBins - 1)) / (kPlotW - 1);
+    const int b1 = ((x + 1) * (kBins - 1)) / (kPlotW - 1);
+    if (s_peakHold) {
+      tft.drawPixel(kPlotX + x, dbmToY(s_binPeak[b0]), D01_AMBER);
+    }
+    tft.drawLine(kPlotX + x, dbmToY(s_binDbm[b0]),
+                 kPlotX + x + 1, dbmToY(s_binDbm[b1]), UI_ACCENT);
+  }
+
+  const int curX = kPlotX + (s_cursorBin * (kPlotW - 1)) / (kBins - 1);
+  tft.drawFastVLine(curX, kSpecY + 1, kSpecH - 2, WHITE);
+
+  if (s_wfImg) {
+    tft.drawRect(kPlotX - 1, kWfY - 1, kPlotW + 2, kWfH + 2, UI_LINE);
+    tft.pushImage(kPlotX, kWfY, kPlotW, kWfH, s_wfImg);
+  }
+
+  // Bottom marker readout
+  tft.fillRect(10, 248, 220, 20, UI_BG);
+  char info[64];
+  snprintf(info, sizeof(info), "%.2f MHz | %d dBm (Pk %d)",
+           binToMhz(s_cursorBin), (int)s_binDbm[s_cursorBin], (int)s_binPeak[s_cursorBin]);
+  tft.setTextFont(1);
+  tft.setTextColor(UI_ICON, UI_BG);
+  tft.setCursor(10, 252);
+  tft.print(info);
+}
+
+} // namespace
+
+void lifecycleShutdown() {
+  if (s_wfImg) {
+    free(s_wfImg);
+    s_wfImg = nullptr;
+  }
+  s_ccReady = false;
+}
+
+void Setup() {
+  pauseBackgroundRadioTasks();
+  s_subghzOwner = SubGhzOwner::Waterfall;
+  setTouchButtonInputEnabled(true);
+  subghzDrainButtons();
+
+  if (!s_wfImg) {
+    s_wfImg = static_cast<uint16_t*>(malloc(kPlotW * kWfH * sizeof(uint16_t)));
+  }
+  resetBins();
+
+  s_ccReady = subghzInitCc1101Reliable();
+  if (s_ccReady) {
+    ELECHOUSE_cc1101.setModulation(2); // ASK/OOK
+    ELECHOUSE_cc1101.setRxBW(58.0f);   // Narrow 58 kHz RBW for fine waterfall resolution
+  }
+  drawFrame(true);
+}
+
+void Loop() {
+  if (isTouchNavButtonPressedEdge(BTN_SELECT)) {
+    feature_exit_requested = true;
+    return;
+  }
+  if (isTouchNavButtonPressedEdge(BTN_LEFT)) {
+    s_bandIdx = (s_bandIdx + 1) % 4;
+    resetBins();
+    drawFrame(true);
+  } else if (isTouchNavButtonPressedEdge(BTN_DOWN)) {
+    s_peakHold = !s_peakHold;
+  } else if (isTouchNavButtonPressedEdge(BTN_UP)) {
+    for (int i = 0; i < kBins; ++i) s_binPeak[i] = s_binDbm[i];
+  } else if (isTouchNavButtonPressedEdge(BTN_RIGHT)) {
+    s_cursorBin = (s_cursorBin + 5) % kBins;
+  }
+
+  if (isPhysicalButtonPressed(BTN_LEFT))  { s_cursorBin = (s_cursorBin + kBins - 1) % kBins; }
+  if (isPhysicalButtonPressed(BTN_RIGHT)) { s_cursorBin = (s_cursorBin + 1) % kBins; }
+  if (isPhysicalButtonPressed(BTN_UP))    { s_bandIdx = (s_bandIdx + 1) % 4; resetBins(); drawFrame(true); delay(160); }
+  if (isPhysicalButtonPressed(BTN_DOWN))  { s_peakHold = !s_peakHold; delay(160); }
+
+  int tx = 0, ty = 0;
+  if (readTouchXY(tx, ty) && ty < subghzContentBottom()) {
+    if (ty >= 18 && ty <= 43 && tx >= 150) {
+      s_bandIdx = (s_bandIdx + 1) % 4;
+      resetBins();
+      drawFrame(true);
+      while (isTouchDownDismiss()) delay(10);
+    } else if (tx >= kPlotX && tx < kPlotX + kPlotW && ty >= kSpecY && ty <= kWfY + kWfH) {
+      s_cursorBin = constrain(((tx - kPlotX) * (kBins - 1)) / (kPlotW - 1), 0, kBins - 1);
+    }
+  }
+
+  sweepOnce();
+  drawFrame(false);
+}
+
+} // namespace SubGhzWaterfall
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SubGhzPulseAnalyzer: Zoomable Touch Logic Scope + Bidirectional Flipper .sub
+// ─────────────────────────────────────────────────────────────────────────────
+namespace SubGhzPulseAnalyzer {
+
+namespace {
+static constexpr size_t kMaxPulses = 512;
+static constexpr uint32_t kFreqPresets[4] = {315000000UL, 433920000UL, 868350000UL, 915000000UL};
+static constexpr const char* kFreqNames[4] = {"315.00", "433.92", "868.35", "915.00"};
+
+static int32_t s_pulses[kMaxPulses];
+static size_t s_pulseCount = 0;
+static int s_freqIdx = 1;
+static int s_zoomLevel = 0; // 0=1x, 1=2x, 2=4x, 3=8x, 4=16x
+static uint32_t s_panOffsetUs = 0;
+static bool s_ccOk = false;
+static bool s_capturing = false;
+static String s_toast;
+static bool s_dirty = true;
+
+static void tuneRx() {
+  if (!s_ccOk) s_ccOk = subghzInitCc1101Reliable();
+  if (s_ccOk) {
+    ELECHOUSE_cc1101.setModulation(2); // ASK/OOK
+    ELECHOUSE_cc1101.setRxBW(650.0f);
+    ELECHOUSE_cc1101.setMHZ((float)kFreqPresets[s_freqIdx] / 1000000.0f);
+    ELECHOUSE_cc1101.SetRx();
+    pinMode(SUBGHZ_RX_PIN, INPUT);
+  }
+}
+
+static void seedDemoOrWaitCapture() {
+  // Capture a clean live burst up to 280 ms window when user presses Capture
+  tuneRx();
+  if (!s_ccOk) {
+    s_toast = "CC1101 not detected";
+    return;
+  }
+  s_capturing = true;
+  s_pulseCount = 0;
+
+  const uint32_t deadline = millis() + 2800u;
+  // Wait for carrier RSSI above -78 dBm + rising edge
+  bool triggered = false;
+  while ((int32_t)(deadline - millis()) > 0) {
+    if (isButtonPressed(BTN_SELECT) || isTouchDownDismiss()) break;
+    if (ELECHOUSE_cc1101.getRssi() > -78 && digitalRead(SUBGHZ_RX_PIN) == HIGH) {
+      triggered = true;
+      break;
+    }
+    delayMicroseconds(150);
+  }
+
+  if (triggered) {
+    uint8_t curLvl = HIGH;
+    uint32_t edgeUs = micros();
+    while (s_pulseCount < kMaxPulses) {
+      const uint8_t lv = (uint8_t)digitalRead(SUBGHZ_RX_PIN);
+      const uint32_t nowUs = micros();
+      const uint32_t dt = nowUs - edgeUs;
+      if (lv != curLvl) {
+        if (dt >= 45u) {
+          s_pulses[s_pulseCount++] = (curLvl == HIGH) ? (int32_t)dt : -(int32_t)dt;
+          curLvl = lv;
+          edgeUs = nowUs;
+        }
+      } else if (dt > 18000u) {
+        // End of OOK burst frame
+        if (s_pulseCount > 0) {
+          s_pulses[s_pulseCount++] = -(int32_t)dt;
+        }
+        break;
+      }
+    }
+  }
+  s_capturing = false;
+  if (s_pulseCount >= 8) {
+    s_panOffsetUs = 0;
+    soundBeep(3200, 45);
+    s_toast = String("Captured ") + String((unsigned)s_pulseCount) + " edges";
+  } else {
+    s_pulseCount = 0;
+    s_toast = "No OOK burst above threshold";
+  }
+}
+
+static void saveToSubFile() {
+  if (s_pulseCount < 4) {
+    s_toast = "Capture or load signal first";
+    return;
+  }
+  SdFileIoGuard io(1500);
+  if (!io.locked() || !subghzMountSD()) { s_toast = "SD unavailable"; return; }
+  subghzEnsureDirMounted(SUBGHZ_DIR);
+  subghzEnsureDirMounted(SUBGHZ_CAPTURE_DIR);
+
+  char path[56] = "/subghz/captures/scope_0001.sub";
+  for (uint16_t i = 1; i < 9999; ++i) {
+    snprintf(path, sizeof(path), "/subghz/captures/scope_%04u.sub", (unsigned)i);
+    if (!SD.exists(path)) break;
+  }
+
+  static char s_subBuf[5200];
+  const size_t n = FlipperSubCodec::formatRawSubFile(
+      kFreqPresets[s_freqIdx], s_pulses, s_pulseCount, s_subBuf, sizeof(s_subBuf));
+  char tmpPath[64], bakPath[64];
+  snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", path);
+  snprintf(bakPath, sizeof(bakPath), "%s.bak", path);
+  if (n > 0 && SdAtomic::writeBufferAtomic<fs::SDFS, File>(SD, path, tmpPath, bakPath, s_subBuf, n, false)) {
+    soundBeep(3300, 45);
+    s_toast = String(tr("Saved to SD!")) + " " + String(path + 17);
+  } else {
+    soundBeep(900, 80);
+    s_toast = tr("Write failed");
+  }
+  s_ccOk = false; // Re-acquire CC1101 on next RX
+}
+
+static void loadFromSubFile() {
+  SdFileIoGuard io(1500);
+  if (!io.locked() || !subghzMountSD()) { s_toast = "SD unavailable"; return; }
+  std::vector<String> files;
+  String err;
+  if (!subghzListCaptureFilesMounted(files, &err) || files.empty()) {
+    s_toast = "No .sub in /subghz/captures";
+    s_ccOk = false;
+    return;
+  }
+  static size_t s_pickIdx = 0;
+  if (s_pickIdx >= files.size()) s_pickIdx = 0;
+  const String chosen = files[s_pickIdx++];
+
+  File f = SD.open(chosen.c_str(), FILE_READ);
+  if (!f) { s_ccOk = false; return; }
+  String content = f.readString();
+  f.close();
+  s_ccOk = false;
+
+  uint32_t fHz = 433920000UL;
+  const size_t cnt = FlipperSubCodec::parseRawSubFile(content.c_str(), fHz, s_pulses, kMaxPulses);
+  if (cnt >= 4) {
+    s_pulseCount = cnt;
+    s_panOffsetUs = 0;
+    for (int i = 0; i < 4; ++i) {
+      if (labs((long)fHz - (long)kFreqPresets[i]) < 5000000L) s_freqIdx = i;
+    }
+    soundBeep(3100, 45);
+    s_toast = "Loaded " + chosen.substring(chosen.lastIndexOf('/') + 1);
+  } else {
+    s_toast = "Not a RAW .sub file";
+  }
+}
+
+static void drawScopeUi() {
+  subghzClearBody(UI_BG);
+  drawStatusBar(readBatteryVoltage(), true);
+  setTouchNavLabels("Capture", "Zoom", "Exit", "Save", "Load");
+  subghzRedrawNavChrome();
+
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextFont(2);
+  tft.setTextColor(UI_ICON, UI_BG);
+  tft.setCursor(10, 22);
+  tft.print("Pulse Analyzer");
+
+  // Top-right frequency pill (NÁVRH 01 style)
+  tft.fillRoundRect(162, 21, 68, 20, 6, UI_FG);
+  tft.drawRoundRect(162, 21, 68, 20, 6, D01_PINK);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(D01_PINK, UI_FG);
+  tft.drawString(String(kFreqNames[s_freqIdx]), 196, 31, 1);
+  tft.setTextDatum(TL_DATUM);
+
+  FlipperSubCodec::PulseStats st{};
+  FlipperSubCodec::analyzePulses(s_pulses, s_pulseCount, st);
+
+  // Logic Analyzer Oscilloscope Box (y = 46..144)
+  constexpr int gx = 10, gy = 46, gw = 220, gh = 96;
+  tft.fillRect(gx, gy, gw, gh, UI_LABLE);
+  tft.drawRoundRect(gx - 1, gy - 1, gw + 2, gh + 2, 4, UI_LINE);
+  for (int d = 1; d < 4; ++d) {
+    tft.drawFastVLine(gx + (gw * d) / 4, gy + 2, gh - 4, UI_LINE);
+  }
+
+  const int zoomMult = 1 << s_zoomLevel;
+  char zBadge[24];
+  snprintf(zBadge, sizeof(zBadge), "Zoom %dx", zoomMult);
+  tft.setTextFont(1);
+  tft.setTextColor(D01_AMBER, UI_LABLE);
+  tft.setCursor(gx + 6, gy + 4);
+  tft.print(zBadge);
+
+  if (s_pulseCount >= 2 && st.totalDurationUs > 0) {
+    const uint32_t winUs = std::max<uint32_t>(400u, st.totalDurationUs / (uint32_t)zoomMult);
+    if (s_panOffsetUs + winUs > st.totalDurationUs) {
+      s_panOffsetUs = (st.totalDurationUs > winUs) ? (st.totalDurationUs - winUs) : 0;
+    }
+    const int yHigh = gy + 24;
+    const int yLow  = gy + gh - 16;
+    uint32_t tCursor = 0;
+    int prevX = gx;
+    int prevY = yLow;
+    bool havePrev = false;
+
+    for (size_t i = 0; i < s_pulseCount; ++i) {
+      const int32_t p = s_pulses[i];
+      const uint32_t dur = (uint32_t)(p < 0 ? -p : p);
+      const uint32_t t0 = tCursor;
+      const uint32_t t1 = tCursor + dur;
+      tCursor = t1;
+      if (t1 <= s_panOffsetUs) continue;
+      if (t0 >= s_panOffsetUs + winUs) break;
+
+      const uint32_t c0 = std::max(t0, s_panOffsetUs) - s_panOffsetUs;
+      const uint32_t c1 = std::min(t1, s_panOffsetUs + winUs) - s_panOffsetUs;
+      const int x0 = gx + (int)(((uint64_t)c0 * (gw - 2)) / winUs);
+      const int x1 = gx + (int)(((uint64_t)c1 * (gw - 2)) / winUs);
+      const int curY = (p > 0) ? yHigh : yLow;
+
+      if (havePrev && curY != prevY) {
+        tft.drawFastVLine(x0, yHigh, yLow - yHigh, UI_ICON);
+      }
+      tft.drawFastHLine(x0, curY, std::max(1, x1 - x0), UI_ICON);
+      prevX = x1;
+      prevY = curY;
+      havePrev = true;
+    }
+    (void)prevX;
+  } else {
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(LIGHT_GRAY, 0x0841);
+    tft.drawString("Tap Capture or Load .sub", gx + gw / 2, gy + gh / 2, 1);
+    tft.setTextDatum(TL_DATUM);
+  }
+
+  // Pulse telemetry card (y = 148..220)
+  tft.fillRoundRect(10, 148, 220, 72, 5, UI_FG);
+  tft.drawRoundRect(10, 148, 220, 72, 5, UI_LINE);
+  char line[64];
+  snprintf(line, sizeof(line), "Pulses: %u   Len: %.2f ms",
+           (unsigned)st.pulseCount, (float)st.totalDurationUs / 1000.0f);
+  tft.setTextFont(1);
+  tft.setTextColor(UI_TEXT, UI_FG);
+  tft.setCursor(16, 155); tft.print(line);
+
+  snprintf(line, sizeof(line), "Te: %u us   Baud: ~%u Hz   Duty: %u%%",
+           (unsigned)st.shortTeUs, (unsigned)st.estBaudHz, (unsigned)st.dutyPct);
+  tft.setCursor(16, 171); tft.print(line);
+
+  snprintf(line, sizeof(line), "Min/Max: %u / %u us",
+           (unsigned)st.minPulseUs, (unsigned)st.maxPulseUs);
+  tft.setCursor(16, 187); tft.print(line);
+
+  tft.setTextColor(UI_ICON, UI_FG);
+  tft.setCursor(16, 203); tft.print(st.modulationHint);
+
+  // Two touch pills: [Save .sub] [Load .sub] (y = 225..252)
+  tft.fillRoundRect(10, 225, 106, 26, 6, UI_ACCENT);
+  tft.fillRoundRect(124, 225, 106, 26, 6, UI_FG);
+  tft.drawRoundRect(124, 225, 106, 26, 6, UI_LINE);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(UI_ON_ACCENT, UI_ACCENT);
+  tft.drawString(tr("Save .sub"), 63, 238, 1);
+  tft.setTextColor(UI_TEXT, UI_FG);
+  tft.drawString(tr("Load .sub"), 177, 238, 1);
+  tft.setTextDatum(TL_DATUM);
+
+  if (s_toast.length() > 0) {
+    tft.setTextFont(1);
+    tft.setTextColor(ORANGE, UI_BG);
+    tft.setCursor(12, 256);
+    tft.print(s_toast);
+  }
+}
+
+} // namespace
+
+void lifecycleShutdown() {
+  s_ccOk = false;
+  s_capturing = false;
+}
+
+void Setup() {
+  pauseBackgroundRadioTasks();
+  s_subghzOwner = SubGhzOwner::PulseScope;
+  setTouchButtonInputEnabled(true);
+  subghzDrainButtons();
+  s_zoomLevel = 0;
+  s_panOffsetUs = 0;
+  s_toast = "";
+  s_ccOk = false;
+  drawScopeUi();
+  s_dirty = false;
+}
+
+void Loop() {
+  if (isTouchNavButtonPressedEdge(BTN_SELECT)) {
+    feature_exit_requested = true;
+    return;
+  }
+  if (isTouchNavButtonPressedEdge(BTN_LEFT))  { seedDemoOrWaitCapture(); s_dirty = true; }
+  if (isTouchNavButtonPressedEdge(BTN_DOWN))  { s_zoomLevel = (s_zoomLevel + 1) % 5; s_dirty = true; }
+  if (isTouchNavButtonPressedEdge(BTN_UP))    { saveToSubFile(); s_dirty = true; }
+  if (isTouchNavButtonPressedEdge(BTN_RIGHT)) { loadFromSubFile(); s_dirty = true; }
+
+  if (isPhysicalButtonPressed(BTN_LEFT) && s_panOffsetUs >= 500u) { s_panOffsetUs -= 500u; s_dirty = true; delay(70); }
+  if (isPhysicalButtonPressed(BTN_RIGHT)) { s_panOffsetUs += 500u; s_dirty = true; delay(70); }
+  if (isPhysicalButtonPressed(BTN_UP))    { s_zoomLevel = (s_zoomLevel + 1) % 5; s_dirty = true; delay(160); }
+
+  int tx = 0, ty = 0;
+  if (readTouchXY(tx, ty) && ty < subghzContentBottom()) {
+    if (ty >= 18 && ty <= 43 && tx >= 158) {
+      s_freqIdx = (s_freqIdx + 1) % 4;
+      s_ccOk = false;
+      s_dirty = true;
+    } else if (ty >= 46 && ty <= 144) {
+      if (tx < 80 && s_panOffsetUs >= 800u) s_panOffsetUs -= 800u;
+      else if (tx > 160) s_panOffsetUs += 800u;
+      else s_zoomLevel = (s_zoomLevel + 1) % 5;
+      s_dirty = true;
+    } else if (ty >= 224 && ty <= 253) {
+      if (tx < 120) saveToSubFile();
+      else loadFromSubFile();
+      s_dirty = true;
+    }
+    while (isTouchDownDismiss()) delay(10);
+  }
+
+  if (s_dirty) {
+    drawScopeUi();
+    s_dirty = false;
+  }
+  delay(16);
+}
+
+} // namespace SubGhzPulseAnalyzer
+
 namespace SubGhzLifecycle {
 
 void shutdown(bool restoreSd) {
@@ -6552,6 +7092,12 @@ void shutdown(bool restoreSd) {
       break;
     case SubGhzOwner::Detector:
       jammingdetector::lifecycleShutdown();
+      break;
+    case SubGhzOwner::Waterfall:
+      SubGhzWaterfall::lifecycleShutdown();
+      break;
+    case SubGhzOwner::PulseScope:
+      SubGhzPulseAnalyzer::lifecycleShutdown();
       break;
     case SubGhzOwner::None:
       break;

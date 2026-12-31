@@ -1,10 +1,15 @@
+param([switch]$NoClean)
 $ErrorActionPreference = "Stop"
 
 $project = Split-Path -Parent $PSScriptRoot
 $environment = "mk-signal-div-v2-1-stable"
 $build = Join-Path $project ".pio\build\$environment"
 $dist = Join-Path $project "dist"
-$output = Join-Path $dist "ESP32-DIV-1.7.2-stable-by_MK_SIGNAL_v1.90-DIV-V2.1-full.bin"
+$versionTag = "2.1.0-navrh01-33langs"
+$output = Join-Path $dist "ESP32-DIV-$versionTag-DIV-V2.1-full.bin"
+$shaFile = "$output.sha256"
+$otaOutput = Join-Path $dist "ESP32-DIV-$versionTag-DIV-V2.1-ota.bin"
+$otaShaFile = "$otaOutput.sha256"
 $platformio = Join-Path $env:USERPROFILE ".platformio\penv\Scripts\platformio.exe"
 $python = Join-Path $env:USERPROFILE ".platformio\penv\Scripts\python.exe"
 $esptool = Join-Path $env:USERPROFILE ".platformio\packages\tool-esptoolpy\esptool.py"
@@ -36,13 +41,19 @@ try {
   $shortProject = "$projectDrive\"
   $shortPython = "$coreDrive\penv\Scripts\python.exe"
 
-  & $shortPython -m platformio run --project-dir $shortProject --target clean
-  if ($LASTEXITCODE -ne 0) { throw "PlatformIO clean failed" }
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  if (-not $NoClean) {
+    & $shortPython -m platformio run --project-dir $shortProject --target clean
+    if ($LASTEXITCODE -ne 0) { $ErrorActionPreference = $prevEap; throw "PlatformIO clean failed" }
+  }
 
   # Serial compilation also avoids intermittent CreateProcess failures when
   # several large C++ translation units start simultaneously.
   & $shortPython -m platformio run --project-dir $shortProject -j 1
-  if ($LASTEXITCODE -ne 0) { throw "PlatformIO build failed" }
+  $buildExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
+  if ($buildExit -ne 0) { throw "PlatformIO build failed" }
 }
 finally {
   if ($null -eq $oldCoreDir) {
@@ -67,6 +78,17 @@ if ($LASTEXITCODE -ne 0) { throw "Full image merge failed" }
 
 $file = Get-Item -LiteralPath $output
 $hash = Get-FileHash -Algorithm SHA256 -LiteralPath $output
+[System.IO.File]::WriteAllText($shaFile, "$($hash.Hash.ToLowerInvariant())  $($file.Name)`n", [System.Text.Encoding]::ASCII)
+
+Copy-Item -Force -LiteralPath (Join-Path $build "firmware.bin") -Destination $otaOutput
+$otaFile = Get-Item -LiteralPath $otaOutput
+$otaHash = Get-FileHash -Algorithm SHA256 -LiteralPath $otaOutput
+[System.IO.File]::WriteAllText($otaShaFile, "$($otaHash.Hash.ToLowerInvariant())  $($otaFile.Name)`n", [System.Text.Encoding]::ASCII)
+
+Write-Host "VERSION=$versionTag"
 Write-Host "FULL_BIN=$($file.FullName)"
 Write-Host "SIZE=$($file.Length)"
 Write-Host "SHA256=$($hash.Hash)"
+Write-Host "OTA_BIN=$($otaFile.FullName)"
+Write-Host "OTA_SIZE=$($otaFile.Length)"
+Write-Host "OTA_SHA256=$($otaHash.Hash)"

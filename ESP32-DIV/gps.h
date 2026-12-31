@@ -25,3 +25,13 @@ void clearSessionRetry();
 bool consumeSessionRetry();
 
 } // namespace GpsWardriver
+
+/** GPX 1.1 Track Recorder with live Haversine distance, altitude profile & automatic RTC sync. */
+namespace GpsTrackLogger {
+void session();
+} // namespace GpsTrackLogger
+
+/** Vector 360-degree Waypoint Compass with SD waypoint storage & bearing/distance calculator. */
+namespace GpsWaypointCompass {
+void session();
+} // namespace GpsWaypointCompass

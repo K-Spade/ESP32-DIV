@@ -35,16 +35,16 @@ namespace Deauther {
 #define TFT_BLACK FEATURE_BG
 
 #ifndef FEATURE_TEXT
-#define FEATURE_TEXT ORANGE
+#define FEATURE_TEXT UI_ACCENT
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE 0xFFFF
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
 #undef TFT_WHITE
 #endif
-#define TFT_WHITE FEATURE_TEXT
+#define TFT_WHITE UI_TEXT
 
 #ifdef WHITE
 #undef WHITE
@@ -84,8 +84,8 @@ static int wifiListBottomY() {
 
 namespace PacketMonitor {
 
-/** Toolbar / meter strip fills (0x4208); file-level DARK_GRAY is remapped to UI_FG for text. */
-static constexpr uint16_t kPtmToolbarBg = 0x4208;
+/** Toolbar / meter strip fills follow NÁVRH 01 elevated slate card surface. */
+#define kPtmToolbarBg UI_FG
 
 static bool s_ptmHwReady = false;
 
@@ -8173,25 +8173,19 @@ static void runScan() {
   const int n = WiFi.scanNetworks(false, true, false, dwell);
 
   if (n > 0) {
-    uint16_t apNum = (uint16_t)n;
-    wifi_ap_record_t* rec =
-        (wifi_ap_record_t*)malloc(sizeof(wifi_ap_record_t) * apNum);
-    if (rec) {
-      if (esp_wifi_scan_get_ap_records(&apNum, rec) == ESP_OK) {
-        for (uint16_t i = 0; i < apNum && s_count < MAX_WPS_APS; i++) {
-          if (!rec[i].wps) {
-            continue;
-          }
-          WpsAp& e = s_aps[s_count];
-          truncCopy(e.ssid, sizeof(e.ssid), (const char*)rec[i].ssid, 32);
-          memcpy(e.bssid, rec[i].bssid, 6);
-          e.rssi = rec[i].rssi;
-          e.channel = rec[i].primary;
-          e.authmode = rec[i].authmode;
-          s_count++;
-        }
+    for (int i = 0; i < n && s_count < MAX_WPS_APS; i++) {
+      const wifi_ap_record_t* rec =
+          static_cast<const wifi_ap_record_t*>(WiFi.getScanInfoByIndex(i));
+      if (!rec || !rec->wps) {
+        continue;
       }
-      free(rec);
+      WpsAp& e = s_aps[s_count];
+      truncCopy(e.ssid, sizeof(e.ssid), (const char*)rec->ssid, 32);
+      memcpy(e.bssid, rec->bssid, 6);
+      e.rssi = rec->rssi;
+      e.channel = rec->primary;
+      e.authmode = rec->authmode;
+      s_count++;
     }
   }
 
@@ -8520,8 +8514,10 @@ static int compareApRssi(const void* a, const void* b) {
 static int compareHostIp(const void* a, const void* b) {
   const HostEntry* h1 = (const HostEntry*)a;
   const HostEntry* h2 = (const HostEntry*)b;
-  if (h1->ip < h2->ip) return -1;
-  if (h1->ip > h2->ip) return 1;
+  const uint32_t ip1 = lwip_ntohl(h1->ip);
+  const uint32_t ip2 = lwip_ntohl(h2->ip);
+  if (ip1 < ip2) return -1;
+  if (ip1 > ip2) return 1;
   return 0;
 }
 
@@ -8938,13 +8934,16 @@ static void runArpSweep() {
     return;
   }
 
+  // Convert network-byte-order IPv4/mask to host order before subnet arithmetic!
   const uint32_t localIp = (uint32_t)WiFi.localIP();
   const uint32_t mask = (uint32_t)WiFi.subnetMask();
-  const uint32_t network = localIp & mask;
-  const uint32_t broadcast = network | (~mask);
+  const uint32_t localIpHost = lwip_ntohl(localIp);
+  const uint32_t maskHost = lwip_ntohl(mask);
+  const uint32_t networkHost = localIpHost & maskHost;
+  const uint32_t broadcastHost = networkHost | (~maskHost);
 
-  uint32_t startHost = network + 1;
-  uint32_t endHost = (broadcast > startHost) ? (broadcast - 1) : startHost;
+  uint32_t startHost = networkHost + 1;
+  uint32_t endHost = (broadcastHost > startHost) ? (broadcastHost - 1) : startHost;
   if (endHost < startHost) {
     endHost = startHost;
   }
@@ -8952,24 +8951,42 @@ static void runArpSweep() {
   // Cap sweep size for UI responsiveness on large subnets.
   uint32_t total = endHost - startHost + 1;
   if (total > (uint32_t)ARP_MAX_HOSTS_SWEEP) {
-    const uint32_t base = localIp & 0xFFFFFF00u;
+    const uint32_t base = localIpHost & 0xFFFFFF00u;
     startHost = base + 1;
     endHost = base + 254;
-    if (startHost < network + 1) startHost = network + 1;
-    if (endHost > broadcast - 1) endHost = broadcast - 1;
+    if (startHost < networkHost + 1) startHost = networkHost + 1;
+    if (endHost > broadcastHost - 1) endHost = broadcastHost - 1;
   }
+
+#ifdef LOCK_TCPIP_CORE
+#define ARP_TCPIP_LOCK() LOCK_TCPIP_CORE()
+#define ARP_TCPIP_UNLOCK() UNLOCK_TCPIP_CORE()
+#else
+#define ARP_TCPIP_LOCK() do {} while (0)
+#define ARP_TCPIP_UNLOCK() do {} while (0)
+#endif
 
   // Always include gateway if present.
   const uint32_t gw = (uint32_t)WiFi.gatewayIP();
   if (gw != 0 && gw != localIp) {
     ip4_addr_t target;
     target.addr = gw;
+    ARP_TCPIP_LOCK();
     etharp_request(nif, &target);
+    ARP_TCPIP_UNLOCK();
     delay(ARP_BATCH_WAIT_MS);
+    uint8_t foundMac[6] = {0};
+    bool hasGw = false;
+    ARP_TCPIP_LOCK();
     struct eth_addr* eth = nullptr;
     const ip4_addr_t* tip = nullptr;
     if (etharp_find_addr(nif, &target, &eth, &tip) >= 0 && eth) {
-      tryStoreHost(gw, eth->addr);
+      memcpy(foundMac, eth->addr, 6);
+      hasGw = true;
+    }
+    ARP_TCPIP_UNLOCK();
+    if (hasGw) {
+      tryStoreHost(gw, foundMac);
       paintHostProgress();
     }
   }
@@ -8982,24 +8999,34 @@ static void runArpSweep() {
     if (feature_exit_requested) {
       break;
     }
-    if (host == localIp || host == broadcast || host == network) {
+    if (host == localIpHost || host == broadcastHost || host == networkHost) {
       continue;
     }
-    batchIps[batchCount++] = host;
+    batchIps[batchCount++] = lwip_htonl(host);
     if (batchCount >= ARP_BATCH) {
+      ARP_TCPIP_LOCK();
       for (int i = 0; i < batchCount; i++) {
         ip4_addr_t target;
         target.addr = batchIps[i];
         etharp_request(nif, &target);
       }
+      ARP_TCPIP_UNLOCK();
       delay(ARP_BATCH_WAIT_MS);
       for (int i = 0; i < batchCount; i++) {
         ip4_addr_t target;
         target.addr = batchIps[i];
+        uint8_t foundMac[6] = {0};
+        bool ok = false;
+        ARP_TCPIP_LOCK();
         struct eth_addr* eth = nullptr;
         const ip4_addr_t* tip = nullptr;
         if (etharp_find_addr(nif, &target, &eth, &tip) >= 0 && eth) {
-          tryStoreHost(batchIps[i], eth->addr);
+          memcpy(foundMac, eth->addr, 6);
+          ok = true;
+        }
+        ARP_TCPIP_UNLOCK();
+        if (ok) {
+          tryStoreHost(batchIps[i], foundMac);
         }
       }
       batchCount = 0;
@@ -9011,23 +9038,35 @@ static void runArpSweep() {
   }
 
   if (batchCount > 0) {
+    ARP_TCPIP_LOCK();
     for (int i = 0; i < batchCount; i++) {
       ip4_addr_t target;
       target.addr = batchIps[i];
       etharp_request(nif, &target);
     }
+    ARP_TCPIP_UNLOCK();
     delay(ARP_BATCH_WAIT_MS);
     for (int i = 0; i < batchCount; i++) {
       ip4_addr_t target;
       target.addr = batchIps[i];
+      uint8_t foundMac[6] = {0};
+      bool ok = false;
+      ARP_TCPIP_LOCK();
       struct eth_addr* eth = nullptr;
       const ip4_addr_t* tip = nullptr;
       if (etharp_find_addr(nif, &target, &eth, &tip) >= 0 && eth) {
-        tryStoreHost(batchIps[i], eth->addr);
+        memcpy(foundMac, eth->addr, 6);
+        ok = true;
+      }
+      ARP_TCPIP_UNLOCK();
+      if (ok) {
+        tryStoreHost(batchIps[i], foundMac);
       }
     }
     paintHostProgress();
   }
+#undef ARP_TCPIP_LOCK
+#undef ARP_TCPIP_UNLOCK
 
   // Also record ourselves.
   {
@@ -10679,8 +10718,7 @@ const char* serverIndex = R"(
 <head>
     <meta charset='UTF-8'>
     <meta name='viewport' content='width=device-width, initial-scale=1.0'>
-    <title>ESP32 Firmware Update</title>
-    <script src='https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js'></script>
+    <title>MK SIGNAL DIV Firmware Update</title>
     <style>
         body {
             background-color: #1A1A1A;
@@ -10768,45 +10806,51 @@ const char* serverIndex = R"(
 <body>
     <div class='container'>
         <h2>Firmware Update</h2>
-        <form method='POST' action='#' enctype='multipart/form-data' id='upload_form'>
+        <form method='POST' action='/update' enctype='multipart/form-data' id='upload_form'>
             <div class='form-group'>
-                <input type='file' name='update'>
+                <input type='password' id='ota_pin' placeholder='6-digit One-Time PIN from TFT' required style='width:100%;padding:0.8rem;border:1px solid #4A4A4A;border-radius:5px;background:#3A3A3A;color:#E0E0E0;box-sizing:border-box;'>
             </div>
-            <input type='submit' value='Update'>
+            <div class='form-group'>
+                <input type='file' name='update' id='ota_file' required>
+            </div>
+            <input type='submit' value='Verify PIN & Update'>
         </form>
         <div id='progress-container'>
             <div id='prg'>progress: 0%</div>
         </div>
     </div>
     <script>
-        $('form').submit(function(e) {
+        document.getElementById('upload_form').addEventListener('submit', function(e) {
             e.preventDefault();
-            var form = $('#upload_form')[0];
-            var data = new FormData(form);
-            $.ajax({
-                url: '/update',
-                type: 'POST',
-                data: data,
-                contentType: false,
-                processData: false,
-                xhr: function() {
-                    var xhr = new window.XMLHttpRequest();
-                    xhr.upload.addEventListener('progress', function(evt) {
-                        if (evt.lengthComputable) {
-                            var per = evt.loaded / evt.total;
-                            var percent = Math.round(per * 100);
-                            $('#prg').css('width', percent + '%').text('progress: ' + percent + '%');
-                        }
-                    }, false);
-                    return xhr;
-                },
-                success: function(d, s) {
-                    console.log('success!');
-                },
-                error: function(a, b, c) {
-                    console.log('error:', c);
+            var pin = document.getElementById('ota_pin').value.trim();
+            var fileInput = document.getElementById('ota_file');
+            if (!fileInput.files.length) return;
+            var prg = document.getElementById('prg');
+            var data = new FormData();
+            data.append('update', fileInput.files[0]);
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/update?pin=' + encodeURIComponent(pin), true);
+            xhr.upload.onprogress = function(evt) {
+                if (evt.lengthComputable) {
+                    var percent = Math.round((evt.loaded / evt.total) * 100);
+                    prg.style.width = percent + '%';
+                    prg.textContent = 'progress: ' + percent + '%';
                 }
-            });
+            };
+            xhr.onload = function() {
+                if (xhr.status === 200 && xhr.responseText === 'OK') {
+                    prg.style.width = '100%';
+                    prg.textContent = 'Update OK! Rebooting...';
+                } else {
+                    prg.style.backgroundColor = '#ff4d4d';
+                    prg.textContent = 'Error: ' + (xhr.responseText || xhr.status);
+                }
+            };
+            xhr.onerror = function() {
+                prg.style.backgroundColor = '#ff4d4d';
+                prg.textContent = 'Connection lost';
+            };
+            xhr.send(data);
         });
     </script>
 </body>
@@ -11360,6 +11404,7 @@ void performSDUpdate() {
     tft.setCursor(10, 50 + yshift);
     tft.printf("Size: %u bytes\n", fileSize);
     if (!Update.begin(fileSize)) {
+      firmwareFile.close();
       tft.setTextColor(UI_WARN, TFT_BLACK);
       tft.setCursor(10, 30 + yshift);
       tft.println("X Update init failed!");
@@ -11385,6 +11430,7 @@ void performSDUpdate() {
     tft.setCursor(10, 60 + yshift);
     tft.println("Updating...");
     size_t written = Update.writeStream(firmwareFile);
+    firmwareFile.close();
     if (written != fileSize) {
       tft.setTextColor(UI_WARN, TFT_BLACK);
       tft.setCursor(10, 30 + yshift);
@@ -11676,9 +11722,16 @@ bool enterWiFiPassword() {
 }
 
 void performWebOTAUpdate() {
+  pauseBackgroundRadioTasks();
   uiDrawn = false;
   static size_t totalUploaded = 0;
-  bool inUpdate = false;
+  static bool inUpdate = false;
+  static bool otaPinAuthorized = false;
+  static char otaOneTimePin[8] = "000000";
+  inUpdate = false;
+  otaPinAuthorized = false;
+  snprintf(otaOneTimePin, sizeof(otaOneTimePin), "%06u",
+           (unsigned)(100000u + (esp_random() % 900000u)));
 
   if (!selectWiFiNetwork()) {
     drawMenu();
@@ -11758,11 +11811,13 @@ void performWebOTAUpdate() {
   tft.print("IP: ");
   tft.println(WiFi.localIP());
   tft.setCursor(10, 70 + yshift);
-  tft.println("URL: http://esp32.local");
-  tft.setCursor(10, 80 + yshift);
-  tft.println("User: admin");
-  tft.setCursor(10, 90 + yshift);
-  tft.println("Pass: admin");
+  tft.println("URL: http://esp32.local/serverIndex");
+  tft.setCursor(10, 82 + yshift);
+  tft.setTextColor(ORANGE, TFT_BLACK);
+  tft.print(tr("One-Time PIN:"));
+  tft.print(" ");
+  tft.println(otaOneTimePin);
+  tft.setTextColor(TFT_WHITE, TFT_BLACK);
 
   if (!MDNS.begin(host)) {
     tft.setTextColor(UI_WARN, TFT_BLACK);
@@ -11792,7 +11847,7 @@ void performWebOTAUpdate() {
 
   server.on("/", HTTP_GET, []() {
     server.sendHeader("Connection", "close");
-    server.send(200, "text/html", loginIndex);
+    server.send(200, "text/html", serverIndex);
   });
   server.on("/serverIndex", HTTP_GET, []() {
     server.sendHeader("Connection", "close");
@@ -11800,6 +11855,10 @@ void performWebOTAUpdate() {
   });
   server.on("/update", HTTP_POST, []() {
     server.sendHeader("Connection", "close");
+    if (!otaPinAuthorized) {
+      server.send(403, "text/plain", "INVALID PIN");
+      return;
+    }
     bool success = !Update.hasError();
     server.send(200, "text/plain", success ? "OK" : "FAIL");
     if (success) {
@@ -11823,18 +11882,17 @@ void performWebOTAUpdate() {
       tft.println("Touch to retry or Back");
       drawTabBar("", false, "", false, "Back", false);
       fwRestoreNavChrome();
-      int x, y;
-      if (waitForTouchXY(x, y)) {
-        server.close();
-        WiFi.disconnect();
-        drawMenu();
-        return;
-      }
-      performWebOTAUpdate();
     }
-  }, [&inUpdate, &totalUploaded]() {
+  }, []() {
     HTTPUpload& upload = server.upload();
     if (upload.status == UPLOAD_FILE_START) {
+      String suppliedPin = server.arg("pin");
+      suppliedPin.trim();
+      otaPinAuthorized = (suppliedPin == otaOneTimePin);
+      if (!otaPinAuthorized) {
+        inUpdate = false;
+        return;
+      }
       tft.fillRect(0, 37, 240, 320, TFT_BLACK);
       tft.setCursor(10, 10 + yshift);
       tft.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -11847,16 +11905,22 @@ void performWebOTAUpdate() {
         Update.printError(Serial);
       }
     } else if (upload.status == UPLOAD_FILE_WRITE) {
+      if (!otaPinAuthorized) return;
       if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
         Update.printError(Serial);
       }
       totalUploaded += upload.currentSize;
-      int percent = (totalUploaded * 100) / (upload.totalSize ? upload.totalSize : 1000000);
+      size_t expectedLen = server.hasHeader("Content-Length")
+                               ? (size_t)server.header("Content-Length").toInt()
+                               : 0;
+      if (expectedLen == 0) expectedLen = upload.totalSize ? upload.totalSize : 1500000u;
+      int percent = (int)min((size_t)100, (totalUploaded * 100u) / expectedLen);
       tft.fillRect(10, 30 + yshift, 220, 10, TFT_BLACK);
       tft.setCursor(10, 30 + yshift);
       tft.setTextColor(TFT_WHITE, TFT_BLACK);
-      tft.printf("Progress: %d%%", percent);
+      tft.printf("%s %d%%", tr("Progress"), percent);
     } else if (upload.status == UPLOAD_FILE_END) {
+      if (!otaPinAuthorized) return;
       if (Update.end(true)) {
         Serial.printf("Update Success: %u\n", upload.totalSize);
       } else {
@@ -11864,8 +11928,15 @@ void performWebOTAUpdate() {
       }
       totalUploaded = 0;
       inUpdate = false;
+    } else if (upload.status == UPLOAD_FILE_ABORTED) {
+      if (inUpdate) Update.abort();
+      totalUploaded = 0;
+      inUpdate = false;
     }
   });
+
+  const char* headerKeys[] = {"Content-Length"};
+  server.collectHeaders(headerKeys, 1);
 
   server.begin();
   fwEnsureToolbar();

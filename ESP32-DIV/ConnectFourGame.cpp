@@ -74,13 +74,14 @@ void releaseControls() {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_YELLOW, TFT_NAVY);
-  canvas().setCursor(2, 4);
-  canvas().print(F("4 IN ROW"));
-  canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor(84, 4);
+  canvas().setTextColor(TFT_GREEN, TFT_NAVY);
+  canvas().setCursor(6, 4);
+  canvas().print(F("CONNECT 4"));
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().setCursor(GAME_WIDTH - 48, 4);
   canvas().print(F("D:exit"));
 }
 
@@ -91,18 +92,19 @@ uint16_t pieceColor(uint8_t piece) {
 }
 
 void drawBoard(bool present = true) {
-  canvas().fillRect(BOARD_X, BOARD_Y,
-                    COLUMNS * CELL_WIDTH, ROWS * CELL_HEIGHT, TFT_BLUE);
+  canvas().fillRoundRect(BOARD_X, BOARD_Y,
+                         COLUMNS * CELL_WIDTH, ROWS * CELL_HEIGHT, 6, TFT_BLUE);
   for (uint8_t row = 0; row < ROWS; row++) {
     for (uint8_t column = 0; column < COLUMNS; column++) {
       const int16_t centerX = BOARD_X + column * CELL_WIDTH + CELL_WIDTH / 2;
       const int16_t centerY = BOARD_Y + row * CELL_HEIGHT + CELL_HEIGHT / 2;
       canvas().fillCircle(centerX, centerY, 11,
                           pieceColor(board[row][column]));
+      canvas().drawCircle(centerX, centerY, 11, TFT_DARKGREY);
     }
   }
-  canvas().drawRect(BOARD_X, BOARD_Y,
-                    COLUMNS * CELL_WIDTH, ROWS * CELL_HEIGHT, TFT_CYAN);
+  canvas().drawRoundRect(BOARD_X, BOARD_Y,
+                         COLUMNS * CELL_WIDTH, ROWS * CELL_HEIGHT, 6, TFT_DARKGREY);
   if (present)
     presentFrame();
 }
@@ -295,16 +297,15 @@ uint8_t chooseComputerColumn() {
 }
 
 void showEndScreen() {
-  const uint16_t color = drawGame ? TFT_WHITE : (humanWon ? TFT_GREEN : TFT_RED);
+  const uint16_t color = drawGame ? TFT_CYAN : (humanWon ? TFT_GREEN : TFT_YELLOW);
   const char* title = drawGame ? "DRAW" : (humanWon ? "YOU WIN" : "AI WINS");
-  canvas().fillRect(13, 52, GAME_WIDTH - 26, 47, TFT_BLACK);
-  canvas().drawRect(13, 52, GAME_WIDTH - 26, 47, color);
+  canvas().fillRoundRect(16, 106, GAME_WIDTH - 32, 60, 7, TFT_NAVY);
+  canvas().drawRoundRect(16, 106, GAME_WIDTH - 32, 60, 7, color);
   canvas().setTextDatum(TC_DATUM);
-  canvas().setTextColor(color, TFT_BLACK);
-  canvas().drawString(title, GAME_WIDTH / 2, 57, 2);
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
-  canvas().drawString("Center: again", GAME_WIDTH / 2, 78, 1);
-  canvas().drawString("Down: exit", GAME_WIDTH / 2, 89, 1);
+  canvas().setTextColor(color, TFT_NAVY);
+  canvas().drawString(title, GAME_WIDTH / 2, 113, 2);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().drawString("Center: again  Down: exit", GAME_WIDTH / 2, 141, 1);
   canvas().setTextDatum(TL_DATUM);
   presentFrame();
 }
@@ -389,8 +390,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, TFT_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

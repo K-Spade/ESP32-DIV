@@ -243,38 +243,46 @@ const char* categoryLabel(uint32_t score) {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_YELLOW, TFT_NAVY);
-  canvas().setCursor(2, 4);
+  canvas().setTextColor(TFT_GREEN, TFT_NAVY);
+  canvas().setCursor(6, 4);
   canvas().print(F("5 DRAW"));
   canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor(48, 4);
-  canvas().print(F("W"));
+  canvas().setCursor(64, 4);
+  canvas().print(F("W:"));
   canvas().print(wins);
-  canvas().setCursor(75, 4);
-  canvas().print(F("L"));
-  canvas().print(losses);
   canvas().setCursor(102, 4);
-  canvas().print(F("T"));
+  canvas().print(F("L:"));
+  canvas().print(losses);
+  canvas().setCursor(140, 4);
+  canvas().print(F("T:"));
   canvas().print(ties);
 }
 
 void drawCard(uint8_t card, int16_t x, int16_t y, bool faceDown,
               bool selected, bool isHeld) {
+  (void)isHeld;
   if (faceDown) {
-    canvas().fillRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_BLUE);
-    canvas().drawRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_WHITE);
-    canvas().drawLine(x + 3, y + 3, x + CARD_WIDTH - 4,
-                      y + CARD_HEIGHT - 4, TFT_CYAN);
-    canvas().drawLine(x + CARD_WIDTH - 4, y + 3, x + 3,
-                      y + CARD_HEIGHT - 4, TFT_CYAN);
+    canvas().fillRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_BLUE);
+    canvas().drawRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_GREEN);
+    const int16_t my = y + CARD_HEIGHT / 2;
+    canvas().drawLine(x + 4, my, x + 9, my, TFT_GREEN);
+    canvas().drawLine(x + 9, my, x + 12, my - 7, TFT_GREEN);
+    canvas().drawLine(x + 12, my - 7, x + 16, my + 7, TFT_GREEN);
+    canvas().drawLine(x + 16, my + 7, x + 19, my - 3, TFT_GREEN);
+    canvas().drawLine(x + 19, my - 3, x + 21, my, TFT_GREEN);
+    canvas().drawLine(x + 21, my, x + CARD_WIDTH - 5, my, TFT_GREEN);
     return;
   }
 
-  canvas().fillRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_WHITE);
-  canvas().drawRect(x, y, CARD_WIDTH, CARD_HEIGHT,
-                    selected ? TFT_YELLOW : TFT_LIGHTGREY);
+  canvas().fillRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_WHITE);
+  canvas().drawRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4,
+                         selected ? TFT_GREEN : TFT_LIGHTGREY);
+  if (selected) {
+    canvas().drawRoundRect(x - 1, y - 1, CARD_WIDTH + 2, CARD_HEIGHT + 2, 5, TFT_GREEN);
+  }
   const uint16_t color = suitColor(cardSuit(card));
   canvas().setTextColor(color, TFT_WHITE);
   canvas().setTextDatum(TC_DATUM);
@@ -419,8 +427,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, TFT_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

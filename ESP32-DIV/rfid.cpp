@@ -9,11 +9,30 @@
 
 #include "SettingsStore.h"
 #include "Language.h"
+#include "KeyboardUI.h"
+#include "NdefCodec.h"
 #include "NrfSupervisor.h"
+#include "QrCodeMini.h"
+#include "SdAtomicWrite.h"
 #include "Touchscreen.h"
 #include "icon.h"
 #include "utils.h"
 #include "shared.h"
+
+#ifdef TFT_BLACK
+#undef TFT_BLACK
+#endif
+#define TFT_BLACK FEATURE_BG
+
+#ifdef TFT_WHITE
+#undef TFT_WHITE
+#endif
+#define TFT_WHITE UI_TEXT
+
+#ifdef DARK_GRAY
+#undef DARK_GRAY
+#endif
+#define DARK_GRAY UI_FG
 
 namespace SubGhzLifecycle {
 void shutdown(bool restoreSd);
@@ -70,6 +89,7 @@ static unsigned long s_lastPn532HealthMs = 0;
 static bool s_pn532BusAttached = false;
 static bool s_passiveCommandPending = false;
 static bool s_tagScannedThisSession = false;
+static bool s_pn532TouchedThisSession = false;
 
 enum class RfidUiEvt { None, Back, Primary };
 
@@ -89,6 +109,7 @@ static bool rfidAttachBus() {
   // card dead until something else (e.g. SubGHz) re-inits the bus correctly.
   reclaimSharedSpiBus();
   s_pn532BusAttached = true;
+  s_pn532TouchedThisSession = true;
   s_lastTargetMetaValid = false;
 
   for (uint8_t attempt = 1; attempt <= 3; attempt++) {
@@ -163,21 +184,20 @@ static void rfidRestoreBus() {
   }
   if (s_pn532BusAttached) {
     if (!s_tagScannedThisSession) {
-      // With an empty field the controller may still need an explicit stop.
-      // This path never hands the bus to another feature: the guarded wrapper
-      // requires a real tag read before it can leave NFC.
+      // Preserve bit 5 (0x20 = SPI NSS wakeup enable per NXP PN532 manual 7.2.11):
+      // DIV V2.1 has no hardware RSTPD_N pin wired, so 0x00 would disable SPI
+      // wakeup until power-cycle.
       bool poweredDown = s_nfc.powerDown(0x20);
       if (!poweredDown) {
         (void)s_nfc.abortCommand();
         delay(5);
         poweredDown = s_nfc.powerDown(0x20);
       }
-      Serial.printf("[nfc] empty-field PowerDown %s\n",
+      Serial.printf("[nfc] empty-field PowerDown(0x20) %s\n",
                     poweredDown ? "ok" : "failed");
     } else {
-      // A completed InListPassiveTarget read is the only transition verified
-      // on this custom board to release the shared electrical state. Do not
-      // follow it with PowerDown, RFConfiguration or another PN532 command.
+      // A completed InListPassiveTarget read is the hardware-verified transition
+      // on this custom board to release the shared electrical state.
       Serial.println(F("[nfc] real-tag recovery preserved; no post-read command"));
     }
     pinMode(PN532_SS, OUTPUT);
@@ -186,11 +206,6 @@ static void rfidRestoreBus() {
   }
   s_pn532BusAttached = false;
 
-  // Do not mount SD here.  The former NFC -> SD -> nRF -> SD sequence was the
-  // only path that failed when Card Reader was left with an empty field.  It
-  // also allowed a slow SD card to retain MISO while the PN532 software-SPI
-  // pins were still being released.  Park every shared pin now; the outer NFC
-  // wrapper will probe nRF first and mount SD only after that probe completes.
   SPI.end();
 #if BOARD_HAS_ESP32S3
   gpio_reset_pin((gpio_num_t)PN532_SCK);
@@ -869,7 +884,7 @@ static int rfidLogVisibleLines() {
 static void rfidRedrawActivityLog() {
   const int visible = rfidLogVisibleLines();
   const int logBottom = rfidLogAreaBottom();
-  tft.fillRect(6, kRfidLogStartY, TFT_WIDTH - 12, logBottom - kRfidLogStartY, TFT_BLACK);
+  tft.fillRect(6, kRfidLogStartY, TFT_WIDTH - 12, logBottom - kRfidLogStartY, UI_FG);
   if (visible <= 0 || s_rfidLogIndex <= 0) {
     return;
   }
@@ -884,7 +899,7 @@ static void rfidRedrawActivityLog() {
     }
     const int yPos = kRfidLogStartY + row * kRfidLineHeight;
     tft.setTextSize(1);
-    tft.setTextColor(s_rfidLogColor[bufIndex], TFT_BLACK);
+    tft.setTextColor(s_rfidLogColor[bufIndex], UI_FG);
     tft.setCursor(kRfidLogTextX, yPos);
     tft.print(rfidFitLogText(s_rfidLogBuffer[bufIndex]));
   }
@@ -948,10 +963,10 @@ static void rfidPrint(const String& text, uint16_t color, bool extraSpace) {
 static void rfidDrawStatusLine(int line, const String& text, uint16_t color) {
   const int y = kRfidStatusTextY + line * kRfidLineHeight;
   const String fitted = rfidFitStatusText(text);
-  tft.fillRect(8, y, TFT_WIDTH - 16, kRfidLineHeight, TFT_BLACK);
+  tft.fillRect(8, y, TFT_WIDTH - 16, kRfidLineHeight, UI_FG);
   tft.setTextSize(1);
-  tft.setTextColor(color, TFT_BLACK);
-  tft.setCursor(8, y);
+  tft.setTextColor(color, UI_FG);
+  tft.setCursor(10, y);
   tft.print(fitted);
 }
 
@@ -982,21 +997,25 @@ static void rfidDrawTextBoxes() {
   const int logH = rfidLogBoxDrawHeight();
   tft.fillRect(0, kRfidStatusY - 2, TFT_WIDTH, detailBottom - kRfidStatusY + 2, TFT_BLACK);
   tft.drawFastHLine(0, 19, TFT_WIDTH, UI_LINE);
-  tft.drawRoundRect(4, kRfidLogBoxTop, TFT_WIDTH - 8, logH, 3, UI_LINE);
+  tft.fillRoundRect(4, kRfidStatusY, TFT_WIDTH - 8, kRfidStatusBoxH, 6, UI_FG);
+  tft.drawRoundRect(4, kRfidStatusY, TFT_WIDTH - 8, kRfidStatusBoxH, 6, UI_LINE);
+  tft.fillRoundRect(4, kRfidLogBoxTop, TFT_WIDTH - 8, logH, 6, UI_FG);
+  tft.drawRoundRect(4, kRfidLogBoxTop, TFT_WIDTH - 8, logH, 6, UI_LINE);
   tft.setTextSize(1);
-  tft.setTextColor(UI_DIM_TEXT, TFT_BLACK);
-  tft.drawString("NFC Status", 8, kRfidStatusY + 3);
-  tft.drawString("Activity", 8, kRfidLogBoxTop + 3);
+  tft.setTextColor(D01_BLUE, UI_FG);
+  tft.drawString("NFC Status", 10, kRfidStatusY + 3);
+  tft.drawString("Activity", 10, kRfidLogBoxTop + 3);
   if (s_rfidDetailBoxVisible) {
     const int detailH = detailBottom - detailTop;
     if (detailH > 8) {
-      tft.drawRoundRect(4, detailTop, TFT_WIDTH - 8, detailH, 3, UI_LINE);
+      tft.fillRoundRect(4, detailTop, TFT_WIDTH - 8, detailH, 6, UI_FG);
+      tft.drawRoundRect(4, detailTop, TFT_WIDTH - 8, detailH, 6, UI_LINE);
     }
-    tft.drawString("Tag Details", 8, detailTop + 3);
+    tft.drawString("Tag Details", 10, detailTop + 3);
   } else {
     const int innerH = logH - kRfidBoxHeaderH - 2;
     if (innerH > 0) {
-      tft.fillRect(6, kRfidLogBoxTop + kRfidBoxHeaderH, TFT_WIDTH - 12, innerH, TFT_BLACK);
+      tft.fillRect(6, kRfidLogBoxTop + kRfidBoxHeaderH, TFT_WIDTH - 12, innerH, UI_FG);
     }
   }
   s_rfidBoxesDrawn = true;
@@ -1943,8 +1962,9 @@ bool consumeSessionRetry() {
 
 void beginGuardedSession() {
   s_tagScannedThisSession = false;
+  s_pn532TouchedThisSession = false;
   feature_exit_requested = false;
-  Serial.println(F("[nfc-guard] session armed; tag read required before hand-off"));
+  Serial.println(F("[nfc-guard] session armed"));
 }
 
 static void rfidGuardExitNotice() {
@@ -1959,11 +1979,11 @@ static void rfidGuardExitNotice() {
 }
 
 void ensureTagReadBeforeExit() {
+  if (!s_pn532TouchedThisSession) {
+    feature_exit_requested = false;
+    return;
+  }
   if (s_tagScannedThisSession) {
-    // Some NFC operations release the PN532 before drawing their result
-    // screen. Always repeat the idempotent teardown here: the result UI can
-    // run for an arbitrary time and the final hand-off must occur immediately
-    // before nRF/SD reinitialization, not merely when the card was detected.
     rfidRestoreBus();
     feature_exit_requested = false;
     Serial.println(F("[nfc-guard] satisfied; final PN532 teardown complete"));
@@ -2324,7 +2344,9 @@ void sessionDump() {
         return;
       }
       uint8_t pg[4];
-      if (s_nfc.mifareultralight_ReadPage(page, pg)) {
+      // Use ntag2xx_ReadPage so NTAG215 (135 pages) and NTAG216 (231 pages)
+      // read past page 63 (mifareultralight_ReadPage rejects page >= 64!).
+      if (s_nfc.ntag2xx_ReadPage(page, pg)) {
         blocksRead++;
         bool nz = false;
         for (int i = 0; i < 4; i++) {
@@ -2854,7 +2876,9 @@ void sessionClone() {
       }
     }
   } else if (srcType == MIFARE_ULTRALIGHT || srcType == NTAG) {
-    const uint16_t maxPages = srcType2PageEnd;
+    const uint16_t maxPages = (srcType2PageEnd <= ESP32DIV_RFID_SRC_PAGES)
+                                  ? srcType2PageEnd
+                                  : (uint16_t)ESP32DIV_RFID_SRC_PAGES;
     rfidTransitionToProgress("Clone", "Step 2/4 — Read source", "Cancel",
                              "Reading source Ultralight / NTAG user pages.");
     for (uint16_t pageIndex = 4; pageIndex < maxPages; pageIndex++) {
@@ -2871,7 +2895,7 @@ void sessionClone() {
         rfidRestoreBus();
         return;
       }
-      if (s_nfc.mifareultralight_ReadPage(page, data)) {
+      if (s_nfc.ntag2xx_ReadPage(page, data)) {
         memcpy(s_srcPages[page], data, 4);
       } else {
         readOk = false;
@@ -3015,9 +3039,13 @@ void sessionClone() {
         bool auth =
             s_nfc.mifareclassic_AuthenticateBlock(uid, uidLength, blockNum, 0, keyA);
         if (!auth) {
+          uint8_t reUid[7] = {0}; uint8_t reLen = 0;
+          (void)s_nfc.readPassiveTargetID(PN532_MIFARE_ISO14443A, reUid, &reLen, 120);
           auth = s_nfc.mifareclassic_AuthenticateBlock(uid, uidLength, blockNum, 1, keyB);
         }
         if (!auth) {
+          uint8_t reUid[7] = {0}; uint8_t reLen = 0;
+          (void)s_nfc.readPassiveTargetID(PN532_MIFARE_ISO14443A, reUid, &reLen, 120);
           auth = s_nfc.mifareclassic_AuthenticateBlock(uid, uidLength, blockNum, 0, keyZero);
         }
         if (auth) {
@@ -3059,9 +3087,10 @@ void sessionClone() {
         }
         return;
       }
-      if (s_nfc.mifareultralight_WritePage(page, s_srcPages[page])) {
+      if (page < ESP32DIV_RFID_SRC_PAGES &&
+          s_nfc.ntag2xx_WritePage(page, s_srcPages[page])) {
         uint8_t verify[4] = {0};
-        if (s_nfc.mifareultralight_ReadPage(page, verify) &&
+        if (s_nfc.ntag2xx_ReadPage(page, verify) &&
             memcmp(verify, s_srcPages[page], sizeof(verify)) == 0) {
           blocksDone++;
         } else {
@@ -3206,6 +3235,467 @@ void sessionTagDisrupt() {
            any ? "At least one trailer write succeeded." : "No trailer writes succeeded.");
 
   rfidResultAndDismiss("Tag Disrupt", any ? "Finished" : "No writes", msg);
+}
+
+void sessionNdefStudio() {
+  static constexpr uint16_t kMaxNtagPages = 231; // Full NTAG216 (231p), NTAG215 (135p), NTAG213 (45p)
+  uint8_t tagUid[7] = {0x04, 0xA1, 0xB2, 0xC3, 0xD4, 0xE5, 0x80};
+  uint8_t tagUidLen = 7;
+  static uint8_t tagPages[kMaxNtagPages][4];
+  memset(tagPages, 0, sizeof(tagPages));
+  tagPages[3][0] = 0xE1u;
+  tagPages[3][1] = 0x10u;
+  tagPages[3][2] = 0x12u; // NTAG213 CC baseline
+  uint16_t tagPageCount = 45;
+
+  NdefCodec::DecodedNdef cur{};
+  cur.kind = NdefCodec::RecordKind::Uri;
+  snprintf(cur.title, sizeof(cur.title), "NDEF URI");
+  snprintf(cur.primary, sizeof(cur.primary), "https://github.com/K-Spade/ESP32-DIV");
+  snprintf(cur.qrPayload, sizeof(cur.qrPayload), "%s", cur.primary);
+
+  // Seed tagPages[4..] with initial URI TLV so Save .nfc / Write NDEF work immediately
+  static uint8_t tlvBuf[908];
+  memset(tlvBuf, 0, sizeof(tlvBuf));
+  size_t tlvLen = NdefCodec::encodeUriTlv(cur.primary, tlvBuf, sizeof(tlvBuf));
+  for (size_t b = 0; b < tlvLen && (4 + b / 4) < kMaxNtagPages; ++b) {
+    tagPages[4 + b / 4][b % 4] = tlvBuf[b];
+  }
+
+  bool showQr = false;
+  int typePreset = 0; // 0=URI, 1=Text, 2=Wi-Fi, 3=vCard
+  String toast = "Ready: Read, Edit, QR, Write or .nfc";
+  bool dirty = true;
+
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+
+  auto tryCommitNdef = [&](NdefCodec::RecordKind newKind,
+                           const char* newPrimary,
+                           const char* newSecondary,
+                           const char* okMsg) -> bool {
+    uint8_t candTlv[256] = {0};
+    size_t candLen = 0;
+    if (newKind == NdefCodec::RecordKind::Uri) {
+      candLen = NdefCodec::encodeUriTlv(newPrimary, candTlv, sizeof(candTlv));
+    } else if (newKind == NdefCodec::RecordKind::Text) {
+      candLen = NdefCodec::encodeTextTlv(newPrimary, uiLanguageIsoCode(uiLanguage()),
+                                         candTlv, sizeof(candTlv));
+    } else if (newKind == NdefCodec::RecordKind::Wifi) {
+      candLen = NdefCodec::encodeWifiWscTlv(newPrimary, newSecondary, candTlv, sizeof(candTlv));
+    } else if (newKind == NdefCodec::RecordKind::VCard) {
+      candLen = NdefCodec::encodeVCardTlv(newPrimary, newSecondary, candTlv, sizeof(candTlv));
+    }
+    const size_t maxUserBytes = (size_t)((tagPageCount > 5 ? (tagPageCount - 5) : 40) * 4u);
+    if (candLen == 0 || candLen > maxUserBytes || candLen > sizeof(tlvBuf)) {
+      soundBeep(950, 70);
+      toast = tr("Invalid payload");
+      return false;
+    }
+    NdefCodec::DecodedNdef verified{};
+    if (!NdefCodec::decodeType2UserMemory(candTlv, candLen, verified)) {
+      soundBeep(950, 70);
+      toast = tr("Invalid payload");
+      return false;
+    }
+    memset(&tagPages[4][0], 0, (kMaxNtagPages - 4) * 4);
+    memcpy(tlvBuf, candTlv, candLen);
+    tlvLen = candLen;
+    for (size_t b = 0; b < tlvLen && (4 + b / 4) < kMaxNtagPages; ++b) {
+      tagPages[4 + b / 4][b % 4] = tlvBuf[b];
+    }
+    cur = verified;
+    toast = okMsg;
+    return true;
+  };
+
+  auto rebuildTlvFromCur = [&]() -> bool {
+    return tryCommitNdef(cur.kind, cur.primary, cur.secondary, toast.c_str());
+  };
+
+  auto doReadTag = [&]() {
+    toast = "Hold NTAG / Ultralight near coil...";
+    dirty = true;
+    featureClearContent(UI_BG);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(UI_ICON, UI_BG);
+    tft.drawString(tr("Read NDEF"), 120, 130, 2);
+    tft.setTextColor(UI_TEXT, UI_BG);
+    tft.drawString(toast, 120, 160, 1);
+    tft.setTextDatum(TL_DATUM);
+
+    if (!rfidAttachBus()) {
+      toast = "PN532 unavailable";
+      rfidRestoreBus();
+      return;
+    }
+    uint8_t uid[7] = {0};
+    uint8_t uidLen = 0;
+    bool found = false;
+    const uint32_t t0 = millis();
+    while (millis() - t0 < 6000u) {
+      if (isButtonPressed(BTN_SELECT) || isTouchDownDismiss()) break;
+      if (s_nfc.readPassiveTargetID(PN532_MIFARE_ISO14443A, uid, &uidLen, 250)) {
+        found = true;
+        s_tagScannedThisSession = true;
+        break;
+      }
+    }
+    if (!found) {
+      rfidRestoreBus();
+      toast = tr("No tag detected");
+      return;
+    }
+    memcpy(tagUid, uid, uidLen);
+    tagUidLen = uidLen;
+    uint16_t pagesOk = 0;
+    uint16_t targetPages = kMaxNtagPages;
+    memset(tagPages, 0, sizeof(tagPages));
+    for (uint16_t p = 0; p < targetPages; ++p) {
+      if (s_nfc.ntag2xx_ReadPage((uint8_t)p, tagPages[p])) {
+        pagesOk = p + 1;
+        if (p == 3) {
+          // Inspect Capability Container CC[2] (user memory = CC[2] * 8 bytes):
+          // 0x6D -> NTAG216 (231p), 0x3E -> NTAG215 (135p), 0x12 -> NTAG213 (45p), 0x06 -> UL (16p)
+          const uint8_t ccSize = tagPages[3][2];
+          if (ccSize >= 0x60u) targetPages = 231;
+          else if (ccSize >= 0x38u) targetPages = 135;
+          else if (ccSize >= 0x10u) targetPages = 45;
+          else if (ccSize == 0x06u) targetPages = 16;
+        }
+      } else if (p >= 16) {
+        break;
+      }
+    }
+    rfidRestoreBus();
+    tagPageCount = (pagesOk >= 16) ? pagesOk : 45;
+    if (NdefCodec::decodeType2UserMemory(&tagPages[4][0], (tagPageCount - 4) * 4, cur)) {
+      soundBeep(3200, 50);
+      toast = String("Decoded: ") + cur.title;
+    } else {
+      soundBeep(1200, 60);
+      toast = "Tag read OK (no NDEF TLV found)";
+    }
+  };
+
+  auto doWriteTag = [&]() {
+    rebuildTlvFromCur();
+    if (tlvLen == 0) {
+      toast = "Empty NDEF payload";
+      return;
+    }
+    featureClearContent(UI_BG);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(ORANGE, UI_BG);
+    tft.drawString(tr("Write NDEF"), 120, 130, 2);
+    tft.setTextColor(UI_TEXT, UI_BG);
+    tft.drawString("Hold writable NTAG on coil...", 120, 160, 1);
+    tft.setTextDatum(TL_DATUM);
+
+    if (!rfidAttachBus()) {
+      rfidRestoreBus();
+      toast = "PN532 unavailable";
+      return;
+    }
+    uint8_t uid[7] = {0};
+    uint8_t uidLen = 0;
+    bool found = false;
+    const uint32_t t0 = millis();
+    while (millis() - t0 < 6000u) {
+      if (isButtonPressed(BTN_SELECT)) break;
+      if (s_nfc.readPassiveTargetID(PN532_MIFARE_ISO14443A, uid, &uidLen, 250)) {
+        found = true;
+        s_tagScannedThisSession = true;
+        break;
+      }
+    }
+    if (!found) {
+      rfidRestoreBus();
+      toast = tr("No tag detected");
+      return;
+    }
+    const uint16_t pagesToWrite = (uint16_t)((tlvLen + 3u) / 4u);
+    uint8_t ccPage[4] = {0};
+    uint16_t maxUserPages = 40; // NTAG213 safe default
+    if (s_nfc.ntag2xx_ReadPage(3, ccPage)) {
+      if (ccPage[2] >= 0x60u) maxUserPages = 222;
+      else if (ccPage[2] >= 0x38u) maxUserPages = 126;
+      else if (ccPage[2] >= 0x10u) maxUserPages = 36;
+      else if (ccPage[2] == 0x06u) maxUserPages = 12;
+    }
+    if (pagesToWrite > maxUserPages) {
+      rfidRestoreBus();
+      soundBeep(900, 80);
+      toast = tr("Write failed");
+      return;
+    }
+    bool allOk = true;
+    for (uint16_t i = 0; i < pagesToWrite; ++i) {
+      const uint8_t pg = (uint8_t)(4u + i);
+      if (!s_nfc.ntag2xx_WritePage(pg, tagPages[pg])) {
+        allOk = false;
+        break;
+      }
+      delay(12);
+    }
+    rfidRestoreBus();
+    if (allOk) {
+      soundBeep(3100, 45); delay(30); soundBeep(3700, 55);
+      toast = String("Wrote ") + String((unsigned)pagesToWrite) + " NTAG pages!";
+    } else {
+      soundBeep(900, 80);
+      toast = tr("Write failed");
+    }
+  };
+
+  auto doEditPayload = [&]() {
+    typePreset = (typePreset + 1) % 4;
+    OnScreenKeyboardConfig cfg{};
+    osKeyboardUseStandardLayout(cfg);
+    cfg.maxLen = 64;
+    cfg.backLabel = "Cancel";
+    cfg.okLabel = "OK";
+    cfg.requireNonEmpty = true;
+
+    if (typePreset == 0) {
+      cfg.titleLine1 = "NDEF HTTPS / URL";
+      cfg.titleLine2 = "Enter link for NFC & QR";
+      auto r = showOnScreenKeyboard(cfg, "https://");
+      if (r.accepted) {
+        tryCommitNdef(NdefCodec::RecordKind::Uri, r.text.c_str(), "", "Composed NDEF URL");
+      }
+    } else if (typePreset == 1) {
+      cfg.titleLine1 = "NDEF UTF-8 Text";
+      cfg.titleLine2 = "Supports national diacritics";
+      auto r = showOnScreenKeyboard(cfg, String(cur.primary));
+      if (r.accepted) {
+        tryCommitNdef(NdefCodec::RecordKind::Text, r.text.c_str(), "", "Composed NDEF Text");
+      }
+    } else if (typePreset == 2) {
+      cfg.titleLine1 = "Wi-Fi NFC Tag (1/2)";
+      cfg.titleLine2 = "Enter Wi-Fi SSID";
+      cfg.maxLen = 32; // IEEE 802.11 SSID maximum is 32 bytes
+      auto r1 = showOnScreenKeyboard(cfg, "MyWiFi");
+      if (r1.accepted) {
+        cfg.titleLine1 = "Wi-Fi NFC Tag (2/2)";
+        cfg.titleLine2 = "Enter WPA2 Password";
+        cfg.maxLen = 63;
+        cfg.requireNonEmpty = false;
+        auto r2 = showOnScreenKeyboard(cfg, "12345678");
+        if (r2.accepted) {
+          tryCommitNdef(NdefCodec::RecordKind::Wifi, r1.text.c_str(), r2.text.c_str(),
+                        "Composed Wi-Fi Pairing Tag");
+        }
+      }
+    } else {
+      cfg.titleLine1 = "vCard Contact (1/2)";
+      cfg.titleLine2 = "Full Name";
+      cfg.maxLen = 56;
+      auto r1 = showOnScreenKeyboard(cfg, "Jan Novak");
+      if (r1.accepted) {
+        cfg.titleLine1 = "vCard Contact (2/2)";
+        cfg.titleLine2 = "Phone Number";
+        cfg.maxLen = 40;
+        auto r2 = showOnScreenKeyboard(cfg, "+420123456789");
+        if (r2.accepted) {
+          tryCommitNdef(NdefCodec::RecordKind::VCard, r1.text.c_str(), r2.text.c_str(),
+                        "Composed vCard Contact");
+        }
+      }
+    }
+    resetTouchNavHeldState();
+  };
+
+  auto doSaveFlipperNfc = [&]() {
+    SdFileIoGuard guard(1200);
+    if (!guard.locked()) return;
+    restoreSdAfterSharedSpi();
+    if (!isSDCardAvailable()) { toast = "No SD card"; return; }
+    if (!SD.exists("/nfc") && !SD.mkdir("/nfc")) { toast = tr("Write failed"); return; }
+
+    char path[44] = "/nfc/ndef_0001.nfc";
+    for (uint16_t i = 1; i < 9999; ++i) {
+      snprintf(path, sizeof(path), "/nfc/ndef_%04u.nfc", (unsigned)i);
+      if (!SD.exists(path)) break;
+    }
+    char tmpPath[52], bakPath[52];
+    snprintf(tmpPath, sizeof(tmpPath), "%s.tmp", path);
+    snprintf(bakPath, sizeof(bakPath), "%s.bak", path);
+    static char s_nfcTextBuf[8192];
+    const size_t n = NdefCodec::formatFlipperNfcType2(
+        tagUid, tagUidLen, 0x0044u, 0x00u, tagPages, tagPageCount, s_nfcTextBuf, sizeof(s_nfcTextBuf));
+    if (n > 0 && SdAtomic::writeBufferAtomic<fs::SDFS, File>(SD, path, tmpPath, bakPath, s_nfcTextBuf, n, false)) {
+      soundBeep(3300, 45);
+      toast = String(tr("Saved to SD!")) + " " + String(path + 5);
+    } else {
+      soundBeep(900, 80);
+      toast = tr("Write failed");
+    }
+  };
+
+  auto doLoadFlipperNfc = [&]() {
+    SdFileIoGuard guard(1200);
+    if (!guard.locked()) return;
+    restoreSdAfterSharedSpi();
+    if (!isSDCardAvailable() || !SD.exists("/nfc")) { toast = "No /nfc folder on SD"; return; }
+    File dir = SD.open("/nfc");
+    if (!dir) return;
+    String chosen;
+    for (;;) {
+      File e = dir.openNextFile();
+      if (!e) break;
+      String nm = e.name();
+      e.close();
+      if (nm.endsWith(".nfc")) {
+        chosen = nm.startsWith("/") ? nm : (String("/nfc/") + nm);
+      }
+    }
+    dir.close();
+    if (chosen.isEmpty()) { toast = "No .nfc files in /nfc"; return; }
+    File f = SD.open(chosen.c_str(), FILE_READ);
+    if (!f) return;
+    String content = f.readString();
+    f.close();
+    memset(tagPages, 0, sizeof(tagPages));
+    const uint16_t pgs = NdefCodec::parseFlipperNfcType2(content.c_str(), tagUid, tagUidLen, tagPages, kMaxNtagPages);
+    if (pgs >= 8) {
+      tagPageCount = pgs;
+      NdefCodec::decodeType2UserMemory(&tagPages[4][0], (pgs - 4) * 4, cur);
+      soundBeep(3100, 45);
+      toast = String("Loaded ") + chosen.substring(chosen.lastIndexOf('/') + 1);
+    } else {
+      toast = "Invalid .nfc format";
+    }
+  };
+
+  for (;;) {
+    if (dirty) {
+      featureClearContent(UI_BG);
+      drawStatusBar(readBatteryVoltage(), true);
+      setTouchNavLabels("Read", "QR", "Exit", "Edit", "Write");
+      maintainTouchNavBar();
+
+      tft.setTextDatum(TL_DATUM);
+      tft.setTextFont(2);
+      tft.setTextColor(UI_ICON, UI_BG);
+      tft.setCursor(10, 22);
+      tft.print("NDEF & QR Studio");
+      tft.drawFastHLine(10, 42, 220, UI_LINE);
+
+      if (showQr) {
+        QrCodeMini::QrMatrix qr;
+        if (QrCodeMini::encodeText(cur.qrPayload, qr)) {
+          QrCodeMini::drawOnTft(120, 152, 162, qr);
+        } else {
+          tft.setTextDatum(MC_DATUM);
+          tft.setTextColor(ORANGE, UI_BG);
+          tft.drawString("Payload > 78B QR v4 limit", 120, 152, 2);
+        }
+        tft.setTextDatum(MC_DATUM);
+        tft.setTextColor(UI_TEXT, UI_BG);
+        String cap(cur.primary);
+        if (cap.length() > 32) cap = cap.substring(0, 30) + "…";
+        tft.drawString(cap, 120, 250, 1);
+        tft.setTextColor(LIGHT_GRAY, UI_BG);
+        tft.drawString("Tap screen to close QR", 120, 268, 1);
+        tft.setTextDatum(TL_DATUM);
+      } else {
+        // Decoded NDEF Card (y = 48..146) - NÁVRH 01 card
+        tft.fillRoundRect(10, 48, 220, 96, 7, UI_FG);
+        tft.drawRoundRect(10, 48, 220, 96, 7, UI_ACCENT);
+        tft.setTextFont(2);
+        tft.setTextColor(UI_ACCENT, UI_FG);
+        tft.setCursor(18, 54);
+        tft.print(cur.title[0] ? cur.title : "Empty Tag");
+
+        char uidLine[32] = "UID:";
+        for (uint8_t i = 0; i < tagUidLen; ++i) {
+          char hx[5]; snprintf(hx, sizeof(hx), " %02X", tagUid[i]);
+          strncat(uidLine, hx, sizeof(uidLine) - strlen(uidLine) - 1);
+        }
+        tft.setTextFont(1);
+        tft.setTextColor(D01_BLUE, UI_FG);
+        tft.setCursor(18, 74);
+        tft.print(uidLine);
+
+        tft.setTextColor(UI_TEXT, UI_FG);
+        String p1(cur.primary);
+        if (p1.length() > 33) {
+          tft.setCursor(18, 92);  tft.print(p1.substring(0, 33));
+          tft.setCursor(18, 106); tft.print(p1.substring(33, 66));
+        } else {
+          tft.setCursor(18, 92);  tft.print(p1);
+        }
+        if (cur.secondary[0]) {
+          tft.setTextColor(D01_AMBER, UI_FG);
+          tft.setCursor(18, 122);
+          tft.print(cur.secondary);
+        }
+
+        // 6 Touch Action Buttons (2x3 grid, y = 152..256)
+        const char* bLabels[6] = {
+            tr("Read NDEF"),  tr("Write NDEF"),
+            "Edit Type/Text", tr("Show QR Code"),
+            tr("Save .nfc"),  tr("Load .nfc"),
+        };
+        for (int i = 0; i < 6; ++i) {
+          const int bx = 10 + (i % 2) * 112;
+          const int by = 152 + (i / 2) * 35;
+          const bool pri = (i == 0 || i == 3);
+          tft.fillRoundRect(bx, by, 108, 30, 6, pri ? UI_ACCENT : UI_FG);
+          tft.drawRoundRect(bx, by, 108, 30, 6, pri ? UI_ACCENT : UI_LINE);
+          tft.setTextDatum(MC_DATUM);
+          tft.setTextColor(pri ? UI_ON_ACCENT : UI_TEXT, pri ? UI_ACCENT : UI_FG);
+          tft.drawString(bLabels[i], bx + 54, by + 15, 1);
+        }
+        tft.setTextDatum(TL_DATUM);
+
+        tft.setTextFont(1);
+        tft.setTextColor(UI_ICON, UI_BG);
+        tft.setCursor(12, 264);
+        tft.print(toast);
+      }
+      dirty = false;
+    }
+
+    if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+      if (showQr) {
+        showQr = false;
+        dirty = true;
+        while (isButtonPressed(BTN_SELECT)) delay(10);
+      } else {
+        feature_exit_requested = true;
+        rfidRestoreBus();
+        return;
+      }
+    }
+
+    if (isTouchNavButtonPressedEdge(BTN_LEFT))  { doReadTag(); dirty = true; }
+    if (isTouchNavButtonPressedEdge(BTN_DOWN))  { showQr = !showQr; dirty = true; }
+    if (isTouchNavButtonPressedEdge(BTN_UP))    { doEditPayload(); dirty = true; }
+    if (isTouchNavButtonPressedEdge(BTN_RIGHT)) { doWriteTag(); dirty = true; }
+
+    int tx = 0, ty = 0;
+    if (readTouchXY(tx, ty) && ty < touchNavContentBottomY()) {
+      if (showQr) {
+        showQr = false;
+        dirty = true;
+      } else if (ty >= 152 && ty < 257) {
+        const int col = (tx < 120) ? 0 : 1;
+        const int row = (ty - 152) / 35;
+        const int act = row * 2 + col;
+        if (act == 0) doReadTag();
+        else if (act == 1) doWriteTag();
+        else if (act == 2) doEditPayload();
+        else if (act == 3) showQr = true;
+        else if (act == 4) doSaveFlipperNfc();
+        else if (act == 5) doLoadFlipperNfc();
+        dirty = true;
+      }
+      while (isTouchDownDismiss()) delay(10);
+    }
+
+    delay(16);
+  }
 }
 
 } // namespace RfidNfc

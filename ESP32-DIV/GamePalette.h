@@ -1,10 +1,21 @@
 #pragma once
+#include <stdint.h>
+#include "BoardConfig.h"
 
-// Reserve the bottom 20 pixels for the DIV five-zone touch controller.  The
-// original Mini V3 games used the whole 128x128 panel; on DIV the playable
-// surface is 240x300 and the touch bar is drawn over the remaining area.
+// Reserve the bottom touch navigation bar (27 px when TOUCH_BUTTON_CUE_ENABLED
+// is active on DIV V2 / V2.1, leaving 293 visible rows; 300 rows otherwise)
+// so paddles, pockets, and ships never clip behind the touch controller!
 #undef TFT_HEIGHT
+#if TOUCH_BUTTON_CUE_ENABLED
+#define TFT_HEIGHT 293
+#else
 #define TFT_HEIGHT 300
+#endif
+
+// True 16-bit RGB565 colors for direct display_obj.tft error messages (never
+// pass 4-bit palette indices 0..15 directly to the 16-bit TFT!).
+constexpr uint16_t GAME_RGB565_BG  = 0x0862; // NÁVRH 01 BG_Dark (#090E16)
+constexpr uint16_t GAME_RGB565_ERR = 0xF38E; // NÁVRH 01 D01_CORAL (#F87171)
 
 // The shared game framebuffer is four bits per pixel. Keep game source using
 // familiar TFT colour names while mapping them to its fixed 16-colour palette.

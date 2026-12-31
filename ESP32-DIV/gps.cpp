@@ -21,9 +21,13 @@
 
 #include "BleCompat.h"
 
+#include <sys/time.h>
+#include <time.h>
 #include "gps.h"
 #include "icon.h"
 #include "KeyboardUI.h"
+#include "RfAndGpsTools.h"
+#include "SdAtomicWrite.h"
 #include "shared.h"
 #include "Touchscreen.h"
 #include "utils.h"
@@ -193,8 +197,35 @@ uint8_t satsUsedGga = 0;
 double navLat = NAN;
 double navLon = NAN;
 float navAltM = NAN;
+float navSpeedKmh = 0.0f;
+float navCourseDeg = 0.0f;
 bool rmcNavValid = false;
+bool rtcSyncedFromGps = false;
+char lastIso8601Utc[25] = "";
 uint32_t lastNavMs = 0;
+
+bool verifyNmeaChecksum(const char* s) {
+  if (!s || s[0] != '$') return false;
+  const char* star = strchr(s, '*');
+  if (!star || !star[1] || !star[2]) {
+    // Allow synthetic/unchecksummed test lines only if '*' is omitted
+    return star == nullptr;
+  }
+  auto hexVal = [](char c) -> int {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+  };
+  const int hi = hexVal(star[1]);
+  const int lo = hexVal(star[2]);
+  if (hi < 0 || lo < 0) return false;
+  uint8_t calc = 0;
+  for (const char* p = s + 1; p < star; ++p) {
+    calc ^= static_cast<uint8_t>(*p);
+  }
+  return calc == static_cast<uint8_t>((hi << 4) | lo);
+}
 
 void stripChecksum(char* s) {
   char* star = strchr(s, '*');
@@ -259,19 +290,20 @@ const char* systemShortTag(uint8_t sys) {
 }
 
 uint16_t baseColorForSystem(uint8_t sys) {
+  // NÁVRH 01 GNSS constellation colors (ESP32-DIV-Design-01.pdf 016, 080-082):
   switch (sys) {
     case SYS_GPS:
-      return 0x07FF;
+      return D01_MINT;
     case SYS_GLO:
-      return 0xFA20;
+      return D01_AMBER;
     case SYS_GAL:
-      return 0xAFE5;
+      return D01_BLUE;
     case SYS_BDS:
-      return ORANGE;
+      return D01_VIOLET;
     case SYS_QZS:
-      return 0xFC9F;
+      return D01_PINK;
     default:
-      return LIGHT_GRAY;
+      return UI_DIM_TEXT;
   }
 }
 
@@ -381,7 +413,7 @@ void markSolution(uint8_t sys, int prn) {
 }
 
 bool handleGsvSentence(char* sentence) {
-  if (sentence[0] != '$' || strlen(sentence) < 12) {
+  if (sentence[0] != '$' || strlen(sentence) < 12 || !verifyNmeaChecksum(sentence)) {
     return false;
   }
   /* $xxGSV,t,m,n,... after talker IDs (GP, GN, GL, ...) */
@@ -444,7 +476,7 @@ bool handleGsvSentence(char* sentence) {
 }
 
 bool handleGsaSentence(char* sentence) {
-  if (sentence[0] != '$' || strlen(sentence) < 10) {
+  if (sentence[0] != '$' || strlen(sentence) < 10 || !verifyNmeaChecksum(sentence)) {
     return false;
   }
   if (!(sentence[3] == 'G' && sentence[4] == 'S' && sentence[5] == 'A' &&
@@ -466,14 +498,26 @@ bool handleGsaSentence(char* sentence) {
     gsaFixMode = 1;
   }
 
-  int dopBase = nf - 3;
+  // NMEA 2.3/3.0 has 18 fields (3..14 PRNs, 15=PDOP, 16=HDOP, 17=VDOP).
+  // NMEA 4.10+ (u-blox M8/M9/M10) adds field 18 = systemId (1=GPS,2=GLO,3=GAL,4=BDS).
+  if (nf >= 19 && fields[18][0] >= '1' && fields[18][0] <= '5') {
+    switch (fields[18][0]) {
+      case '1': sys = SYS_GPS; break;
+      case '2': sys = SYS_GLO; break;
+      case '3': sys = SYS_GAL; break;
+      case '4': sys = SYS_BDS; break;
+      case '5': sys = SYS_QZS; break;
+    }
+  }
+  const int dopBase = (nf >= 19) ? 15 : (nf - 3);
   if (dopBase < 3) {
     return false;
   }
 
   clearSolutionFlags(sys);
 
-  for (int i = 3; i < dopBase; ++i) {
+  const int prnEnd = (dopBase > 15) ? 15 : dopBase;
+  for (int i = 3; i < prnEnd; ++i) {
     if (!fields[i][0]) {
       continue;
     }
@@ -492,8 +536,17 @@ bool handleGsaSentence(char* sentence) {
   return true;
 }
 
+static unsigned long lastValidFixMs = 0;
+
+static bool hasFreshGpsFix(uint32_t maxAgeMs = 5000UL) {
+  return !isnan(navLat) && !isnan(navLon) &&
+         (rmcNavValid || fixQuality > 0) &&
+         lastValidFixMs != 0UL &&
+         (uint32_t)(millis() - lastValidFixMs) <= maxAgeMs;
+}
+
 bool handleGgaSentence(char* sentence) {
-  if (sentence[0] != '$' || strlen(sentence) < 14) {
+  if (sentence[0] != '$' || strlen(sentence) < 14 || !verifyNmeaChecksum(sentence)) {
     return false;
   }
   if (!(sentence[3] == 'G' && sentence[4] == 'G' && sentence[5] == 'A' &&
@@ -530,16 +583,33 @@ bool handleGgaSentence(char* sentence) {
   }
 
   lastNavMs = millis();
+  if (fixQuality > 0 && !isnan(navLat) && !isnan(navLon)) {
+    lastValidFixMs = lastNavMs;
+  }
   return true;
 }
 
 bool handleRmcSentence(char* sentence) {
-  if (sentence[0] != '$' || strlen(sentence) < 12) {
+  if (sentence[0] != '$' || strlen(sentence) < 12 || !verifyNmeaChecksum(sentence)) {
     return false;
   }
   if (!(sentence[3] == 'R' && sentence[4] == 'M' && sentence[5] == 'C' &&
         sentence[6] == ',')) {
     return false;
+  }
+
+  // Sync ESP32-S3 hardware RTC automatically when valid UTC date/time arrives!
+  int64_t epochSec = 0;
+  char isoTmp[25] = "";
+  if (GpsGeoCodec::parseRmcUtcToUnix(sentence, epochSec, isoTmp)) {
+    snprintf(lastIso8601Utc, sizeof(lastIso8601Utc), "%s", isoTmp);
+    if (!rtcSyncedFromGps && epochSec > 1704067200LL) {
+      struct timeval tv {};
+      tv.tv_sec = (time_t)epochSec;
+      tv.tv_usec = 0;
+      settimeofday(&tv, nullptr);
+      rtcSyncedFromGps = true;
+    }
   }
 
   stripChecksum(sentence);
@@ -557,10 +627,19 @@ bool handleRmcSentence(char* sentence) {
   char ew = fields[6][0];
   navLat = dmToDeg(fields[3], ns);
   navLon = dmToDeg(fields[5], ew);
+  if (fields[7][0]) {
+    navSpeedKmh = strtof(fields[7], nullptr) * 1.852f;
+  }
+  if (fields[8][0]) {
+    navCourseDeg = strtof(fields[8], nullptr);
+  }
 
   formatDateFromRmc(fields[9]);
 
   lastNavMs = millis();
+  if (rmcNavValid && !isnan(navLat) && !isnan(navLon)) {
+    lastValidFixMs = lastNavMs;
+  }
   return true;
 }
 
@@ -659,11 +738,9 @@ void feedSerial() {
 
 template<typename Gfx>
 void drawFixBadgeGx(Gfx& g, const int PW, int x, int y) {
+  (void)x;
   const char* tag = "NOFIX";
-  uint16_t fg = UI_WARN;
-  // GSA is emitted once per constellation and a trailing no-fix constellation
-  // can overwrite an otherwise valid global mode. GGA quality is the
-  // authoritative receiver fix flag; RMC validity is a valid fallback.
+  uint16_t fg = D01_AMBER;
   const bool hasFix = fixQuality > 0 ||
                       (rmcNavValid && !isnan(navLat) && !isnan(navLon));
   if (hasFix) {
@@ -672,56 +749,65 @@ void drawFixBadgeGx(Gfx& g, const int PW, int x, int y) {
           (gsaFixMode == 2) ? "FIX 2D" : "FIX";
   }
 
+  const int bw = 46;
+  const int bh = 15;
+  const int bx = PW - kUiPad - bw;
+  const int by = y - 3;
+  const uint16_t bg = hasFix ? UI_FOCUS_BG : UI_FG;
+  g.fillRoundRect(bx, by, bw, bh, 5, bg);
+  g.drawRoundRect(bx, by, bw, bh, 5, fg);
   g.setTextFont(1);
   g.setTextSize(1);
+  g.setTextDatum(MC_DATUM);
+  g.setTextColor(fg, bg);
+  g.drawString(tag, bx + bw / 2, by + bh / 2);
   g.setTextDatum(TL_DATUM);
-  g.setTextColor(fg, FEATURE_BG);
-  g.drawString(tag, x, y);
 }
 
 template<typename Gfx>
 void drawSkyPlotGx(Gfx& g, int cx, int cy, int R) {
+  // NÁVRH 01 GNSS Skyplot radar disc (016, 080, 081):
+  g.fillCircle(cx, cy, R, UI_LABLE);
   g.drawCircle(cx, cy, R, UI_LINE);
   for (int el = 30; el <= 60; el += 30) {
     int rr = R * (90 - el) / 90;
     if (rr > 2) {
-      g.drawCircle(cx, cy, rr, LINE_Dark);
+      g.drawCircle(cx, cy, rr, UI_LINE);
     }
   }
 
-  g.drawLine(cx, cy - R, cx, cy + R, LINE_Dark);
-  g.drawLine(cx - R, cy, cx + R, cy, LINE_Dark);
+  g.drawLine(cx, cy - R, cx, cy + R, UI_LINE);
+  g.drawLine(cx - R, cy, cx + R, cy, UI_LINE);
 
-  const int triGap = 9;
-  const int triHalf = 4;
-  const int triLen = 7;
+  const int triGap = 8;
+  const int triHalf = 3;
+  const int triLen = 6;
   const int nTipY = cy - R - triGap;
   const int sTipY = cy + R + triGap;
   const int wTipX = cx - R - triGap;
   const int eTipX = cx + R + triGap;
 
-  // Compass markers are intentionally symmetric; keep labels farther out.
   g.fillTriangle(cx, nTipY, cx - triHalf, nTipY + triLen,
-                 cx + triHalf, nTipY + triLen, ORANGE);
+                 cx + triHalf, nTipY + triLen, UI_ACCENT);
   g.fillTriangle(cx, sTipY, cx - triHalf, sTipY - triLen,
-                 cx + triHalf, sTipY - triLen, ORANGE);
+                 cx + triHalf, sTipY - triLen, UI_DIM_TEXT);
   g.fillTriangle(wTipX, cy, wTipX + triLen, cy - triHalf,
-                 wTipX + triLen, cy + triHalf, ORANGE);
+                 wTipX + triLen, cy + triHalf, UI_DIM_TEXT);
   g.fillTriangle(eTipX, cy, eTipX - triLen, cy - triHalf,
-                 eTipX - triLen, cy + triHalf, ORANGE);
+                 eTipX - triLen, cy + triHalf, UI_DIM_TEXT);
 
   g.setTextFont(1);
   g.setTextSize(1);
   g.setTextDatum(MC_DATUM);
-  g.setTextColor(UI_DIM_TEXT, FEATURE_BG);
+  g.setTextColor(UI_ACCENT, UI_LABLE);
   const int labelInset = 9;
   g.drawString("N", cx, cy - R + labelInset);
+  g.setTextColor(UI_DIM_TEXT, UI_LABLE);
   g.drawString("S", cx, cy + R - labelInset);
   g.drawString("W", cx - R + labelInset, cy);
   g.drawString("E", cx + R - labelInset, cy);
 
-  g.setTextDatum(TC_DATUM);
-  g.drawString("Zenith", cx, cy - 10);
+  g.fillCircle(cx, cy, 2, UI_ACCENT);
 
   for (int i = 0; i < rowCount; ++i) {
     int16_t el = rows[i].elev;
@@ -836,12 +922,13 @@ void drawSnrTableGx(Gfx& g, const int PW, const int PH, int yStart, int maxRows,
     }
     int fill = (barW * snr) / kSnrBarMax;
 
-    g.fillRect(barX, y + 2, barW, 8, UI_LINE);
+    g.fillRoundRect(barX, y + 2, barW, 8, 3, UI_LABLE);
+    g.drawRoundRect(barX, y + 2, barW, 8, 3, UI_LINE);
     if (fill > 0) {
       uint16_t bc = baseColorForSystem(rows[i].system);
-      g.fillRect(barX, y + 2, fill, 8, snrTint(bc, rows[i].snr));
+      g.fillRoundRect(barX, y + 2, max(4, fill), 8, 3, snrTint(bc, rows[i].snr));
       if (rows[i].inSolution) {
-        g.drawRect(barX, y + 2, fill, 8, WHITE);
+        g.drawRoundRect(barX, y + 2, max(4, fill), 8, 3, UI_TEXT);
       }
     }
 
@@ -862,7 +949,7 @@ void drawSnrTableGx(Gfx& g, const int PW, const int PH, int yStart, int maxRows,
 
 template<typename Gfx>
 void drawPanelFrameGx(Gfx& g, int x, int y, int w, int h, uint16_t outline) {
-  g.fillRoundRect(x, y, w, h, 6, UI.bg == BG_Dark ? BLACK : UI_BG);
+  g.fillRoundRect(x, y, w, h, 6, UI_FG);
   g.drawRoundRect(x, y, w, h, 6, outline);
 }
 
@@ -874,14 +961,14 @@ void drawMetricCardGx(Gfx& g, int x, int y, int w, const char* label,
   g.setTextFont(1);
   g.setTextSize(1);
   g.setTextDatum(TL_DATUM);
-  g.setTextColor(UI_DIM_TEXT, FEATURE_BG);
-  g.drawString(label, x + 4, y + 2);
-  g.setTextColor(valueColor, FEATURE_BG);
+  g.setTextColor(D01_BLUE, UI_FG);
+  g.drawString(label, x + 5, y + 3);
+  g.setTextColor(valueColor, UI_FG);
   if (value2 != nullptr && value2[0] != '\0') {
-    g.drawString(value, x + 4, y + 11);
-    g.drawString(value2, x + 4, y + 19);
+    g.drawString(value, x + 5, y + 12);
+    g.drawString(value2, x + 5, y + 20);
   } else {
-    g.drawString(value, x + 4, y + 15);
+    g.drawString(value, x + 5, y + 15);
   }
 }
 
@@ -891,16 +978,15 @@ void drawModeTabsGx(Gfx& g, int x0, int x1, int x2, int colW, int y) {
   const char* labels[] = {"Split", "Sky", "Signals"};
   const int xs[3] = {x0, x1, x2};
   const int active = (int)viewMode;
-  constexpr int tabH = 15;
+  constexpr int tabH = 17;
 
   for (int i = 0; i < 3; ++i) {
     const int x = xs[i];
     const bool selected = (i == active);
-    uint16_t fill =
-        selected ? UI_ACCENT : (UI.bg == BG_Dark ? DARK_GRAY : LIGHT_GRAY);
-    uint16_t fg = selected ? WHITE : UI_DIM_TEXT;
-    g.fillRoundRect(x, y, colW, tabH, 5, fill);
-    g.drawRoundRect(x, y, colW, tabH, 5, selected ? UI_OK : UI_LINE);
+    uint16_t fill = selected ? UI_ACCENT : UI_FG;
+    uint16_t fg   = selected ? UI_ON_ACCENT : UI_DIM_TEXT;
+    g.fillRoundRect(x, y, colW, tabH, 6, fill);
+    g.drawRoundRect(x, y, colW, tabH, 6, selected ? UI_ACCENT : UI_LINE);
     g.setTextFont(1);
     g.setTextSize(1);
     g.setTextDatum(MC_DATUM);
@@ -4436,3 +4522,615 @@ bool consumeSessionRetry() {
 }
 
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GpsTrackLogger: GPX 1.1 Route Recorder, Distance/Speed/Altitude & RTC Sync
+// ─────────────────────────────────────────────────────────────────────────────
+namespace GpsTrackLogger {
+
+static void pumpGpsSerialNonBlocking() {
+  while (gpsSerial.available() > 0) {
+    const char c = (char)gpsSerial.read();
+    if (c == '\n') {
+      lineBuf[lineLen] = '\0';
+      if (lineLen > 6) dispatchNmeaLine(lineBuf);
+      lineLen = 0;
+    } else if (c != '\r' && lineLen + 1 < kLineCap) {
+      lineBuf[lineLen++] = c;
+    }
+  }
+}
+
+void session() {
+  GpsWardriver::stopBackgroundIfRunning();
+  setTouchButtonInputEnabled(true);
+  resetTouchNavHeldState();
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+
+  const bool uartOk = gpsBeginUart();
+  bool recording = false;
+  String gpxPath = "";
+  size_t gpxExpectedBytes = 0;
+  uint32_t trkPoints = 0;
+  double totalDistM = 0.0;
+  double prevLat = NAN, prevLon = NAN;
+  float maxSpeedKmh = 0.0f;
+  int16_t altHist[56] = {0};
+  int altCount = 0;
+  uint32_t lastLogMs = 0;
+  uint32_t lastUiMs = 0;
+  static constexpr const char* kGpxReservePath = "/gps_tracks/.gpx_rsv";
+
+  auto verifyOnDiskSize = [](const char* path, size_t expected) -> bool {
+    File vf = SD.open(path, FILE_READ);
+    if (!vf) return false;
+    const size_t sz = (size_t)vf.size();
+    vf.close();
+    return sz == expected;
+  };
+
+  auto repairAndCloseGpxOnError = [&]() -> bool {
+    recording = false;
+    if (gpxPath.isEmpty()) return false;
+    char ftr[40];
+    const size_t ftrLen = GpsGeoCodec::formatGpxFooter(ftr, sizeof(ftr));
+    if (ftrLen == 0) return false;
+    size_t finalSz = 0;
+    const bool ok = SdAtomic::closeGpxInPlace<fs::SDFS, File>(
+        SD, gpxPath.c_str(), kGpxReservePath, gpxExpectedBytes, ftr, &finalSz);
+    if (ok) gpxExpectedBytes = finalSz;
+    return ok;
+  };
+
+  auto startGpxFile = [&]() -> bool {
+    SdFileIoGuard io(1200);
+    if (!io.locked()) return false;
+    restoreSdAfterSharedSpi();
+    if (!isSDCardAvailable()) return false;
+    if (!SD.exists("/gps_tracks") && !SD.mkdir("/gps_tracks")) return false;
+
+    // Pre-allocate a 512B cluster reserve so closing XML tags can always be written
+    // cleanly even if the SD card hits 100% full mid-recording!
+    uint8_t rsv[512];
+    memset(rsv, 'R', sizeof(rsv));
+    if (!SdAtomic::writeBufferAtomic<fs::SDFS, File>(
+            SD, kGpxReservePath, "/gps_tracks/.rsv.tmp", "/gps_tracks/.rsv.bak",
+            rsv, sizeof(rsv), false)) {
+      return false;
+    }
+
+    char pbuf[64] = "";
+    if (rtcSyncedFromGps && strlen(lastIso8601Utc) >= 19) {
+      snprintf(pbuf, sizeof(pbuf), "/gps_tracks/trk_%.4s%.2s%.2s_%.2s%.2s%.2s.gpx",
+               lastIso8601Utc, lastIso8601Utc + 5, lastIso8601Utc + 8,
+               lastIso8601Utc + 11, lastIso8601Utc + 14, lastIso8601Utc + 17);
+      if (SD.exists(pbuf)) {
+        for (uint16_t suffix = 1; suffix < 100; ++suffix) {
+          snprintf(pbuf, sizeof(pbuf), "/gps_tracks/trk_%.4s%.2s%.2s_%.2s%.2s%.2s_%02u.gpx",
+                   lastIso8601Utc, lastIso8601Utc + 5, lastIso8601Utc + 8,
+                   lastIso8601Utc + 11, lastIso8601Utc + 14, lastIso8601Utc + 17,
+                   (unsigned)suffix);
+          if (!SD.exists(pbuf)) break;
+        }
+      }
+    } else {
+      for (uint16_t i = 1; i < 9999; ++i) {
+        snprintf(pbuf, sizeof(pbuf), "/gps_tracks/track_%04u.gpx", (unsigned)i);
+        if (!SD.exists(pbuf)) break;
+      }
+    }
+    if (SD.exists(pbuf)) {
+      SD.remove(kGpxReservePath);
+      return false;
+    }
+    gpxPath = String(pbuf);
+    char hdr[240];
+    const size_t n = GpsGeoCodec::formatGpxHeader(hdr, sizeof(hdr), "DIV V2.1 GPX");
+    const String tmpPath = gpxPath + ".tmp";
+    const String bakPath = gpxPath + ".bak";
+    if (n == 0 || !SdAtomic::writeBufferAtomic<fs::SDFS, File>(
+                      SD, gpxPath.c_str(), tmpPath.c_str(), bakPath.c_str(), hdr, n, false)) {
+      SD.remove(kGpxReservePath);
+      gpxPath = "";
+      gpxExpectedBytes = 0;
+      return false;
+    }
+    gpxExpectedBytes = n;
+    trkPoints = 0;
+    totalDistM = 0.0;
+    prevLat = NAN;
+    prevLon = NAN;
+    soundBeep(3100, 45);
+    return true;
+  };
+
+  auto appendGpxPoint = [&]() -> bool {
+    if (!recording || gpxPath.isEmpty() || !hasFreshGpsFix(5000UL)) return false;
+    SdFileIoGuard io(1000);
+    if (!io.locked()) return false;
+    restoreSdAfterSharedSpi();
+    char pt[160];
+    const double ele = isnan(navAltM) ? 0.0 : (double)navAltM;
+    const size_t n = GpsGeoCodec::formatGpxTrkpt(pt, sizeof(pt), navLat, navLon, ele, lastIso8601Utc);
+    if (n == 0) return false;
+
+    File f = SD.open(gpxPath.c_str(), FILE_APPEND);
+    size_t wr = 0;
+    if (f) {
+      wr = f.write((const uint8_t*)pt, n);
+      f.flush();
+      f.close();
+    }
+    if (wr != n || !verifyOnDiskSize(gpxPath.c_str(), gpxExpectedBytes + n)) {
+      // Stop recording immediately and repair closing XML tags using freed reserve!
+      repairAndCloseGpxOnError();
+      soundBeep(900, 85);
+      showNotification("GPX", tr("Write failed"));
+      lastUiMs = 0;
+      return false;
+    }
+    gpxExpectedBytes += n;
+
+    if (!isnan(prevLat) && !isnan(prevLon)) {
+      const double stepM = GpsGeoCodec::haversineMeters(prevLat, prevLon, navLat, navLon);
+      if (stepM >= 1.5 && stepM < 5000.0) totalDistM += stepM;
+    }
+    prevLat = navLat;
+    prevLon = navLon;
+    ++trkPoints;
+
+    if (altCount < 56) {
+      altHist[altCount++] = (int16_t)lround(ele);
+    } else {
+      memmove(altHist, altHist + 1, 55 * sizeof(int16_t));
+      altHist[55] = (int16_t)lround(ele);
+    }
+    return true;
+  };
+
+  auto closeGpxFile = [&]() -> bool {
+    if (!recording || gpxPath.isEmpty()) return true;
+    SdFileIoGuard io(1200);
+    if (!io.locked()) return false;
+    restoreSdAfterSharedSpi();
+    if (repairAndCloseGpxOnError()) {
+      soundBeep(2700, 55);
+      return true;
+    }
+    soundBeep(900, 80);
+    return false;
+  };
+
+  for (;;) {
+    if (uartOk) pumpGpsSerialNonBlocking();
+    if (navSpeedKmh > maxSpeedKmh) maxSpeedKmh = navSpeedKmh;
+
+    if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+      if (recording && !closeGpxFile()) {
+        recording = false; // Allow exit even if SD card was yanked mid-track
+      }
+      break;
+    }
+    if (isTouchNavButtonPressedEdge(BTN_LEFT) || isTouchNavButtonPressedEdge(BTN_RIGHT)) {
+      if (!recording) {
+        if (!startGpxFile()) showNotification("GPX", tr("Write failed"));
+        else recording = true;
+      } else {
+        if (!closeGpxFile()) showNotification("GPX", tr("Write failed"));
+      }
+      lastUiMs = 0;
+    }
+    if (isTouchNavButtonPressedEdge(BTN_UP)) {
+      totalDistM = 0.0;
+      maxSpeedKmh = 0.0f;
+      lastUiMs = 0;
+    }
+
+    int tx = 0, ty = 0;
+    if (readTouchXY(tx, ty) && ty < touchNavContentBottomY()) {
+      if (ty >= 224 && ty <= 258) {
+        if (!recording) {
+          if (!startGpxFile()) showNotification("GPX", tr("Write failed"));
+          else recording = true;
+        } else {
+          if (!closeGpxFile()) showNotification("GPX", tr("Write failed"));
+        }
+        lastUiMs = 0;
+      }
+      while (isTouchDownDismiss()) delay(10);
+    }
+
+    const uint32_t now = millis();
+    if (recording && hasFreshGpsFix(5000UL) && (now - lastLogMs) >= 2000u) {
+      lastLogMs = now;
+      appendGpxPoint();
+    }
+
+    if (lastUiMs == 0 || (now - lastUiMs) >= 550u) {
+      lastUiMs = now;
+      featureClearContent(UI_BG);
+      drawStatusBar(readBatteryVoltage(), true);
+      setTouchNavLabels(recording ? "Stop" : "Start", nullptr, "Exit", "Clear", recording ? "Stop" : "Start");
+      maintainTouchNavBar();
+
+      tft.setTextDatum(TL_DATUM);
+      tft.setTextFont(2);
+      tft.setTextColor(UI_ICON, UI_BG);
+      tft.setCursor(10, 22);
+      tft.print("GPX Track Logger");
+
+      // RTC Sync badge (NÁVRH 01 style)
+      tft.fillRoundRect(156, 21, 74, 20, 6, rtcSyncedFromGps ? UI_FOCUS_BG : UI_FG);
+      tft.drawRoundRect(156, 21, 74, 20, 6, rtcSyncedFromGps ? UI_OK : UI_LINE);
+      tft.setTextDatum(MC_DATUM);
+      tft.setTextColor(rtcSyncedFromGps ? UI_OK : UI_DIM_TEXT, rtcSyncedFromGps ? UI_FOCUS_BG : UI_FG);
+      tft.drawString(rtcSyncedFromGps ? "RTC OK" : "WAIT GPS", 193, 31, 1);
+      tft.setTextDatum(TL_DATUM);
+
+      // Telemetry card (y = 46..152)
+      tft.fillRoundRect(10, 46, 220, 106, 7, UI_FG);
+      tft.drawRoundRect(10, 46, 220, 106, 7, recording ? D01_CORAL : UI_LINE);
+      tft.setTextFont(1);
+      char buf[64];
+      if (!isnan(navLat) && !isnan(navLon)) {
+        snprintf(buf, sizeof(buf), "Lat: %.6f  Lon: %.6f", navLat, navLon);
+      } else {
+        snprintf(buf, sizeof(buf), "Waiting for GNSS 3D Fix (Sats: %u)", (unsigned)satsUsedGga);
+      }
+      tft.setTextColor(UI_TEXT, UI_FG);
+      tft.setCursor(16, 54); tft.print(buf);
+
+      tft.setCursor(16, 72);
+      tft.setTextColor(D01_BLUE, UI_FG); tft.print(tr("Distance:"));
+      if (totalDistM >= 1000.0) snprintf(buf, sizeof(buf), " %.2f km  (%u pts)", totalDistM / 1000.0, (unsigned)trkPoints);
+      else snprintf(buf, sizeof(buf), " %.0f m  (%u pts)", totalDistM, (unsigned)trkPoints);
+      tft.setTextColor(UI_ACCENT, UI_FG); tft.print(buf);
+
+      tft.setCursor(16, 90);
+      tft.setTextColor(D01_BLUE, UI_FG); tft.print(tr("Speed:"));
+      snprintf(buf, sizeof(buf), " %.1f km/h (Max %.1f)", navSpeedKmh, maxSpeedKmh);
+      tft.setTextColor(UI_TEXT, UI_FG); tft.print(buf);
+
+      snprintf(buf, sizeof(buf), "Alt: %.1f m   UTC: %s",
+               isnan(navAltM) ? 0.0f : navAltM, utcStr);
+      tft.setCursor(16, 108); tft.print(buf);
+
+      tft.setTextColor(rtcSyncedFromGps ? UI_OK : UI_DIM_TEXT, UI_FG);
+      tft.setCursor(16, 126);
+      tft.print(gpxPath.length() ? gpxPath.substring(12) : String(tr("RTC Synced")));
+
+      // Altitude profile sparkline (y = 158..216)
+      tft.fillRoundRect(10, 158, 220, 58, 5, UI_LABLE);
+      tft.drawRoundRect(10, 158, 220, 58, 5, UI_LINE);
+      if (altCount >= 2) {
+        int16_t lo = altHist[0], hi = altHist[0];
+        for (int i = 1; i < altCount; ++i) {
+          if (altHist[i] < lo) lo = altHist[i];
+          if (altHist[i] > hi) hi = altHist[i];
+        }
+        if (hi - lo < 10) hi = lo + 10;
+        for (int i = 0; i < altCount - 1; ++i) {
+          const int x0 = 14 + (i * 210) / 55;
+          const int x1 = 14 + ((i + 1) * 210) / 55;
+          const int y0 = 211 - ((altHist[i] - lo) * 46) / (hi - lo);
+          const int y1 = 211 - ((altHist[i + 1] - lo) * 46) / (hi - lo);
+          tft.drawLine(x0, y0, x1, y1, UI_ACCENT);
+        }
+      } else {
+        tft.setTextDatum(MC_DATUM);
+        tft.setTextColor(UI_DIM_TEXT, UI_LABLE);
+        tft.drawString("Elevation Profile (.gpx)", 120, 187, 1);
+        tft.setTextDatum(TL_DATUM);
+      }
+
+      // Record / Stop GPX touch pill (y = 226..256)
+      const uint16_t btnCol = recording ? D01_CORAL : UI_ACCENT;
+      tft.fillRoundRect(10, 226, 220, 30, 7, btnCol);
+      tft.setTextDatum(MC_DATUM);
+      tft.setTextColor(recording ? BG_Dark : UI_ON_ACCENT, btnCol);
+      tft.drawString(recording ? "STOP & SAVE .GPX" : tr("Export GPX"), 120, 241, 2);
+      tft.setTextDatum(TL_DATUM);
+    }
+    delay(15);
+  }
+
+  gpsEndUart();
+  setTouchButtonInputEnabled(false);
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+}
+
+} // namespace GpsTrackLogger
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GpsWaypointCompass: Vector 360° Bearing Compass + Saved Waypoints on SD
+// ─────────────────────────────────────────────────────────────────────────────
+namespace GpsWaypointCompass {
+
+struct Waypoint {
+  char name[24];
+  double lat;
+  double lon;
+};
+
+void session() {
+  GpsWardriver::stopBackgroundIfRunning();
+  setTouchButtonInputEnabled(true);
+  resetTouchNavHeldState();
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+
+  const bool uartOk = gpsBeginUart();
+  Waypoint wps[12] = {};
+  int wpCount = 0;
+  int wpIdx = 0;
+
+  auto loadWaypoints = [&]() {
+    SdFileIoGuard io(1000);
+    if (!io.locked()) return;
+    restoreSdAfterSharedSpi();
+    if (!isSDCardAvailable()) return;
+    SdAtomic::recoverOrphanBackup(SD, "/gps_tracks/waypoints.csv", "/gps_tracks/waypoints.bak");
+    if (!SD.exists("/gps_tracks/waypoints.csv")) return;
+    File f = SD.open("/gps_tracks/waypoints.csv", FILE_READ);
+    if (!f) return;
+    int cnt = 0;
+    while (f.available() && cnt < 12) {
+      String line = f.readStringUntil('\n');
+      line.trim();
+      // Parse from the last two commas so names containing spaces/punctuation stay intact
+      const int c2 = line.lastIndexOf(',');
+      const int c1 = (c2 > 0) ? line.lastIndexOf(',', c2 - 1) : -1;
+      if (c1 > 0 && c2 > c1) {
+        String nm = line.substring(0, c1);
+        nm.trim();
+        if (nm.startsWith("\"") && nm.endsWith("\"") && nm.length() >= 2) {
+          nm = nm.substring(1, nm.length() - 1);
+        }
+        snprintf(wps[cnt].name, sizeof(wps[cnt].name), "%s", nm.c_str());
+        wps[cnt].lat = strtod(line.substring(c1 + 1, c2).c_str(), nullptr);
+        wps[cnt].lon = strtod(line.substring(c2 + 1).c_str(), nullptr);
+        ++cnt;
+      }
+    }
+    f.close();
+    if (cnt > 0) wpCount = cnt;
+  };
+
+  auto saveCurrentAsWaypoint = [&]() {
+    // Require a genuine, fresh GNSS fix <= 5s old (never store stale or demo coords!)
+    const bool freshFix = hasFreshGpsFix(5000UL);
+    if (!freshFix) {
+      soundBeep(950, 70);
+      showNotification("GPS", tr("No fresh GPS fix"));
+      resetTouchNavHeldState();
+      return;
+    }
+    if (wpCount >= 12) {
+      String ask = String(tr("Overwrite")) + " " + String(wps[wpIdx].name) + "?";
+      showNotificationConfirm(tr("Save Waypoint"), ask.c_str());
+      bool confirmed = false;
+      while (isNotificationVisible()) {
+        if (isPhysicalButtonPressed(BTN_LEFT)) {
+          hideNotification();
+          confirmed = false;
+          break;
+        }
+        if (isPhysicalButtonPressed(BTN_SELECT)) {
+          hideNotification();
+          confirmed = true;
+          break;
+        }
+        int cx = 0, cy = 0;
+        if (readTouchXY(cx, cy)) {
+          const NotificationAction act = notificationHandleTouch(cx, cy);
+          if (act == NotificationAction::Save || act == NotificationAction::Ok) {
+            hideNotification();
+            confirmed = true;
+            break;
+          } else if (act == NotificationAction::Close) {
+            hideNotification();
+            confirmed = false;
+            break;
+          }
+        }
+        delay(15);
+      }
+      while (isPhysicalButtonPressed(BTN_SELECT) || isPhysicalButtonPressed(BTN_LEFT) || isTouchDownDismiss()) {
+        delay(10);
+      }
+      resetTouchNavHeldState();
+      if (!confirmed) return;
+    }
+
+    const double latToSave = navLat;
+    const double lonToSave = navLon;
+    OnScreenKeyboardConfig cfg{};
+    osKeyboardUseStandardLayout(cfg);
+    cfg.titleLine1 = tr("Save Waypoint");
+    cfg.titleLine2 = "Waypoint Name";
+    cfg.maxLen = 20;
+    cfg.backLabel = "Cancel";
+    cfg.okLabel = "SAVE";
+    cfg.requireNonEmpty = true;
+    auto res = showOnScreenKeyboard(cfg, "Point " + String(min(12, wpCount + 1)));
+    resetTouchNavHeldState();
+    if (!res.accepted) return;
+
+    String cleanName = res.text;
+    cleanName.replace(",", " ");
+    cleanName.replace("\"", "");
+    cleanName.trim();
+    if (cleanName.isEmpty()) cleanName = "Point";
+
+    const int targetSlot = (wpCount < 12) ? wpCount : wpIdx;
+    Waypoint prevWp = wps[targetSlot];
+    const int prevCount = wpCount;
+    snprintf(wps[targetSlot].name, sizeof(wps[targetSlot].name), "%s", cleanName.c_str());
+    wps[targetSlot].lat = latToSave;
+    wps[targetSlot].lon = lonToSave;
+    if (wpCount < 12) ++wpCount;
+    wpIdx = targetSlot;
+
+    String csvText;
+    csvText.reserve(512);
+    for (int i = 0; i < wpCount; ++i) {
+      char row[96];
+      snprintf(row, sizeof(row), "%s,%.6f,%.6f\n", wps[i].name, wps[i].lat, wps[i].lon);
+      csvText += row;
+    }
+
+    SdFileIoGuard io(1200);
+    bool savedOk = false;
+    if (io.locked() && csvText.length() > 0) {
+      restoreSdAfterSharedSpi();
+      if (isSDCardAvailable()) {
+        if (!SD.exists("/gps_tracks")) SD.mkdir("/gps_tracks");
+        savedOk = SdAtomic::writeBufferAtomic<fs::SDFS, File>(
+            SD,
+            "/gps_tracks/waypoints.csv",
+            "/gps_tracks/waypoints.tmp",
+            "/gps_tracks/waypoints.bak",
+            csvText.c_str(),
+            (size_t)csvText.length(),
+            false);
+      }
+    }
+    if (savedOk) {
+      soundBeep(3300, 45);
+    } else {
+      wps[targetSlot] = prevWp;
+      wpCount = prevCount;
+      if (wpIdx >= wpCount) wpIdx = max(0, wpCount - 1);
+      soundBeep(900, 80);
+      showNotification(tr("Save Waypoint"), tr("Save failed"));
+    }
+  };
+
+  loadWaypoints();
+  uint32_t lastDrawMs = 0;
+
+  for (;;) {
+    if (uartOk) GpsTrackLogger::pumpGpsSerialNonBlocking();
+
+    if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+      break;
+    }
+    if (isButtonPressedEdge(BTN_LEFT)) {
+      if (wpCount > 0) {
+        wpIdx = (wpIdx + wpCount - 1) % wpCount;
+        lastDrawMs = 0;
+      }
+    } else if (isButtonPressedEdge(BTN_RIGHT)) {
+      if (wpCount > 0) {
+        wpIdx = (wpIdx + 1) % wpCount;
+        lastDrawMs = 0;
+      }
+    } else if (isTouchNavButtonPressedEdge(BTN_UP) || isTouchNavButtonPressedEdge(BTN_DOWN)) {
+      saveCurrentAsWaypoint();
+      lastDrawMs = 0;
+    }
+
+    int tx = 0, ty = 0;
+    if (readTouchXY(tx, ty) && ty < touchNavContentBottomY()) {
+      if (ty >= 44 && ty <= 68 && wpCount > 0) {
+        wpIdx = (tx < 120) ? ((wpIdx + wpCount - 1) % wpCount) : ((wpIdx + 1) % wpCount);
+        lastDrawMs = 0;
+      } else if (ty >= 232 && ty <= 262) {
+        saveCurrentAsWaypoint();
+        lastDrawMs = 0;
+      }
+      while (isTouchDownDismiss()) delay(10);
+    }
+
+    if (lastDrawMs == 0 || (millis() - lastDrawMs) >= 480u) {
+      lastDrawMs = millis();
+      featureClearContent(UI_BG);
+      drawStatusBar(readBatteryVoltage(), true);
+      setTouchNavLabels("Prev", "Save", "Exit", "Save", "Next");
+      maintainTouchNavBar();
+
+      tft.setTextDatum(TL_DATUM);
+      tft.setTextFont(2);
+      tft.setTextColor(UI_ICON, UI_BG);
+      tft.setCursor(10, 22);
+      tft.print("Waypoint Compass");
+
+      // Target Waypoint selector pill (y = 44..66)
+      tft.fillRoundRect(10, 44, 220, 22, 4, UI_FG);
+      tft.drawRoundRect(10, 44, 220, 22, 4, UI_LINE);
+      tft.setTextDatum(MC_DATUM);
+      tft.setTextColor(UI_ICON, UI_FG);
+      tft.drawString("<", 20, 55, 2);
+      tft.drawString(">", 220, 55, 2);
+      tft.setTextColor(UI_TEXT, UI_FG);
+      if (wpCount > 0) {
+        tft.drawRawString(String(wps[wpIdx].name) + " (" + String(wpIdx + 1) + "/" + String(wpCount) + ")", 120, 55, 1);
+      } else {
+        tft.drawString("No waypoints saved (0/12)", 120, 55, 1);
+      }
+
+      const bool haveFix = hasFreshGpsFix(5000UL);
+      const double curLat = haveFix ? navLat : 0.0;
+      const double curLon = haveFix ? navLon : 0.0;
+      const double tgtLat = (wpCount > 0) ? wps[wpIdx].lat : curLat;
+      const double tgtLon = (wpCount > 0) ? wps[wpIdx].lon : curLon;
+      const double distM = (haveFix && wpCount > 0) ? GpsGeoCodec::haversineMeters(curLat, curLon, tgtLat, tgtLon) : 0.0;
+      const double brgDeg = (haveFix && wpCount > 0) ? GpsGeoCodec::initialBearingDeg(curLat, curLon, tgtLat, tgtLon) : 0.0;
+      const double relDeg = fmod(brgDeg - (double)navCourseDeg + 360.0, 360.0);
+
+      // Vector 360-degree Compass Rose (NÁVRH 01 radar style, center 120, 134, radius 52)
+      constexpr int cx = 120, cy = 134, r = 52;
+      tft.fillCircle(cx, cy, r, UI_LABLE);
+      tft.drawCircle(cx, cy, r, UI_LINE);
+      tft.drawCircle(cx, cy, r - 14, UI_LINE);
+      tft.fillCircle(cx, cy, 3, UI_ACCENT);
+
+      tft.setTextColor(D01_CORAL, UI_LABLE); tft.drawString("N", cx, cy - r + 8, 1);
+      tft.setTextColor(UI_DIM_TEXT, UI_LABLE);
+      tft.drawString("E", cx + r - 8, cy, 1);
+      tft.drawString("S", cx, cy + r - 8, 1);
+      tft.drawString("W", cx - r + 8, cy, 1);
+
+      // Draw directional pointer triangle toward target waypoint
+      const double rad = (relDeg - 90.0) * (M_PI / 180.0);
+      const int tipX = cx + (int)lround(cos(rad) * (r - 12));
+      const int tipY = cy + (int)lround(sin(rad) * (r - 12));
+      const int b1X  = cx + (int)lround(cos(rad + 2.55) * 14.0);
+      const int b1Y  = cy + (int)lround(sin(rad + 2.55) * 14.0);
+      const int b2X  = cx + (int)lround(cos(rad - 2.55) * 14.0);
+      const int b2Y  = cy + (int)lround(sin(rad - 2.55) * 14.0);
+      tft.fillTriangle(tipX, tipY, b1X, b1Y, b2X, b2Y, UI_ACCENT);
+
+      // Distance & Bearing readout (y = 194..228)
+      tft.setTextDatum(TL_DATUM);
+      tft.setTextFont(1);
+      char info[64];
+      tft.setCursor(14, 196);
+      tft.setTextColor(LIGHT_GRAY, UI_BG); tft.print(tr("Bearing:"));
+      snprintf(info, sizeof(info), " %.0f deg (%s)  |  ", brgDeg, GpsGeoCodec::bearingToCardinal(brgDeg));
+      tft.setTextColor(UI_ICON, UI_BG); tft.print(info);
+      tft.setTextColor(LIGHT_GRAY, UI_BG); tft.print(tr("Distance:"));
+      if (distM >= 1000.0) snprintf(info, sizeof(info), " %.2f km", distM / 1000.0);
+      else snprintf(info, sizeof(info), " %.0f m", distM);
+      tft.setTextColor(UI_TEXT, UI_BG); tft.print(info);
+
+      tft.setCursor(14, 212);
+      tft.setTextColor(haveFix ? UI_OK : ORANGE, UI_BG);
+      tft.print(haveFix ? "GNSS Fix Active (COG compensated)" : "Demo origin (waiting for GPS fix)");
+
+      // Save Current Location as Waypoint button
+      tft.fillRoundRect(10, 232, 220, 28, 5, UI_FG);
+      tft.drawRoundRect(10, 232, 220, 28, 5, UI_ICON);
+      tft.setTextDatum(MC_DATUM);
+      tft.setTextColor(UI_ICON, UI_FG);
+      tft.drawString(tr("Save Waypoint"), 120, 246, 2);
+      tft.setTextDatum(TL_DATUM);
+    }
+    delay(15);
+  }
+
+  gpsEndUart();
+  setTouchButtonInputEnabled(false);
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+}
+
+} // namespace GpsWaypointCompass

@@ -17,3 +17,9 @@ namespace IRUniversalController {
   void loop();
   void shutdown();
 }
+
+namespace IRLearningRemote {
+  void setup();
+  void loop();
+  void shutdown();
+}

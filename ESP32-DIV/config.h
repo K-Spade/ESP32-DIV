@@ -165,6 +165,14 @@ namespace jammingdetector {
   void Setup();
   void Loop();
 }
+namespace SubGhzWaterfall {
+  void Setup();
+  void Loop();
+}
+namespace SubGhzPulseAnalyzer {
+  void Setup();
+  void Loop();
+}
 namespace SubGhzLifecycle {
   /** Stop RMT/ISR/CC1101 activity and optionally restore the SD bus. */
   void shutdown(bool restoreSd = true);

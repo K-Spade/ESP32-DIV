@@ -18,6 +18,7 @@
 #include "gps.h"
 #include "Language.h"
 #include "NrfSupervisor.h"
+#include "SystemEnhancements.h"
 #include "shared.h"
 #include "utils.h"
 
@@ -186,40 +187,56 @@ static void drawNotificationInternal(const char* title, const char* message, boo
         notifY = 4;
     }
 
-    // MK SIGNAL modal chrome: dark device palette with a high-visibility
-    // warning-yellow frame.  This remains readable in both UI themes and no
-    // longer resembles the legacy desktop-style blue/grey window.
-    tft.fillRoundRect(notifX, notifY, notifWidth, notifHeight, 5, UI_FG);
-    tft.drawRoundRect(notifX, notifY, notifWidth, notifHeight, 5, UI_WARN);
-    tft.drawFastHLine(notifX + 1, notifY + 21, notifWidth - 2, UI_WARN);
-    tft.fillRect(notifX + 1, notifY + 1, 4, 20, UI_WARN);
+    // NÁVRH 01 modal chrome (ESP32-DIV-Design-01.pdf 014, 065-070):
+    // Elevated rounded slate card, 3px semantic left title stripe, vector '×'
+    // close button, recessed message well, and rounded pill action buttons.
+    uint16_t stripeCol = UI_ACCENT;
+    if (confirmMode) {
+      stripeCol = D01_AMBER;
+    } else if (title) {
+      String tLow(title);
+      tLow.toLowerCase();
+      if (tLow.indexOf("fail") >= 0 || tLow.indexOf("err") >= 0 ||
+          tLow.indexOf("invalid") >= 0 || tLow.indexOf("delete") >= 0 ||
+          tLow.indexOf("chyba") >= 0) {
+        stripeCol = D01_CORAL;
+      } else if (tLow.indexOf("warn") >= 0 || tLow.indexOf("nrf") >= 0 ||
+                 tLow.indexOf("cc1101") >= 0 || tLow.indexOf("missing") >= 0 ||
+                 tLow.indexOf("not ") >= 0) {
+        stripeCol = D01_AMBER;
+      }
+    }
 
-    tft.setTextColor(UI_WARN, UI_FG);
+    tft.fillRoundRect(notifX + 2, notifY + 2, notifWidth, notifHeight, 8, UI_SHADOW);
+    tft.fillRoundRect(notifX, notifY, notifWidth, notifHeight, 8, UI_FG);
+    tft.drawRoundRect(notifX, notifY, notifWidth, notifHeight, 8, UI_LINE);
+    tft.fillRoundRect(notifX + 7, notifY + 6, 3, 13, 1, stripeCol);
+
+    tft.setTextColor(stripeCol, UI_FG);
     tft.setTextSize(1);
-    tft.setCursor(notifX + 6, notifY + 5);
+    tft.setCursor(notifX + 15, notifY + 8);
     tft.print(title);
 
     closeButtonX = notifX + notifWidth - closeButtonSize - 6;
-    closeButtonY = notifY + 3;
-    tft.fillRoundRect(closeButtonX, closeButtonY, closeButtonSize, closeButtonSize, 3, UI_BG);
-    tft.drawRoundRect(closeButtonX, closeButtonY, closeButtonSize, closeButtonSize, 3, UI_WARN);
-    tft.setTextColor(UI_WARN, UI_BG);
-    tft.setCursor(closeButtonX + 5, closeButtonY + 4);
-    tft.print("X");
+    closeButtonY = notifY + 5;
+    tft.fillRoundRect(closeButtonX, closeButtonY, closeButtonSize, closeButtonSize, 4, UI_LABLE);
+    tft.drawRoundRect(closeButtonX, closeButtonY, closeButtonSize, closeButtonSize, 4, UI_LINE);
+    tft.drawLine(closeButtonX + 5, closeButtonY + 5, closeButtonX + 10, closeButtonY + 10, UI_DIM_TEXT);
+    tft.drawLine(closeButtonX + 10, closeButtonY + 5, closeButtonX + 5, closeButtonY + 10, UI_DIM_TEXT);
 
-    int messageBoxX = notifX + 5;
+    int messageBoxX = notifX + 6;
     int messageBoxY = notifY + 25;
     const int messageBoxDrawH = notifHeight - topBand - footH;
-    tft.fillRoundRect(messageBoxX, messageBoxY, messageBoxWidth, messageBoxDrawH, 3, UI_BG);
-    tft.drawRoundRect(messageBoxX, messageBoxY, messageBoxWidth, messageBoxDrawH, 3, UI_LINE);
-    tft.setTextColor(UI_TEXT, UI_BG);
+    tft.fillRoundRect(messageBoxX, messageBoxY, messageBoxWidth - 2, messageBoxDrawH, 5, UI_LABLE);
+    tft.drawRoundRect(messageBoxX, messageBoxY, messageBoxWidth - 2, messageBoxDrawH, 5, UI_LINE);
+    tft.setTextColor(UI_TEXT, UI_LABLE);
 
     {
       const int maxY = messageBoxY + messageBoxDrawH - lineH;
       String msg = message ? String(message) : String("");
       msg.trim();
-      int cursorX = messageBoxX + 3;
-      int cursorY = messageBoxY + 4;
+      int cursorX = messageBoxX + 5;
+      int cursorY = messageBoxY + 5;
       while (msg.length() > 0 && cursorY <= maxY) {
         int lineEnd = msg.length();
         while (lineEnd > 0 && tft.textWidth(msg.substring(0, lineEnd)) > innerTextW) {
@@ -247,53 +264,47 @@ static void drawNotificationInternal(const char* title, const char* message, boo
       }
     }
 
-    int btnY = notifY + notifHeight - 25;
+    int btnY = notifY + notifHeight - 27;
     if (confirmMode) {
-      okButtonWidth = 88;
-      saveButtonWidth = 104;
+      okButtonWidth = 94;
+      saveButtonWidth = 106;
       okButtonHeight = saveButtonHeight = 22;
       okButtonX = notifX + 8;
       saveButtonX = notifX + notifWidth - 8 - saveButtonWidth;
-      okButtonY = saveButtonY = btnY - 1;
+      okButtonY = saveButtonY = btnY;
 
-      tft.fillRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 4, UI_BG);
-      tft.drawRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 4, UI_WARN);
-      tft.setTextColor(UI_WARN, UI_BG);
-      tft.drawCentreString(tr("Cancel"), okButtonX + okButtonWidth / 2, okButtonY + 6, 1);
+      tft.fillRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 6, UI_LABLE);
+      tft.drawRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 6, UI_LINE);
+      tft.setTextColor(UI_TEXT, UI_LABLE);
+      tft.drawCentreString(tr("Cancel"), okButtonX + okButtonWidth / 2, okButtonY + 7, 1);
 
-      tft.fillRoundRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, 4, UI_WARN);
-      tft.drawRoundRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, 4, UI_WARN);
-      tft.setTextColor(TFT_BLACK, UI_WARN);
-      tft.drawCentreString(tr("Continue"), saveButtonX + saveButtonWidth / 2, saveButtonY + 6, 1);
+      tft.fillRoundRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, 6, stripeCol);
+      tft.setTextColor(BG_Dark, stripeCol);
+      tft.drawCentreString(tr("Continue"), saveButtonX + saveButtonWidth / 2, saveButtonY + 7, 1);
     } else if (showSave) {
-      okButtonWidth = 72;
-      saveButtonWidth = 72;
-      okButtonHeight = saveButtonHeight = 20;
+      okButtonWidth = 86;
+      saveButtonWidth = 86;
+      okButtonHeight = saveButtonHeight = 22;
       okButtonX = notifX + 10;
       saveButtonX = notifX + notifWidth - 10 - saveButtonWidth;
       okButtonY = saveButtonY = btnY;
 
-      tft.fillRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 3, UI_BG);
-      tft.drawRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 3, UI_WARN);
-      tft.setTextColor(UI_WARN, UI_BG);
-      tft.setCursor(okButtonX + 28, okButtonY + 5);
-      tft.print("OK");
+      tft.fillRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 6, UI_LABLE);
+      tft.drawRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 6, UI_LINE);
+      tft.setTextColor(UI_TEXT, UI_LABLE);
+      tft.drawCentreString("OK", okButtonX + okButtonWidth / 2, okButtonY + 7, 1);
 
-      tft.fillRoundRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, 3, UI_OK);
-      tft.drawRoundRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, 3, UI_OK);
-      tft.setTextColor(TFT_BLACK, UI_OK);
-      tft.setCursor(saveButtonX + 18, saveButtonY + 5);
-      tft.print("SAVE");
+      tft.fillRoundRect(saveButtonX, saveButtonY, saveButtonWidth, saveButtonHeight, 6, UI_OK);
+      tft.setTextColor(BG_Dark, UI_OK);
+      tft.drawCentreString("SAVE", saveButtonX + saveButtonWidth / 2, saveButtonY + 7, 1);
     } else {
-      okButtonWidth = 72;
-      okButtonHeight = 20;
+      okButtonWidth = 88;
+      okButtonHeight = 22;
       okButtonX = notifX + (notifWidth - okButtonWidth) / 2;
       okButtonY = btnY;
-      tft.fillRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 3, UI_WARN);
-      tft.drawRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 3, UI_WARN);
-      tft.setTextColor(TFT_BLACK, UI_WARN);
-      tft.setCursor(okButtonX + 28, okButtonY + 5);
-      tft.print("OK");
+      tft.fillRoundRect(okButtonX, okButtonY, okButtonWidth, okButtonHeight, 6, stripeCol);
+      tft.setTextColor(BG_Dark, stripeCol);
+      tft.drawCentreString("OK", okButtonX + okButtonWidth / 2, okButtonY + 7, 1);
     }
 
     notificationVisible = true;
@@ -375,98 +386,56 @@ void printWrappedText(int x, int y, int maxWidth, const char* text) {
 }
 
 void drawGhostFleetWallpaper() {
+  // NÁVRH 01 ("Midnight Mint & Slate") subtle sinusoidal wave contour backdrop.
   tft.fillScreen(UI_BG);
-
   const uint16_t motif = UI_MOTIF;
-  const int16_t cx = tft.width() / 2;
-  const int16_t cy = 104;
-
-  // Sonar rings and sweep lines. These are deliberately sparse and are drawn
-  // only when a menu page is initialised, never from the animation loop.
-  const int16_t rings[] = {24, 43, 62, 81};
-  for (uint8_t i = 0; i < ARRAY_SIZE(rings); ++i) {
-    tft.drawCircle(cx, cy, rings[i], motif);
+  const int16_t w = tft.width();
+  static const int8_t kWaveLut[16] = {0, 3, 5, 7, 8, 7, 5, 3, 0, -3, -5, -7, -8, -7, -5, -3};
+  for (int16_t band = 0; band < 6; ++band) {
+    const int16_t baseY = 44 + band * 46;
+    int16_t prevX = 0;
+    int16_t prevY = baseY + kWaveLut[(band * 3) & 15];
+    for (int16_t x = 16; x <= w; x += 16) {
+      const int16_t ny = baseY + kWaveLut[((x >> 4) + band * 3) & 15];
+      tft.drawLine(prevX, prevY, x, ny, motif);
+      prevX = x;
+      prevY = ny;
+    }
   }
-  tft.drawFastHLine(8, cy, tft.width() - 16, motif);
-  tft.drawFastVLine(cx, 23, tft.height() - 29, motif);
-  tft.drawLine(cx, cy, 18, 42, motif);
-  tft.drawLine(cx, cy, tft.width() - 19, 42, motif);
-  tft.drawLine(cx, cy, 25, 246, motif);
-  tft.drawLine(cx, cy, tft.width() - 26, 246, motif);
-
-  // Lightweight topographic / PCB traces. Fixed integer geometry keeps the
-  // render deterministic and avoids storing a large full-screen bitmap.
-  for (int16_t band = 0; band < 5; ++band) {
-    const int16_t y = 48 + band * 54;
-    const int16_t d = (band & 1) ? 9 : -9;
-    tft.drawLine(0, y, 34, y, motif);
-    tft.drawLine(34, y, 46, y + d, motif);
-    tft.drawLine(46, y + d, 86, y + d, motif);
-    tft.drawCircle(90, y + d, 2, motif);
-    tft.drawLine(tft.width() - 1, y + 15, tft.width() - 35, y + 15, motif);
-    tft.drawLine(tft.width() - 35, y + 15,
-                 tft.width() - 47, y + 15 - d, motif);
-    tft.drawLine(tft.width() - 47, y + 15 - d,
-                 tft.width() - 87, y + 15 - d, motif);
-    tft.drawCircle(tft.width() - 91, y + 15 - d, 2, motif);
-  }
-
-  // Scan-line pirate mark: hat, skull, eyes, jaw and crossed antennas. Most
-  // of it sits beneath the plates and appears only through the menu gutters.
-  const int16_t sy = 76;
-  tft.drawLine(cx - 28, sy - 18, cx + 28, sy - 18, motif);
-  tft.drawLine(cx - 28, sy - 18, cx - 18, sy - 28, motif);
-  tft.drawLine(cx - 18, sy - 28, cx, sy - 22, motif);
-  tft.drawLine(cx, sy - 22, cx + 18, sy - 28, motif);
-  tft.drawLine(cx + 18, sy - 28, cx + 28, sy - 18, motif);
-  tft.drawCircle(cx, sy, 20, motif);
-  tft.fillTriangle(cx - 13, sy - 4, cx - 5, sy - 7,
-                   cx - 7, sy + 2, motif);
-  tft.fillTriangle(cx + 13, sy - 4, cx + 5, sy - 7,
-                   cx + 7, sy + 2, motif);
-  tft.drawLine(cx, sy + 1, cx - 3, sy + 7, motif);
-  tft.drawLine(cx - 3, sy + 7, cx + 3, sy + 7, motif);
-  tft.drawLine(cx - 11, sy + 13, cx + 11, sy + 13, motif);
-  tft.drawLine(cx - 31, sy + 25, cx + 31, sy + 49, motif);
-  tft.drawLine(cx + 31, sy + 25, cx - 31, sy + 49, motif);
-  tft.drawCircle(cx - 31, sy + 25, 3, motif);
-  tft.drawCircle(cx + 31, sy + 25, 3, motif);
 }
 
 void drawArmoredMenuPanel(int16_t x, int16_t y, int16_t w, int16_t h,
                           bool focused, bool pressed) {
-  const int16_t shift = pressed ? 2 : 0;
+  // NÁVRH 01 card tile (ESP32-DIV-Design-01.pdf 001, 004):
+  // Rounded slate tile (r=9), subtle 3x2 dot matrix in top-right corner,
+  // teal-mint tint + 2px accent border + centered 22x2 bottom pill on focus.
+  const int16_t shift = pressed ? 1 : 0;
   const int16_t px = x + shift;
   const int16_t py = y + shift;
-  const int16_t shadowOffset = (h >= 40) ? 4 : 2;
-  const int16_t radius = (h >= 40) ? 6 : 4;
-
-  tft.fillRoundRect(x + shadowOffset, y + shadowOffset, w, h, radius, UI_SHADOW);
-  tft.fillRoundRect(px, py, w, h, radius, UI_FG);
-
-  // Top/left light and bottom/right shade produce the physical raised plate.
-  tft.drawFastHLine(px + radius, py + 1, w - radius * 2, UI_HIGHLIGHT);
-  tft.drawFastVLine(px + 1, py + radius, h - radius * 2, UI_HIGHLIGHT);
-  tft.drawFastHLine(px + radius, py + h - 2, w - radius * 2, UI_SHADOW);
-  tft.drawFastVLine(px + w - 2, py + radius, h - radius * 2, UI_SHADOW);
-
+  const int16_t radius = (h >= 40) ? 9 : 6;
+  const uint16_t fill = focused ? UI_FOCUS_BG : UI_FG;
   const uint16_t edge = focused ? UI_ACCENT : UI_LINE;
+
+  if (!pressed && h >= 40) {
+    tft.fillRoundRect(x + 1, y + 2, w, h, radius, UI_SHADOW);
+  }
+  tft.fillRoundRect(px, py, w, h, radius, fill);
   tft.drawRoundRect(px, py, w, h, radius, edge);
   if (focused) {
-    tft.drawRoundRect(px + 2, py + 2, w - 4, h - 4, radius - 1, UI_ACCENT);
+    tft.drawRoundRect(px + 1, py + 1, w - 2, h - 2, radius - 1, UI_ACCENT);
+    if (w >= 48) {
+      const int16_t pillW = 22;
+      tft.fillRect(px + (w - pillW) / 2, py + h - 5, pillW, 2, UI_ACCENT);
+    }
   }
 
-  // Every plate carries the small MK accent notch; focus expands it into the
-  // complete inner frame. Rivets are omitted on compact footer-sized plates.
-  tft.fillTriangle(px + 2, py + 2, px + 11, py + 2, px + 2, py + 11, UI_ACCENT);
   if (h >= 40 && w >= 70) {
-    const uint16_t rivet = (UI.bg == BG_Dark) ? UI_HIGHLIGHT : UI_SHADOW;
-    tft.fillCircle(px + 7, py + 7, 2, rivet);
-    tft.drawPixel(px + 6, py + 6, UI_TEXT);
-    tft.fillCircle(px + w - 8, py + 7, 2, rivet);
-    tft.drawPixel(px + w - 9, py + 6, UI_TEXT);
-    tft.fillCircle(px + 7, py + h - 8, 2, rivet);
-    tft.fillCircle(px + w - 8, py + h - 8, 2, rivet);
+    const uint16_t dotCol = focused ? UI_ACCENT : UI_LINE;
+    for (int8_t r = 0; r < 2; ++r) {
+      for (int8_t c = 0; c < 3; ++c) {
+        tft.fillRect(px + w - 17 + c * 4, py + 7 + r * 4, 2, 2, dotCol);
+      }
+    }
   }
 }
 
@@ -482,99 +451,91 @@ static void mkIconLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1,
 
 void drawMkMainMenuIcon(MkMainMenuIcon icon, int16_t cx, int16_t y,
                         uint16_t color) {
-  const uint16_t cut = UI_FG;
-
   switch (icon) {
     case MkMainMenuIcon::Wifi:
-      // Three crisp radio chevrons read more clearly than a scaled 16 px
-      // bitmap on the 3.5 inch panel.
-      mkIconLine(cx - 11, y + 7, cx, y + 2, color);
-      mkIconLine(cx, y + 2, cx + 11, y + 7, color);
-      mkIconLine(cx - 8, y + 12, cx, y + 8, color);
-      mkIconLine(cx, y + 8, cx + 8, y + 12, color);
+      // NÁVRH 01 WiFi: three smooth upward arcs + solid bottom dot.
+      mkIconLine(cx - 11, y + 8, cx - 5, y + 4, color);
+      mkIconLine(cx - 5, y + 4, cx + 5, y + 4, color);
+      mkIconLine(cx + 5, y + 4, cx + 11, y + 8, color);
+
+      mkIconLine(cx - 8, y + 13, cx - 3, y + 10, color);
+      mkIconLine(cx - 3, y + 10, cx + 3, y + 10, color);
+      mkIconLine(cx + 3, y + 10, cx + 8, y + 13, color);
+
       mkIconLine(cx - 4, y + 17, cx, y + 15, color);
       mkIconLine(cx, y + 15, cx + 4, y + 17, color);
-      tft.fillCircle(cx, y + 22, 2, color);
+      tft.fillCircle(cx, y + 21, 2, color);
       break;
 
     case MkMainMenuIcon::Bluetooth:
-      mkIconLine(cx, y + 1, cx, y + 23, color);
-      mkIconLine(cx, y + 1, cx + 8, y + 7, color);
-      mkIconLine(cx + 8, y + 7, cx - 6, y + 18, color);
-      mkIconLine(cx - 6, y + 6, cx + 8, y + 17, color);
-      mkIconLine(cx + 8, y + 17, cx, y + 23, color);
+      // NÁVRH 01 Bluetooth rune (sky blue).
+      mkIconLine(cx, y + 2, cx, y + 22, color);
+      mkIconLine(cx, y + 2, cx + 7, y + 7, color);
+      mkIconLine(cx + 7, y + 7, cx - 6, y + 17, color);
+      mkIconLine(cx - 6, y + 7, cx + 7, y + 17, color);
+      mkIconLine(cx + 7, y + 17, cx, y + 22, color);
       break;
 
     case MkMainMenuIcon::Radio24:
-      tft.fillRect(cx - 1, y + 7, 3, 16, color);
-      tft.fillTriangle(cx - 5, y + 23, cx + 6, y + 23, cx, y + 16, color);
-      mkIconLine(cx - 5, y + 9, cx - 9, y + 13, color);
-      mkIconLine(cx - 9, y + 13, cx - 5, y + 17, color);
-      mkIconLine(cx + 5, y + 9, cx + 9, y + 13, color);
-      mkIconLine(cx + 9, y + 13, cx + 5, y + 17, color);
-      mkIconLine(cx - 9, y + 5, cx - 13, y + 13, color);
-      mkIconLine(cx - 13, y + 13, cx - 9, y + 21, color);
-      mkIconLine(cx + 9, y + 5, cx + 13, y + 13, color);
-      mkIconLine(cx + 13, y + 13, cx + 9, y + 21, color);
+      // NÁVRH 01 2.4 GHz: crisp ECG / RF pulse waveform (──╱╲╱──).
+      mkIconLine(cx - 12, y + 13, cx - 7, y + 13, color);
+      mkIconLine(cx - 7, y + 13, cx - 3, y + 4, color);
+      mkIconLine(cx - 3, y + 4, cx + 2, y + 20, color);
+      mkIconLine(cx + 2, y + 20, cx + 6, y + 9, color);
+      mkIconLine(cx + 6, y + 9, cx + 8, y + 13, color);
+      mkIconLine(cx + 8, y + 13, cx + 12, y + 13, color);
       break;
 
     case MkMainMenuIcon::SubGhz:
-      // Directional dish with a separate RF wave.
-      tft.fillCircle(cx - 6, y + 16, 2, color);
-      mkIconLine(cx - 6, y + 16, cx + 5, y + 5, color);
-      mkIconLine(cx - 11, y + 9, cx - 6, y + 16, color);
-      mkIconLine(cx - 11, y + 9, cx - 3, y + 3, color);
-      mkIconLine(cx - 6, y + 16, cx - 10, y + 23, color);
-      mkIconLine(cx - 13, y + 23, cx - 3, y + 23, color);
-      mkIconLine(cx + 5, y + 5, cx + 10, y + 8, color);
-      mkIconLine(cx + 8, y + 1, cx + 14, y + 6, color);
+      // NÁVRH 01 SubGHz: central vertical mast + bilateral ((•)) wave arcs.
+      tft.fillCircle(cx, y + 9, 2, color);
+      tft.fillRect(cx - 1, y + 11, 2, 11, color);
+      tft.drawFastHLine(cx - 4, y + 22, 8, color);
+      mkIconLine(cx - 5, y + 6, cx - 7, y + 9, color);
+      mkIconLine(cx - 7, y + 9, cx - 5, y + 13, color);
+      mkIconLine(cx + 5, y + 6, cx + 7, y + 9, color);
+      mkIconLine(cx + 7, y + 9, cx + 5, y + 13, color);
+      mkIconLine(cx - 9, y + 3, cx - 12, y + 9, color);
+      mkIconLine(cx - 12, y + 9, cx - 9, y + 16, color);
+      mkIconLine(cx + 9, y + 3, cx + 12, y + 9, color);
+      mkIconLine(cx + 12, y + 9, cx + 9, y + 16, color);
       break;
 
     case MkMainMenuIcon::More:
-      // Pirate skull and crossed bones, matching the Ghost Fleet wallpaper.
-      tft.fillCircle(cx, y + 8, 7, color);
-      tft.fillRect(cx - 5, y + 9, 10, 6, color);
-      tft.fillRect(cx - 4, y + 14, 8, 3, color);
-      tft.fillCircle(cx - 3, y + 7, 2, cut);
-      tft.fillCircle(cx + 3, y + 7, 2, cut);
-      tft.fillTriangle(cx, y + 9, cx - 1, y + 12, cx + 2, y + 12, cut);
-      mkIconLine(cx - 10, y + 17, cx + 10, y + 23, color);
-      mkIconLine(cx + 10, y + 17, cx - 10, y + 23, color);
-      tft.fillCircle(cx - 10, y + 17, 2, color);
-      tft.fillCircle(cx + 10, y + 17, 2, color);
+      // NÁVRH 01 Další: 2x2 Bento grid of 3 rounded squares + '+' in 4th cell.
+      tft.drawRoundRect(cx - 9, y + 3, 8, 8, 2, color);
+      tft.drawRoundRect(cx + 1, y + 3, 8, 8, 2, color);
+      tft.drawRoundRect(cx - 9, y + 13, 8, 8, 2, color);
+      tft.fillRect(cx + 4, y + 14, 2, 7, color);
+      tft.fillRect(cx + 2, y + 16, 6, 2, color);
       break;
 
     case MkMainMenuIcon::Tools:
-      tft.fillRoundRect(cx - 11, y + 7, 22, 15, 2, color);
-      tft.fillRoundRect(cx - 6, y + 3, 12, 7, 2, color);
-      tft.fillRect(cx - 4, y + 5, 8, 4, cut);
-      tft.drawFastHLine(cx - 10, y + 12, 20, cut);
-      tft.fillRect(cx - 1, y + 10, 3, 5, cut);
+      // NÁVRH 01 Nástroje: crossed wrench & screwdriver.
+      mkIconLine(cx - 8, y + 19, cx + 5, y + 6, color);
+      tft.drawCircle(cx + 7, y + 5, 3, color);
+      tft.fillCircle(cx - 8, y + 19, 2, color);
+      mkIconLine(cx - 8, y + 5, cx + 8, y + 20, color);
+      mkIconLine(cx - 10, y + 7, cx - 6, y + 3, color);
+      tft.fillRoundRect(cx + 5, y + 17, 5, 5, 1, color);
       break;
 
     case MkMainMenuIcon::Settings:
-      tft.drawCircle(cx, y + 12, 7, color);
-      tft.drawCircle(cx, y + 12, 8, color);
-      tft.fillCircle(cx, y + 12, 3, color);
-      for (uint8_t i = 0; i < 4; ++i) {
-        const int16_t dx = (i & 1) ? 0 : 10;
-        const int16_t dy = (i & 1) ? 10 : 0;
-        const int16_t sx = (i == 2) ? -1 : 1;
-        const int16_t sy = (i == 3) ? -1 : 1;
-        if (dx) tft.fillRect(cx + sx * 9 - 1, y + 10, 3, 5, color);
-        if (dy) tft.fillRect(cx - 2, y + 12 + sy * 9 - 1, 5, 3, color);
-      }
-      mkIconLine(cx - 7, y + 5, cx - 10, y + 2, color);
-      mkIconLine(cx + 7, y + 5, cx + 10, y + 2, color);
-      mkIconLine(cx - 7, y + 19, cx - 10, y + 22, color);
-      mkIconLine(cx + 7, y + 19, cx + 10, y + 22, color);
+      // NÁVRH 01 Nastavení: 3 horizontal sliders with ring knobs.
+      tft.drawFastHLine(cx - 10, y + 5, 20, color);
+      tft.drawFastHLine(cx - 10, y + 12, 20, color);
+      tft.drawFastHLine(cx - 10, y + 19, 20, color);
+      tft.fillCircle(cx - 4, y + 5, 3, color);
+      tft.fillCircle(cx + 4, y + 12, 3, color);
+      tft.fillCircle(cx - 2, y + 19, 3, color);
       break;
 
     case MkMainMenuIcon::About:
-      tft.drawCircle(cx, y + 12, 11, color);
+      // NÁVRH 01 O zařízení: crisp circle with centered 'i'.
       tft.drawCircle(cx, y + 12, 10, color);
-      tft.fillCircle(cx, y + 6, 2, color);
-      tft.fillRoundRect(cx - 1, y + 10, 3, 10, 1, color);
+      tft.drawCircle(cx, y + 12, 9, color);
+      tft.fillCircle(cx, y + 7, 2, color);
+      tft.fillRoundRect(cx - 1, y + 11, 3, 7, 1, color);
       break;
   }
 }
@@ -586,12 +547,12 @@ namespace FeatureUI {
 #endif
 
 static inline uint16_t btnFill(ButtonStyle style, bool pressed, bool disabled) {
-  if (disabled) return UI_LINE;
-  if (pressed)  return UI_FG;
+  if (disabled) return UI_LABLE;
+  if (pressed)  return UI_FOCUS_BG;
   switch (style) {
-    case ButtonStyle::Primary:   return FEATURE_TEXT;
+    case ButtonStyle::Primary:   return UI_ACCENT;
     case ButtonStyle::Secondary: return UI_FG;
-    case ButtonStyle::Danger:    return UI_WARN;
+    case ButtonStyle::Danger:    return D01_CORAL;
   }
   return UI_FG;
 }
@@ -599,22 +560,22 @@ static inline uint16_t btnFill(ButtonStyle style, bool pressed, bool disabled) {
 static inline uint16_t btnBorder(ButtonStyle style, bool disabled) {
   if (disabled) return UI_LINE;
   switch (style) {
-    case ButtonStyle::Primary:   return FEATURE_TEXT;
-    case ButtonStyle::Secondary: return FEATURE_TEXT;
-    case ButtonStyle::Danger:    return UI_WARN;
+    case ButtonStyle::Primary:   return UI_ACCENT;
+    case ButtonStyle::Secondary: return UI_LINE;
+    case ButtonStyle::Danger:    return D01_CORAL;
   }
-  return FEATURE_TEXT;
+  return UI_LINE;
 }
 
 static inline uint16_t btnText(ButtonStyle style, bool disabled) {
-  if (disabled) return UI_TEXT;
+  if (disabled) return UI_DIM_TEXT;
 
   switch (style) {
-    case ButtonStyle::Secondary: return UI_ICON;
-    case ButtonStyle::Primary:
-    case ButtonStyle::Danger:    return FEATURE_BG;
+    case ButtonStyle::Secondary: return UI_TEXT;
+    case ButtonStyle::Primary:   return UI_ON_ACCENT;
+    case ButtonStyle::Danger:    return BG_Dark;
   }
-  return UI_ICON;
+  return UI_TEXT;
 }
 
 void drawFooterBg() {
@@ -630,11 +591,11 @@ void drawButtonRect(int x, int y, int w, int h,
                     uint8_t font) {
   if (!label) label = "";
   int r = h / 2;
-  if (r > 6) r = 6;
+  if (r > 7) r = 7;
   if (r < 0) r = 0;
   uint16_t fill = btnFill(style, pressed, disabled);
-  uint16_t edge = btnBorder(style, disabled);
-  uint16_t txt  = btnText(style, disabled);
+  uint16_t edge = pressed ? UI_ACCENT : btnBorder(style, disabled);
+  uint16_t txt  = pressed ? UI_ACCENT : btnText(style, disabled);
 
   tft.fillRoundRect(x, y, w, h, r, fill);
   tft.drawRoundRect(x, y, w, h, r, edge);
@@ -976,70 +937,68 @@ static int statusBarTempBand(float t) {
 }
 
 static void drawMkStatusChrome(bool bottomSeparator) {
+  // NÁVRH 01 flat 20px status strip (ESP32-DIV-Design-01.pdf 021-023):
+  // Recessed slate fill, single 1px bottom hairline, zero divider boxes.
   constexpr int16_t h = 20;
-  tft.fillRect(0, 0, tft.width(), h, UI_BG);
-  tft.fillRoundRect(2, 1, tft.width() - 4, h - 2, 3, UI_SHADOW);
-  tft.fillRoundRect(3, 2, tft.width() - 6, h - 4, 2, UI_LABLE);
-  tft.drawRoundRect(2, 1, tft.width() - 4, h - 2, 3, UI_LINE);
-  tft.drawFastHLine(6, 2, tft.width() - 12, UI_HIGHLIGHT);
-  tft.drawFastVLine(126, 4, 12, UI_LINE);
-  tft.drawFastVLine(155, 4, 12, UI_LINE);
-  tft.drawFastVLine(190, 4, 12, UI_LINE);
-  tft.drawFastVLine(216, 4, 12, UI_LINE);
-  tft.drawFastHLine(3, h - 2, tft.width() - 6,
+  tft.fillRect(0, 0, tft.width(), h - 1, UI_LABLE);
+  tft.drawFastHLine(0, h - 1, tft.width(),
                     bottomSeparator ? UI_ACCENT : UI_LINE);
 }
 
 static void drawMkStatusBattery(int16_t x, int16_t y, int pct, bool charging) {
-  const uint16_t levelColor = charging ? TFT_YELLOW
-      : ((pct >= 0 && pct <= 20) ? TFT_RED : UI_ICON);
-  tft.drawRoundRect(x, y, 27, 12, 2, TFT_WHITE);
-  tft.fillRect(x + 27, y + 4, 3, 4, TFT_WHITE);
+  const uint16_t levelColor = (charging || pct > 65)
+      ? UI_OK
+      : ((pct > 20) ? D01_AMBER : D01_CORAL);
+  tft.drawRoundRect(x, y, 23, 11, 2, UI_DIM_TEXT);
+  tft.fillRect(x + 23, y + 3, 2, 5, UI_DIM_TEXT);
   if (pct < 0) return;
   const int segments = constrain((pct + 19) / 20, 0, 5);
   for (int i = 0; i < 5; ++i) {
-    const int16_t sx = x + 3 + i * 4;
-    if (i < segments) tft.fillRect(sx, y + 3, 3, 6, levelColor);
-    else tft.drawRect(sx, y + 3, 3, 6, UI_LINE);
+    const int16_t sx = x + 2 + i * 4;
+    tft.fillRect(sx, y + 2, 3, 7, (i < segments) ? levelColor : UI_LINE);
   }
 }
 
 static void drawMkStatusBluetooth(int16_t x, int16_t y, uint16_t color) {
-  tft.drawFastVLine(x + 5, y + 1, 13, color);
-  mkIconLine(x + 5, y + 1, x + 10, y + 5, color);
-  mkIconLine(x + 10, y + 5, x + 2, y + 11, color);
-  mkIconLine(x + 2, y + 3, x + 10, y + 10, color);
-  mkIconLine(x + 10, y + 10, x + 5, y + 14, color);
+  tft.drawFastVLine(x + 5, y + 2, 12, color);
+  tft.drawLine(x + 5, y + 2, x + 9, y + 5, color);
+  tft.drawLine(x + 9, y + 5, x + 2, y + 11, color);
+  tft.drawLine(x + 2, y + 4, x + 9, y + 10, color);
+  tft.drawLine(x + 9, y + 10, x + 5, y + 13, color);
 }
 
 static void drawMkStatusSignal(int16_t x, int16_t y, int strength,
                                uint16_t color) {
-  for (int i = 0; i < 4; ++i) {
-    const int16_t bh = 3 + i * 3;
-    const int16_t bx = x + i * 6;
-    if (strength > i * 25) tft.fillRoundRect(bx, y + 14 - bh, 4, bh, 1, color);
-    else tft.drawRoundRect(bx, y + 14 - bh, 4, bh, 1, TFT_WHITE);
+  // NÁVRH 01 uses 3 clean ascending rounded signal bars.
+  for (int i = 0; i < 3; ++i) {
+    const int16_t bh = 4 + i * 4;
+    const int16_t bx = x + i * 5;
+    const bool lit = (strength > i * 33);
+    tft.fillRoundRect(bx, y + 14 - bh, 3, bh, 1, lit ? color : UI_LINE);
   }
 }
 
 static void drawMkStatusThermometer(int16_t x, int16_t y, uint16_t color) {
   tft.drawRoundRect(x + 4, y + 1, 5, 9, 2, color);
-  tft.fillRect(x + 6, y + 4, 2, 7, color);
+  tft.fillRect(x + 6, y + 4, 1, 7, color);
   tft.fillCircle(x + 6, y + 12, 3, color);
   tft.drawFastHLine(x + 9, y + 4, 2, color);
   tft.drawFastHLine(x + 9, y + 7, 2, color);
 }
 
 static void drawMkStatusSd(int16_t x, int16_t y, bool present) {
-  const uint16_t color = present ? UI_ICON : TFT_RED;
-  tft.fillRect(x + 2, y + 2, 11, 13, color);
-  tft.fillTriangle(x + 2, y + 2, x + 6, y + 2, x + 2, y + 6, UI_LABLE);
-  for (int i = 0; i < 3; ++i) {
-    tft.drawFastVLine(x + 7 + i * 2, y + 3, 3, UI_LABLE);
-  }
-  tft.drawRect(x + 4, y + 9, 7, 4, UI_LABLE);
-  if (!present) {
-    mkIconLine(x + 1, y + 2, x + 14, y + 15, TFT_RED);
+  const uint16_t color = present ? UI_OK : D01_CORAL;
+  tft.drawLine(x + 5, y + 2, x + 12, y + 2, color);
+  tft.drawLine(x + 2, y + 5, x + 5, y + 2, color);
+  tft.drawFastVLine(x + 2, y + 5, 10, color);
+  tft.drawFastVLine(x + 12, y + 2, 13, color);
+  tft.drawFastHLine(x + 2, y + 14, 11, color);
+  if (present) {
+    for (int i = 0; i < 3; ++i) {
+      tft.drawFastVLine(x + 6 + i * 2, y + 4, 3, color);
+    }
+  } else {
+    mkIconLine(x + 1, y + 2, x + 13, y + 14, D01_CORAL);
   }
 }
 
@@ -1115,35 +1074,37 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
     drawMkStatusBattery(x, y, batteryAvailable ? batteryPercentage : -1,
                         batteryCharging);
 
-    tft.setCursor(x + 34, y + 2);
-    tft.setTextColor(batteryAvailable ? UI_ICON : TFT_YELLOW, UI_LABLE);
+    tft.setCursor(x + 29, y + 2);
+    tft.setTextColor(batteryAvailable ? UI_TEXT : UI_DIM_TEXT, UI_LABLE);
     tft.setTextFont(1);
     tft.setTextSize(1);
     if (batteryAvailable) {
-      tft.print(String(batteryPercentage) + "% ");
-      tft.setTextColor(batteryCharging ? TFT_YELLOW : TFT_CYAN, UI_LABLE);
+      tft.print(String(batteryPercentage) + " % ");
+      const uint16_t stateCol = batteryCharging
+          ? UI_OK
+          : ((batteryPercentage <= 20) ? D01_CORAL : D01_AMBER);
+      tft.setTextColor(stateCol, UI_LABLE);
       tft.print(batteryCharging ? "CHG" : "BAT");
     }
     else tft.print("--");
 
-    constexpr int wardGpsX = 108;
-    constexpr int bleDrawX = 136;
-    constexpr int wifiX = 161;
-    constexpr int tempX = 199;
-    constexpr int sdX = 223;
+    constexpr int wardGpsX = 122;
+    constexpr int bleDrawX = 148;
+    constexpr int wifiX = 173;
+    constexpr int tempX = 197;
+    constexpr int sdX = 219;
     constexpr int iconY = 2;
 
     if (wardSatVisible) {
-      tft.drawBitmap(wardGpsX, iconY, bitmap_icon_satellite, 16, 16, TFT_ORANGE);
+      tft.drawBitmap(wardGpsX, iconY, bitmap_icon_satellite, 16, 16, D01_AMBER);
     }
 
-    uint16_t wifiColor = (wifiDevices > 0) ? UI_ICON : TFT_WHITE;
-    uint16_t bleColor  = (bleDevices  > 0) ? TFT_CYAN  : TFT_WHITE;
+    uint16_t wifiColor = (wifiDevices > 0) ? UI_OK : UI_TEXT;
+    uint16_t bleColor  = (bleDevices  > 0) ? D01_BLUE : D01_BLUE;
 
-    int wifiStrength = 0;
+    int wifiStrength = 67;
     if (wifiDevices > 0) {
-
-      wifiStrength = constrain(::map(wifiDevices, 0, 15, 0, 100), 0, 100);
+      wifiStrength = constrain(::map(wifiDevices, 0, 12, 34, 100), 34, 100);
     }
 
     drawMkStatusBluetooth(bleDrawX, iconY, bleColor);
@@ -1151,11 +1112,11 @@ void drawStatusBar(float batteryVoltage, bool forceUpdate, bool bottomSeparator)
     tft.setTextColor(bleColor, UI_LABLE);
 
     if (internalTemp == 53.33f) {
-      drawMkStatusThermometer(tempX, iconY, TFT_YELLOW);
+      drawMkStatusThermometer(tempX, iconY, D01_AMBER);
     } else if (internalTemp > 55) {
-      drawMkStatusThermometer(tempX, iconY, TFT_RED);
+      drawMkStatusThermometer(tempX, iconY, D01_CORAL);
     } else {
-      drawMkStatusThermometer(tempX, iconY, UI_ICON);
+      drawMkStatusThermometer(tempX, iconY, UI_TEXT);
     }
 
     drawMkStatusSd(sdX, iconY, sdCardPresent);
@@ -2203,7 +2164,7 @@ void reclaimSharedSpiBus() {
   gpio_reset_pin((gpio_num_t)PN532_MOSI);
 #endif
 #if defined(PN532_SS)
-  gpio_reset_pin((gpio_num_t)PN532_SS);
+  digitalWrite(PN532_SS, HIGH);
   pinMode(PN532_SS, OUTPUT);
   digitalWrite(PN532_SS, HIGH);
 #endif
@@ -2218,7 +2179,9 @@ void reclaimSharedSpiBus() {
   gpio_reset_pin((gpio_num_t)SD_MOSI);
 #endif
   // PN532 software-SPI may have bitbanged these (on DIV V2 MOSI/MISO are
-  // swapped vs SD/CC1101). Reset them even when they overlap SD pins.
+  // swapped vs SD/CC1101). Reset them even when they overlap SD pins,
+  // EXCEPT chip-select lines (GPIO5 = PN532_SS/CC1101_CS/GPS_RX) which must
+  // never float low during GPS UART start bits!
 #if defined(PN532_SCK)
   gpio_reset_pin((gpio_num_t)PN532_SCK);
 #endif
@@ -2229,17 +2192,17 @@ void reclaimSharedSpiBus() {
   gpio_reset_pin((gpio_num_t)PN532_MOSI);
 #endif
 #if defined(PN532_SS)
-  gpio_reset_pin((gpio_num_t)PN532_SS);
+  digitalWrite(PN532_SS, HIGH);
   pinMode(PN532_SS, OUTPUT);
   digitalWrite(PN532_SS, HIGH);
 #endif
 #if defined(SD_CS)
-  gpio_reset_pin((gpio_num_t)SD_CS);
+  digitalWrite(SD_CS, HIGH);
   pinMode(SD_CS, OUTPUT);
   digitalWrite(SD_CS, HIGH);
 #endif
 #if defined(CC1101_CS)
-  gpio_reset_pin((gpio_num_t)CC1101_CS);
+  digitalWrite(CC1101_CS, HIGH);
   pinMode(CC1101_CS, OUTPUT);
   digitalWrite(CC1101_CS, HIGH);
 #endif
@@ -2565,74 +2528,101 @@ void loading(int frameDelay, uint16_t color, int16_t x, int16_t y, int repeats, 
 }
 
 void displayLogo(uint16_t color, int displayTime) {
-  // Preserve the exact supplied MK SIGNAL artwork as a compact 1-bit mask.
-  // The original full-screen RGB565 asset would consume 150 KiB; this mask is
-  // only 9.6 KiB and lets the TFT create the chromatic glitch in real time.
-  auto drawMask = [&](int16_t x, uint16_t c) {
-    tft.drawBitmap(x, 0, mk_signal_boot_mask, MK_SIGNAL_BOOT_WIDTH,
-                   MK_SIGNAL_BOOT_HEIGHT, c);
+  // NÁVRH 01 Boot screen (ESP32-DIV-Design-01.pdf 009):
+  // Midnight slate backdrop with subtle wave contours, cyan-to-mint split
+  // chromatic lock of the compact 9.6 KiB 1-bit MK SIGNAL artwork, and crisp
+  // "DIV 2.1 by MK SIGNAL" product subtitle.
+  const uint16_t bootBg = BG_Dark;
+  const uint16_t topCol = D01_BLUE;
+  const uint16_t botCol = (color == MK_SIGNAL_GREEN) ? D01_MINT : color;
+  constexpr int16_t kSplitY = 148;
+
+  auto drawBootWaves = [&]() {
+    static const int8_t kWave[16] = {0, 3, 5, 7, 8, 7, 5, 3, 0, -3, -5, -7, -8, -7, -5, -3};
+    for (int16_t band = 0; band < 6; ++band) {
+      const int16_t baseY = 40 + band * 48;
+      int16_t px = 0, py = baseY + kWave[(band * 3) & 15];
+      for (int16_t x = 16; x <= 240; x += 16) {
+        const int16_t ny = baseY + kWave[((x >> 4) + band * 3) & 15];
+        tft.drawLine(px, py, x, ny, MOTIF_Dark);
+        px = x; py = ny;
+      }
+    }
   };
+
+  auto drawSplitMask = [&](int16_t x) {
+    tft.setViewport(0, 0, MK_SIGNAL_BOOT_WIDTH, kSplitY, false);
+    tft.drawBitmap(x, 0, mk_signal_boot_mask, MK_SIGNAL_BOOT_WIDTH,
+                   MK_SIGNAL_BOOT_HEIGHT, topCol);
+    tft.resetViewport();
+    tft.setViewport(0, kSplitY, MK_SIGNAL_BOOT_WIDTH,
+                    MK_SIGNAL_BOOT_HEIGHT - kSplitY, false);
+    tft.drawBitmap(x, 0, mk_signal_boot_mask, MK_SIGNAL_BOOT_WIDTH,
+                   MK_SIGNAL_BOOT_HEIGHT, botCol);
+    tft.resetViewport();
+  };
+
   auto drawSlice = [&](int16_t y, int16_t h, int16_t x, uint16_t c,
                        bool clearFirst) {
     if (y < 0 || y >= MK_SIGNAL_BOOT_HEIGHT || h <= 0) return;
     if (y + h > MK_SIGNAL_BOOT_HEIGHT) h = MK_SIGNAL_BOOT_HEIGHT - y;
     tft.setViewport(0, y, MK_SIGNAL_BOOT_WIDTH, h, false);
-    if (clearFirst) tft.fillRect(0, y, MK_SIGNAL_BOOT_WIDTH, h, TFT_BLACK);
-    drawMask(x, c);
+    if (clearFirst) tft.fillRect(0, y, MK_SIGNAL_BOOT_WIDTH, h, bootBg);
+    tft.drawBitmap(x, 0, mk_signal_boot_mask, MK_SIGNAL_BOOT_WIDTH,
+                   MK_SIGNAL_BOOT_HEIGHT, c);
     tft.resetViewport();
   };
 
-  tft.fillScreen(TFT_BLACK);
+  tft.fillScreen(bootBg);
 
-  // Chromatic acquisition: deliberately unstable red/cyan channels converge
-  // on the brand-green signal, echoing the supplied glitch reference GIF.
   static const int8_t leftGhost[]  = {-5, 4, -3, 3, -2, 1};
   static const int8_t rightGhost[] = { 4,-5,  3,-3,  2,-1};
   for (uint8_t i = 0; i < 6; ++i) {
-    tft.fillScreen(TFT_BLACK);
-    drawMask(leftGhost[i], TFT_RED);
-    drawMask(rightGhost[i], TFT_CYAN);
-    if (i >= 2) drawMask((i & 1u) ? 1 : 0, color);
+    tft.fillScreen(bootBg);
+    tft.drawBitmap(leftGhost[i], 0, mk_signal_boot_mask,
+                   MK_SIGNAL_BOOT_WIDTH, MK_SIGNAL_BOOT_HEIGHT, D01_VIOLET);
+    tft.drawBitmap(rightGhost[i], 0, mk_signal_boot_mask,
+                   MK_SIGNAL_BOOT_WIDTH, MK_SIGNAL_BOOT_HEIGHT, D01_BLUE);
+    if (i >= 2) drawSplitMask((i & 1u) ? 1 : 0);
     const int16_t tearY = 42 + ((i * 47) % 188);
-    drawSlice(tearY, 5 + (i % 3), (i & 1u) ? -7 : 7, TFT_WHITE, true);
+    drawSlice(tearY, 5 + (i % 3), (i & 1u) ? -7 : 7, TEXT_Dark, true);
     delay(52);
   }
 
-  // Fast scan reveal in staggered bands rather than a generic loading bar.
-  tft.fillScreen(TFT_BLACK);
+  tft.fillScreen(bootBg);
+  drawBootWaves();
   for (int16_t y = 0; y < MK_SIGNAL_BOOT_HEIGHT; y += 16) {
-    drawSlice(y, 16, 0, color, false);
+    drawSlice(y, 16, 0, (y < kSplitY) ? topCol : botCol, false);
     if (y + 16 < MK_SIGNAL_BOOT_HEIGHT) {
-      tft.drawFastHLine(0, y + 15, MK_SIGNAL_BOOT_WIDTH, 0x1320);
+      tft.drawFastHLine(0, y + 15, MK_SIGNAL_BOOT_WIDTH, LINE_Dark);
     }
     delay(9);
   }
 
-  // Short horizontal data tears, then a clean lock to the final frame.
   static const int16_t tearY[] = {58, 104, 151, 199, 232};
   static const int8_t tearX[] = {6, -8, 5, -5, 3};
   for (uint8_t i = 0; i < 5; ++i) {
     drawSlice(tearY[i], 7 + (i & 1u) * 3, tearX[i],
-              (i & 1u) ? TFT_CYAN : TFT_RED, true);
+              (i & 1u) ? D01_BLUE : D01_MINT, true);
     delay(34);
-    drawSlice(tearY[i], 7 + (i & 1u) * 3, 0, color, true);
+    drawSlice(tearY[i], 7 + (i & 1u) * 3, 0,
+              (tearY[i] < kSplitY) ? topCol : botCol, true);
   }
 
-  tft.fillScreen(TFT_BLACK);
-  drawMask(0, color);
+  tft.fillScreen(bootBg);
+  drawBootWaves();
+  drawSplitMask(0);
 
-  // The supplied mark already contains MK SIGNAL. Add the requested product
-  // line in its reserved lower black area and finish with a terminal cursor.
   tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  tft.setTextColor(TEXT_Dark, bootBg);
   tft.setTextFont(2);
   tft.setTextSize(1);
   tft.drawString("DIV 2.1 by MK SIGNAL", tft.width() / 2, 286);
-  tft.fillRect(48, 303, 144, 2, color);
+  tft.fillRoundRect(56, 302, 128, 2, 1, botCol);
   delay(70);
-  tft.fillRect(48, 303, 144, 2, TFT_BLACK);
+  tft.fillRoundRect(56, 302, 128, 2, 1, bootBg);
   delay(45);
-  tft.fillRect(48, 303, 144, 2, color);
+  tft.fillRoundRect(56, 302, 128, 2, 1, botCol);
   tft.setTextDatum(TL_DATUM);
 
   Serial.println("==================================");
@@ -2690,9 +2680,27 @@ static void terminalUpdateNavLabels() {
   redrawTouchButtonBar();
 }
 
+static void drawTerminalHeaderBanner(bool active, long baud) {
+  // NÁVRH 01 Serial Terminal header strip (ESP32-DIV-Design-01.pdf 013, 035).
+  tft.fillRect(0, 38, DISPLAY_WIDTH, 22, UI_FG);
+  tft.drawFastHLine(0, 38, DISPLAY_WIDTH, UI_LINE);
+  tft.drawFastHLine(0, 59, DISPLAY_WIDTH, UI_LINE);
+  tft.fillCircle(12, 49, 3, active ? UI_OK : D01_AMBER);
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(UI_TEXT, UI_FG);
+  tft.drawString(tr("Serial Monitor"), 21, 49, 2);
+  char bbuf[24];
+  snprintf(bbuf, sizeof(bbuf), "%ld bd", baud);
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(D01_BLUE, UI_FG);
+  tft.drawString(bbuf, DISPLAY_WIDTH - 10, 49, 1);
+  tft.setTextDatum(TL_DATUM);
+}
+
 static void terminalCycleBaud() {
   if (terminalActive) {
     terminalActive = false;
+    drawTerminalHeaderBanner(false, baudRates[baudIndex]);
     terminalUpdateNavLabels();
     return;
   }
@@ -2700,24 +2708,14 @@ static void terminalCycleBaud() {
   Serial.end();
   delay(100);
   Serial.begin(baudRates[baudIndex]);
-  tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-  tft.setTextColor(TFT_WHITE, TFT_WHITE);
-  String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
-  tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
+  drawTerminalHeaderBanner(false, baudRates[baudIndex]);
   delay(10);
 }
 
 static void terminalSetActive(bool active) {
   terminalActive = active;
   delay(10);
-  tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-  tft.setTextColor(TFT_WHITE, TFT_WHITE);
-  if (active) {
-    tft.drawCentreString(" Serial Terminal Active ", DISPLAY_WIDTH / 2, 37, 2);
-  } else {
-    String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
-    tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
-  }
+  drawTerminalHeaderBanner(active, baudRates[baudIndex]);
   terminalUpdateNavLabels();
 }
 
@@ -2755,15 +2753,14 @@ void runUI() {
     };
 
     if (!uiDrawn) {
-        tft.drawLine(0, 19, 240, 19, TFT_WHITE);
-        tft.fillRect(0, STATUS_BAR_Y_OFFSET, SCREEN_WIDTH, STATUS_BAR_HEIGHT, DARK_GRAY);
-
+        tft.fillRect(0, STATUS_BAR_Y_OFFSET, SCREEN_WIDTH, 18, UI_LABLE);
         for (int i = 0; i < ICON_NUM; i++) {
             if (icons[i] != NULL) {
-                drawToolbarIcon(iconX[i], iconY, icons[i], TFT_WHITE);
+                const uint16_t ic = (i == 1) ? UI_OK : ((i == 0) ? D01_BLUE : UI_ACCENT);
+                drawToolbarIcon(iconX[i], iconY - 1, icons[i], ic);
             }
         }
-        tft.drawLine(0, STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT, SCREEN_WIDTH, STATUS_BAR_Y_OFFSET + STATUS_BAR_HEIGHT, ORANGE);
+        drawTerminalHeaderBanner(terminalActive, baudRates[baudIndex]);
         uiDrawn = true;
     }
 
@@ -2780,24 +2777,20 @@ void runUI() {
                 case 0:
                   if (terminalActive) {
                     terminalActive = false;
-                  } else if (!terminalActive) {
+                    drawTerminalHeaderBanner(false, baudRates[baudIndex]);
+                  } else {
                     baudIndex = (baudIndex + 1) % 5;
                     Serial.end();
                     delay(100);
                     Serial.begin(baudRates[baudIndex]);
-                    tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-                    tft.setTextColor(TFT_WHITE, TFT_WHITE);
-                    String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
-                    tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
+                    drawTerminalHeaderBanner(false, baudRates[baudIndex]);
                     delay(10);
                   }
-                    break;
+                  break;
                 case 1:
                     delay(10);
-                    tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-                    tft.setTextColor(TFT_WHITE, TFT_WHITE);
-                    tft.drawCentreString(" Serial Terminal Active ", DISPLAY_WIDTH / 2, 37, 2);
                     terminalActive = true;
+                    drawTerminalHeaderBanner(true, baudRates[baudIndex]);
                     break;
 
                 case 2:
@@ -2843,7 +2836,7 @@ void scrollAddress(uint16_t vsp) {
 
 int scroll_line() {
   int yTemp = yStart;
-  tft.fillRect(0, yStart, blank[(yStart - TOP_FIXED_AREA) / TEXT_HEIGHT], TEXT_HEIGHT, TFT_BLACK);
+  tft.fillRect(0, yStart, blank[(yStart - TOP_FIXED_AREA) / TEXT_HEIGHT], TEXT_HEIGHT, UI_BG);
 
   yStart += TEXT_HEIGHT;
   const int scrollLimit = DISPLAY_HEIGHT - terminalBotFixedArea();
@@ -2868,12 +2861,9 @@ void setupScrollArea(uint16_t tfa, uint16_t bfa) {
 void terminalSetup() {
 
   setupTouchscreen();
-  tft.fillScreen(TFT_BLACK);
-
-  tft.fillRect(0, 37, DISPLAY_WIDTH, 16, ORANGE);
-  tft.setTextColor(TFT_WHITE, TFT_WHITE);
-  String baudMsg = " Serial Terminal - " + String(baudRates[baudIndex]) + " baud ";
-  tft.drawCentreString(baudMsg, DISPLAY_WIDTH / 2, 37, 2);
+  tft.fillScreen(UI_BG);
+  drawTerminalHeaderBanner(terminalActive, baudRates[baudIndex]);
+  tft.setTextColor(UI_ACCENT, UI_BG);
 
   float currentBatteryVoltage = readBatteryVoltage();
 
@@ -3322,16 +3312,17 @@ void soundPoll() {
 namespace AppSettingsUI {
 
 static const int SCREEN_W = 240;
-static const int BAR_H    = 22;
-static const int TITLE_Y  = BAR_H + 4;
+static const int SCREEN_H = 320;
+static const int BAR_H    = 20;
+static const int TITLE_Y  = BAR_H + 5;
 static const int TITLE_H  = 16;
-static const int ROW_H    = 28;
-static const int GAP_Y    = 3;
+static const int ROW_H    = 29;
+static const int GAP_Y    = 2;
 static const int PAD_X    = 12;
-static const int LABEL_W  = 92;
-static const int RADIUS   = 8;
+static const int LABEL_W  = 88;
+static const int RADIUS   = 6;
 
-static inline int rowY(int i) { return TITLE_Y + TITLE_H + 6 + i * (ROW_H + GAP_Y); }
+static inline int rowY(int i) { return TITLE_Y + TITLE_H + 4 + i * (ROW_H + GAP_Y); }
 
 struct Rect { int x,y,w,h; };
 static inline Rect makeRect(int x,int y,int w,int h){ return {x,y,w,h}; }
@@ -3349,9 +3340,9 @@ static void buildPalette() {
 
   cardBG     = UI_FG;
   cardEdge   = UI_LINE;
-  textDim    = UI_TEXT;
+  textDim    = UI_DIM_TEXT;
   textStrong = UI_TEXT;
-  accentSoft = UI_ICON;
+  accentSoft = UI_ACCENT;
 
   btnBg      = UI_BG;
   btnFg      = UI_FG;
@@ -3361,6 +3352,7 @@ static void buildPalette() {
 static int  sel = 0;
 static bool dirtySettings = false;
 static bool uiDirty = false;
+static AppSettings s_entrySnapshot;
 
 static const int N = 7;
 
@@ -3384,6 +3376,7 @@ static bool dragging = false;
 static uint32_t lastChangeMs = 0;
 
 static Rect rowRect(int i) { return makeRect(PAD_X, rowY(i), SCREEN_W - PAD_X*2, ROW_H); }
+static inline uint16_t rowBgColor(bool selected) { return selected ? UI_FOCUS_BG : UI_BG; }
 
 static void setTitleFont() { tft.setTextFont(2); }
 static void setLabelFont() { tft.setTextFont(2); }
@@ -3397,78 +3390,81 @@ static void drawTitle() {
 
 static void drawCardStatic(int i, bool selected) {
   Rect r = rowRect(i);
-
   tft.fillRect(0, r.y, SCREEN_W, r.h, UI_BG);
 
+  const uint16_t rBg = rowBgColor(selected);
   if (selected) {
-    tft.fillRect(0, r.y, 3, r.h, UI.accent);
+    tft.fillRoundRect(4, r.y + 1, SCREEN_W - 8, r.h - 2, 5, rBg);
+    tft.fillRoundRect(4, r.y + 4, 3, r.h - 8, 1, UI.accent);
+  } else {
+    tft.drawFastHLine(PAD_X, r.y + r.h - 1, SCREEN_W - PAD_X * 2, UI_LINE);
   }
 
   setLabelFont();
-  tft.setTextColor(textDim, UI_BG);
-  int ty = r.y + (r.h/2 - 6);
+  tft.setTextColor(selected ? UI.accent : textStrong, rBg);
+  int ty = r.y + (r.h / 2 - 8);
   tft.setCursor(r.x, ty);
   tft.print(itemLabel(i));
-
-  tft.drawLine(PAD_X, r.y + r.h - 1, SCREEN_W - PAD_X, r.y + r.h - 1, UI_LINE);
 }
 
-static void wipeBrightnessWidgetArea() {
+static void wipeBrightnessWidgetArea(bool selected) {
   Rect r = rowRect(0);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
+  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W, r.h - 4, rowBgColor(selected));
 }
-static void wipeThemeWidgetArea() {
+static void wipeThemeWidgetArea(bool selected) {
   Rect r = rowRect(1);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
+  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W, r.h - 4, rowBgColor(selected));
 }
-static void wipeAccentWidgetArea() {
+static void wipeAccentWidgetArea(bool selected) {
   Rect r = rowRect(2);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
+  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W, r.h - 4, rowBgColor(selected));
 }
-static void wipeSwitchWidgetArea(int row) {
+static void wipeSwitchWidgetArea(int row, bool selected) {
   Rect r = rowRect(row);
-  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W - 6, r.h - 4, UI_BG);
+  tft.fillRect(r.x + LABEL_W, r.y + 2, r.w - LABEL_W, r.h - 4, rowBgColor(selected));
 }
 
 static Rect rBrightTrack(){
   Rect r = rowRect(0);
   int left  = r.x + LABEL_W + 6;
-  int right = r.x + r.w - 44;
-  int w     = max(70, right - left);
-  return makeRect(left, r.y + (r.h/2 - 8), w, 16);
+  int right = r.x + r.w - 34;
+  int w     = max(64, right - left);
+  return makeRect(left, r.y + (r.h / 2 - 2), w, 4);
 }
 static Rect rBrightKnob(uint8_t v) {
   Rect tr = rBrightTrack();
-  int d = 18;
-  int x = tr.x + (int)((uint32_t)v * (tr.w - d) / 255u);
-  int y = tr.y + tr.h/2 - d/2;
+  int d = 12;
+  int x = tr.x + (int)((uint32_t)v * (tr.w - 2) / 255u) - d / 2;
+  int y = tr.y + tr.h / 2 - d / 2;
   return makeRect(x, y, d, d);
 }
 static void drawBrightnessWidget(uint8_t v, bool selected) {
+  // NÁVRH 01 Brightness (002, 026): slim 4px track, hollow ring thumb, plain number.
   tft.startWrite();
-  wipeBrightnessWidgetArea();
+  const uint16_t rBg = rowBgColor(selected);
+  wipeBrightnessWidgetArea(selected);
 
   Rect tr = rBrightTrack();
-
-  tft.fillRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, UI_BG);
-  tft.drawRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, cardEdge);
+  tft.fillRoundRect(tr.x, tr.y, tr.w, tr.h, 2, UI_LINE);
 
   int fw = (int)((uint32_t)v * tr.w / 255u);
-  tft.fillRoundRect(tr.x, tr.y, fw+2, tr.h, tr.h/2, UI_ICON);
+  if (fw > 0) {
+    tft.fillRoundRect(tr.x, tr.y, max(4, fw), tr.h, 2, UI_ACCENT);
+  }
 
   Rect kb = rBrightKnob(v);
-  tft.fillCircle(kb.x + kb.w/2, kb.y + kb.h/2, kb.w/2, UI_FG);
-  tft.drawCircle(kb.x + kb.w/2, kb.y + kb.h/2, kb.w/2, selected ? UI_ICON : UI_FG);
+  const int cx = kb.x + kb.w / 2;
+  const int cy = kb.y + kb.h / 2;
+  tft.fillCircle(cx, cy, 5, UI_ACCENT);
+  tft.fillCircle(cx, cy, 2, rBg);
 
-  int bx = tr.x + tr.w + 6, by = tr.y - 2, bw = 34, bh = tr.h + 4;
-  tft.fillRoundRect(bx+1, by+1, bw, bh, 4, blend565(UI_BG, UI_FG, 28));
-  tft.fillRoundRect(bx,   by,   bw, bh, 4, cardBG);
-  tft.drawRoundRect(bx,   by,   bw, bh, 4, cardEdge);
-  setLabelFont();
-  tft.setTextColor(textStrong, cardBG);
-  char buf[8]; snprintf(buf,sizeof(buf),"%3u", v);
-  tft.setCursor(bx+5, by+2);
-  tft.print(buf);
+  Rect r = rowRect(0);
+  char buf[8];
+  snprintf(buf, sizeof(buf), "%u", (unsigned)v);
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(textStrong, rBg);
+  tft.drawString(buf, r.x + r.w - 2, r.y + r.h / 2, 2);
+  tft.setTextDatum(TL_DATUM);
 
   tft.endWrite();
 }
@@ -3479,47 +3475,41 @@ static void drawBrightness(uint8_t v, bool selected) {
 
 static Rect rThemeDark()  {
   Rect r = rowRect(1);
-  int right = r.x + r.w - 6;
-  tft.setTextFont(2);
-  int wD = (int)tft.textWidth("[Dark]");
-  int wL = (int)tft.textWidth("Light");
+  int right = r.x + r.w - 2;
+  int pillW = 48;
   int gap = 6;
-  return makeRect(right - wD - gap - wL, r.y + 8, wD, r.h - 16);
+  return makeRect(right - pillW * 2 - gap, r.y + 5, pillW, r.h - 10);
 }
 static Rect rThemeLight() {
   Rect r = rowRect(1);
-  int right = r.x + r.w - 6;
-  tft.setTextFont(2);
-  int wL = (int)tft.textWidth("[Light]");
-  return makeRect(right - wL, r.y + 8, wL, r.h - 16);
+  int right = r.x + r.w - 2;
+  int pillW = 48;
+  return makeRect(right - pillW, r.y + 5, pillW, r.h - 10);
 }
 
-static void drawThemeWidget(Theme th, bool ) {
-
+static void drawThemeWidget(Theme th, bool selected) {
+  // NÁVRH 01 Theme (027, 028): dual rounded pills [Dark] [Light].
   tft.startWrite();
-  wipeThemeWidgetArea();
+  wipeThemeWidgetArea(selected);
 
-  Rect r = rowRect(1);
-  int right = r.x + r.w - 6;
-  int ty    = r.y + (r.h / 2 - 6);
+  Rect d = rThemeDark();
+  Rect l = rThemeLight();
+  const bool isDark = (th == Theme::Dark);
 
-  setLabelFont();
+  auto drawPill = [&](const Rect& p, const char* lbl, bool active) {
+    const uint16_t fill = active ? UI_ACCENT : UI_FG;
+    const uint16_t edge = active ? UI_ACCENT : UI_LINE;
+    const uint16_t txt  = active ? UI_ON_ACCENT : UI_DIM_TEXT;
+    tft.fillRoundRect(p.x, p.y, p.w, p.h, 5, fill);
+    tft.drawRoundRect(p.x, p.y, p.w, p.h, 5, edge);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(txt, fill);
+    tft.drawString(lbl, p.x + p.w / 2, p.y + p.h / 2, 1);
+    tft.setTextDatum(TL_DATUM);
+  };
 
-  const char* darkLabel  = (th == Theme::Dark)  ? "[Dark]"  : "Dark";
-  const char* lightLabel = (th == Theme::Light) ? "[Light]" : "Light";
-
-  int wD = (int)tft.textWidth(darkLabel);
-  int wL = (int)tft.textWidth(lightLabel);
-  int gap = 6;
-
-  int lx = right - wL;
-  int dx = lx - gap - wD;
-
-  tft.setTextColor(textStrong, UI_BG);
-  tft.setCursor(dx, ty);
-  tft.print(darkLabel);
-  tft.setCursor(lx, ty);
-  tft.print(lightLabel);
+  drawPill(d, "Dark", isDark);
+  drawPill(l, "Light", !isDark);
 
   tft.endWrite();
 }
@@ -3530,31 +3520,31 @@ static void drawTheme(Theme th, bool selected) {
 
 static Rect rAccentSwatch() {
   Rect r = rowRect(2);
-  int sw = 18;
-  int sx = r.x + r.w - sw - 6;
+  int sw = 15;
+  int sx = r.x + r.w - sw - 2;
   int sy = r.y + (r.h - sw) / 2;
   return makeRect(sx, sy, sw, sw);
 }
-static void drawAccentWidget(uint8_t preset, bool ) {
+static void drawAccentWidget(uint8_t preset, bool selected) {
   tft.startWrite();
-  wipeAccentWidgetArea();
+  const uint16_t rBg = rowBgColor(selected);
+  wipeAccentWidgetArea(selected);
 
   Rect r = rowRect(2);
-  int right = r.x + r.w - 6;
-  int ty = r.y + (r.h / 2 - 6);
+  int ty = r.y + (r.h / 2 - 8);
 
   setLabelFont();
   const char* name = accentPresetName(preset);
-  int nameW = (int)tft.textWidth(name);
+  int nameW = (int)tft.textWidth(tr(name));
   Rect sw = rAccentSwatch();
   int nameX = sw.x - 8 - nameW;
 
-  tft.setTextColor(textStrong, UI_BG);
+  tft.setTextColor(textStrong, rBg);
   tft.setCursor(nameX, ty);
   tft.print(name);
 
-  tft.fillRoundRect(sw.x, sw.y, sw.w, sw.h, 4, accentColor565(preset));
-  tft.drawRoundRect(sw.x, sw.y, sw.w, sw.h, 4, cardEdge);
+  tft.fillRoundRect(sw.x, sw.y, sw.w, sw.h, 3, accentColor565(preset));
+  tft.drawRoundRect(sw.x, sw.y, sw.w, sw.h, 3, cardEdge);
 
   tft.endWrite();
 }
@@ -3565,45 +3555,52 @@ static void drawAccent(uint8_t preset, bool selected) {
 
 static Rect rSwitchTrack(int row){
   Rect r = rowRect(row);
-  const int w = 34;
-  const int h = 14;
-  int x = r.x + r.w - w - 10;
+  const int w = 32;
+  const int h = 16;
+  int x = r.x + r.w - w - 2;
   int y = r.y + (r.h - h) / 2;
   return makeRect(x, y, w, h);
 }
 static Rect rSwitchKnob(bool on, int row) {
   Rect tr = rSwitchTrack(row);
-  int d = tr.h - 4;
-  int x = on ? (tr.x + tr.w - d - 2)
-             : (tr.x + 2);
+  int d = 12;
+  int x = on ? (tr.x + tr.w - d - 2) : (tr.x + 2);
   int y = tr.y + (tr.h - d) / 2;
   return makeRect(x, y, d, d);
 }
-static void drawSwitchWidgetRow(bool on, bool , int row) {
+static void drawSwitchWidgetRow(bool on, bool selected, int row) {
+  // NÁVRH 01 Toggle switch (030, 031): clamped ON/OFF label + 32x16 rounded pill switch.
   tft.startWrite();
-  wipeSwitchWidgetArea(row);
+  const uint16_t rBg = rowBgColor(selected);
+  wipeSwitchWidgetArea(row, selected);
 
-  Rect tr = rSwitchTrack(row);
+  Rect r = rowRect(row);
+  Rect sw = rSwitchTrack(row);
 
-  tft.fillRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, UI_BG);
-  tft.drawRoundRect(tr.x, tr.y, tr.w, tr.h, tr.h/2, cardEdge);
+  // Clamp localized ON/OFF state text so long words (e.g. Greek/Ukrainian) never
+  // overlap the left label or paint over the pill switch.
+  String stText = String(tr(on ? "ON" : "OFF"));
+  const int maxStateW = max(24, (sw.x - 6) - (r.x + LABEL_W + 2));
+  while (stText.length() > 1 && (int)tft.rawTextWidth(stText, 1) > maxStateW) {
+    int cut = (int)stText.length() - 1;
+    while (cut > 0 && (((uint8_t)stText[cut] & 0xC0u) == 0x80u)) --cut;
+    stText.remove((unsigned int)cut);
+  }
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(on ? textStrong : UI_DIM_TEXT, rBg);
+  tft.drawRawString(stText, sw.x - 6, sw.y + sw.h / 2, 1);
+  tft.setTextDatum(TL_DATUM);
 
   if (on) {
-    tft.fillRoundRect(tr.x+1, tr.y+1, tr.w-2, tr.h-2, tr.h/2, UI_ICON);
+    tft.fillRoundRect(sw.x, sw.y, sw.w, sw.h, 8, UI_ACCENT);
+  } else {
+    tft.fillRoundRect(sw.x, sw.y, sw.w, sw.h, 8, UI_FG);
+    tft.drawRoundRect(sw.x, sw.y, sw.w, sw.h, 8, UI_LINE);
   }
 
   Rect kb = rSwitchKnob(on, row);
-  uint16_t knobBody  = UI_FG;
-  uint16_t knobEdge  = on ? UI.accent : UI_FG;
-  tft.fillCircle(kb.x+kb.w/2, kb.y+kb.h/2, kb.w/2, knobBody);
-  tft.drawCircle(kb.x+kb.w/2, kb.y+kb.h/2, kb.w/2, knobEdge);
-
-  setLabelFont();
-  tft.setTextColor(textStrong, UI_BG);
-  int labelX = tr.x - 26;
-  int labelY = tr.y + 1;
-  tft.setCursor(labelX, labelY);
-  tft.print(on ? "ON" : "OFF");
+  const uint16_t knobCol = on ? TFT_WHITE : UI_DIM_TEXT;
+  tft.fillCircle(kb.x + kb.w / 2, kb.y + kb.h / 2, 5, knobCol);
 
   tft.endWrite();
 }
@@ -3616,15 +3613,15 @@ static void drawNeoPixel(bool on, bool selected) { drawSwitchRow(on, selected, 3
 static void drawSound(bool on, bool selected) { drawSwitchRow(on, selected, 4); }
 static void drawAutoScan(bool on, bool selected) { drawSwitchRow(on, selected, 5); }
 
-static void drawLanguageWidget(UiLanguage language, bool) {
+static void drawLanguageWidget(UiLanguage language, bool selected) {
+  // NÁVRH 01 Language row (002): right-aligned accent-colored native language name.
   Rect r = rowRect(6);
-  wipeSwitchWidgetArea(6);
-  const char* label = uiLanguageName(language);
-  setLabelFont();
-  tft.setTextColor(textStrong, UI_BG);
-  const int width = tft.textWidth(label);
-  tft.setCursor(r.x + r.w - width - 8, r.y + (r.h / 2 - 6));
-  tft.print(label);
+  const uint16_t rBg = rowBgColor(selected);
+  wipeSwitchWidgetArea(6, selected);
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(UI_ACCENT, rBg);
+  tft.drawString(uiLanguageName(language), r.x + r.w - 2, r.y + r.h / 2, 2);
+  tft.setTextDatum(TL_DATUM);
 }
 
 static void drawLanguage(UiLanguage language, bool selected) {
@@ -3635,9 +3632,9 @@ static void drawLanguage(UiLanguage language, bool selected) {
 static Rect backRect(){
   int h = tft.height();
   int bwTotal = SCREEN_W - PAD_X*2;
-  int bh = 24;
+  int bh = 26;
   int bx = PAD_X;
-  int by = h - bh - 8;
+  int by = h - bh - 6;
   const int gap = 8;
   int bw = (bwTotal - gap) / 2;
   return makeRect(bx, by, bw, bh);
@@ -3655,7 +3652,7 @@ static void drawFooterButton(const Rect& b, const char* label, uint16_t body, ui
 }
 static void footerToast(const char* msg, uint16_t color){
   Rect b = backRect();
-  int y = b.y - 18;
+  int y = b.y - 17;
   int h = 14;
   tft.fillRect(PAD_X, y, SCREEN_W - PAD_X*2, h, UI_BG);
   tft.setTextColor(color, UI_BG);
@@ -3864,6 +3861,169 @@ static bool applyLanguage(UiLanguage language) {
   return true;
 }
 
+// Interactive 2-column paged picker for all 33 UI languages (10 per page, 4 pages)
+static void openLanguagePickerModal() {
+  constexpr int kCols = 2;
+  constexpr int kRows = 5;
+  constexpr int kPerPage = kCols * kRows;  // 10 languages/page -> 4 pages for 33 langs
+  const int totalPages = (UI_LANGUAGE_COUNT + kPerPage - 1) / kPerPage;
+  int cursor = (int)settings().language;
+  if (cursor < 0 || cursor >= UI_LANGUAGE_COUNT) cursor = 0;
+
+  constexpr int gridTop = 50;
+  constexpr int cellW = 110;
+  constexpr int cellH = 40;
+  constexpr int gapX = 6;
+  constexpr int gapY = 5;
+
+  auto drawPicker = [&](int cur) {
+    const int pageIdx = cur / kPerPage;
+    tft.fillScreen(UI_BG);
+    drawStatusBar(currentBatteryVoltage, true);
+
+    tft.fillRect(0, 20, SCREEN_W, 24, UI_FG);
+    tft.drawFastHLine(0, 44, SCREEN_W, UI_LINE);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(UI.accent, UI_FG);
+    tft.drawString("Select Language", 10, 32, 2);
+    char pgBuf[16];
+    snprintf(pgBuf, sizeof(pgBuf), "%d/%d", pageIdx + 1, totalPages);
+    tft.setTextDatum(MR_DATUM);
+    tft.setTextColor(UI_DIM_TEXT, UI_FG);
+    tft.drawString(pgBuf, SCREEN_W - 10, 32, 1);
+    tft.setTextDatum(TL_DATUM);
+
+    for (int slot = 0; slot < kPerPage; ++slot) {
+      const int langIdx = pageIdx * kPerPage + slot;
+      if (langIdx >= UI_LANGUAGE_COUNT) break;
+      const int col = slot % kCols;
+      const int row = slot / kCols;
+      const int cx = 7 + col * (cellW + gapX);
+      const int cy = gridTop + row * (cellH + gapY);
+      const UiLanguage lang = (UiLanguage)langIdx;
+      const bool isCur = (langIdx == cur);
+      const bool isActive = (lang == settings().language);
+
+      const uint16_t fill = isCur ? UI_FOCUS_BG : UI_FG;
+      const uint16_t edge = isCur ? UI.accent : (isActive ? UI.ok : UI_LINE);
+      tft.fillRoundRect(cx, cy, cellW, cellH, 7, fill);
+      tft.drawRoundRect(cx, cy, cellW, cellH, 7, edge);
+      if (isCur) {
+        tft.drawRoundRect(cx + 1, cy + 1, cellW - 2, cellH - 2, 6, edge);
+        tft.fillRect(cx + (cellW - 20) / 2, cy + cellH - 4, 20, 2, UI.accent);
+      }
+
+      // ISO code badge
+      const uint16_t badgeBg = isActive ? UI.ok : (isCur ? UI.accent : UI_LABLE);
+      const uint16_t badgeFg = (isActive || isCur) ? UI_ON_ACCENT : UI_DIM_TEXT;
+      tft.fillRoundRect(cx + 4, cy + 4, 24, 13, 3, badgeBg);
+      tft.setTextDatum(MC_DATUM);
+      tft.setTextColor(badgeFg, badgeBg);
+      tft.drawString(uiLanguageCode(lang), cx + 16, cy + 10, 1);
+      tft.setTextDatum(TL_DATUM);
+
+      // English short subtitle
+      tft.setTextColor(UI_DIM_TEXT, fill);
+      String enSub = uiLanguageEnglishName(lang);
+      if (enSub.length() > 11) enSub = enSub.substring(0, 11);
+      tft.drawString(enSub, cx + 32, cy + 5, 1);
+
+      // Native script name (rendered via 2-bpp Unicode GlyphAtlas!)
+      tft.setTextColor(textStrong, fill);
+      tft.drawString(uiLanguageName(lang), cx + 6, cy + 21, 1);
+    }
+
+    // Footer buttons: [< Prev] [Back] [Next >]
+    const int fy = SCREEN_H - 31;
+    FeatureUI::drawButtonRect(7, fy, 68, 24, "Prev", FeatureUI::ButtonStyle::Secondary);
+    FeatureUI::drawButtonRect(86, fy, 68, 24, "Back", FeatureUI::ButtonStyle::Secondary);
+    FeatureUI::drawButtonRect(165, fy, 68, 24, "Next", FeatureUI::ButtonStyle::Primary);
+  };
+
+  // Wait for touch/button release from entering the modal
+  while (isTouchDown() || isButtonPressed(BTN_SELECT)) delay(10);
+  drawPicker(cursor);
+
+  bool prevUp = false, prevDown = false, prevLeft = false, prevRight = false, prevSel = false;
+  bool touchArmed = true;
+
+  for (;;) {
+    soundPoll();
+    int tx = 0, ty = 0;
+    if (readTouchXY(tx, ty)) {
+      if (touchArmed) {
+        touchArmed = false;
+        const int fy = SCREEN_H - 31;
+        if (ty >= fy - 2 && ty <= fy + 26) {
+          if (tx < 80) {
+            const int curPage = cursor / kPerPage;
+            const int newPage = (curPage + totalPages - 1) % totalPages;
+            cursor = min((int)UI_LANGUAGE_COUNT - 1, newPage * kPerPage);
+            drawPicker(cursor);
+          } else if (tx >= 80 && tx <= 160) {
+            break;
+          } else {
+            const int curPage = cursor / kPerPage;
+            const int newPage = (curPage + 1) % totalPages;
+            cursor = min((int)UI_LANGUAGE_COUNT - 1, newPage * kPerPage);
+            drawPicker(cursor);
+          }
+        } else if (ty >= gridTop && ty < gridTop + kRows * (cellH + gapY)) {
+          // Hit-test exact tile rectangles so tapping the inter-tile gap never
+          // falsely selects slot 0 or closes the modal!
+          const int pageIdx = cursor / kPerPage;
+          for (int slot = 0; slot < kPerPage; ++slot) {
+            const int idx = pageIdx * kPerPage + slot;
+            if (idx >= UI_LANGUAGE_COUNT) break;
+            const int col = slot % kCols;
+            const int row = slot / kCols;
+            const int cx = 7 + col * (cellW + gapX);
+            const int cy = gridTop + row * (cellH + gapY);
+            if (tx >= cx && tx < cx + cellW && ty >= cy && ty < cy + cellH) {
+              cursor = idx;
+              applyLanguage((UiLanguage)cursor);
+              drawPicker(cursor);
+              delay(160);
+              goto picker_done;
+            }
+          }
+        }
+      }
+    } else {
+      touchArmed = true;
+    }
+
+    const bool up = isButtonPressed(BTN_UP);
+    const bool down = isButtonPressed(BTN_DOWN);
+    const bool left = isButtonPressed(BTN_LEFT);
+    const bool right = isButtonPressed(BTN_RIGHT);
+    const bool selBtn = isButtonPressed(BTN_SELECT);
+
+    if (up && !prevUp) {
+      cursor = (cursor - kCols + UI_LANGUAGE_COUNT) % UI_LANGUAGE_COUNT;
+      drawPicker(cursor);
+    } else if (down && !prevDown) {
+      cursor = (cursor + kCols) % UI_LANGUAGE_COUNT;
+      drawPicker(cursor);
+    } else if (left && !prevLeft) {
+      cursor = (cursor + UI_LANGUAGE_COUNT - 1) % UI_LANGUAGE_COUNT;
+      drawPicker(cursor);
+    } else if (right && !prevRight) {
+      cursor = (cursor + 1) % UI_LANGUAGE_COUNT;
+      drawPicker(cursor);
+    } else if (selBtn && !prevSel) {
+      applyLanguage((UiLanguage)cursor);
+      break;
+    }
+
+    prevUp = up; prevDown = down; prevLeft = left; prevRight = right; prevSel = selBtn;
+    delay(10);
+  }
+picker_done:
+  while (isTouchDown() || isButtonPressed(BTN_SELECT)) delay(10);
+  drawAll();
+}
+
 static void handleTouch() {
   int tx, ty;
   static uint32_t lastToggleMs = 0;
@@ -3883,6 +4043,18 @@ static void handleTouch() {
     delay(25);
     drawFooter(false, false);
 
+    // Back cancels unsaved edits so runtime language/theme/brightness never
+    // drift out of sync with persisted NVS settings.
+    if (dirtySettings) {
+      settings() = s_entrySnapshot;
+      uiSetLanguage(s_entrySnapshot.language);
+      applyThemeToPalette(s_entrySnapshot.theme);
+      buildPalette();
+      ::setBrightness(s_entrySnapshot.brightness);
+      neopixelApplySettings();
+      dirtySettings = false;
+    }
+
     feature_exit_requested = true;
     return;
   }
@@ -3896,26 +4068,38 @@ static void handleTouch() {
       // Settings owns the foreground here; stop background radio workers so
       // neither SPI nor filesystem activity can overlap the SD mirror.
       pauseBackgroundRadioTasks();
-      bool ok = settingsSave();
-      if (ok) {
+      const SettingsSaveResult saveRes = settingsSaveDetailed();
+      if (saveRes == SettingsSaveResult::SavedAll) {
+        s_entrySnapshot = settings();
         dirtySettings = false;
         footerToast("Saved", UI.ok);
         delay(250);
         footerToast("      ", UI_BG);
+      } else if (saveRes == SettingsSaveResult::SavedNvsOnlySdFailed) {
+        // Authoritative internal NVS succeeded; keep s_entrySnapshot in sync
+        // with NVS so a subsequent Back press never leaves UI vs NVS diverged,
+        // while notifying the user that mirroring to the SD card failed.
+        s_entrySnapshot = settings();
+        dirtySettings = false;
+        footerToast("Save failed", D01_CORAL);
       } else {
-        footerToast("Save FAILED", UI.warn);
+        footerToast("NVS ERROR", D01_CORAL);
       }
     } else {
-      footerToast("No changes", UI_TEXT);
+      footerToast("No changes", UI.ok);
       delay(250);
-      footerToast("         ", UI_BG);
+      footerToast("          ", UI_BG);
     }
     return;
   }
 
+  const int prevSel = sel;
   for (int i=0;i<N;++i){
     Rect rr = rowRect(i);
-    if (ty >= rr.y && ty <= rr.y+rr.h) { sel = i; break; }
+    if (ty >= rr.y && ty < rr.y + rr.h) { sel = i; break; }
+  }
+  if (sel != prevSel) {
+    uiDirty = true;
   }
 
   auto& s = settings();
@@ -3932,20 +4116,21 @@ static void handleTouch() {
       long rel = tx - tr.x;
       if (rel < 0) rel = 0;
       if (rel > tr.w-1) rel = tr.w-1;
-      uint8_t v = (uint8_t)((rel * 255L) / (tr.w - 1));
-      applyBrightness(v);
+      int v = (int)((rel * 255L) / max(1, tr.w - 1));
+      if (v < (int)BKL_LEVEL_MIN) v = (int)BKL_LEVEL_MIN;
+      applyBrightness((uint8_t)v);
     }
   } else if (sel == 1) {
     Rect d = rThemeDark();
     Rect l = rThemeLight();
     uint32_t now = millis();
-    if (tx >= d.x && tx <= d.x+d.w && ty >= d.y && ty <= d.y+d.h) {
+    if (tx >= d.x && tx < d.x + d.w && ty >= d.y && ty < d.y + d.h) {
       if (touchActionArmed && now - lastToggleMs > 200) {
         applyTheme(Theme::Dark);
         lastToggleMs = now;
         touchActionArmed = false;
       }
-    } else if (tx >= l.x && tx <= l.x+l.w && ty >= l.y && ty <= l.y+l.h) {
+    } else if (tx >= l.x && tx < l.x + l.w && ty >= l.y && ty < l.y + l.h) {
       if (touchActionArmed && now - lastToggleMs > 200) {
         applyTheme(Theme::Light);
         lastToggleMs = now;
@@ -4001,17 +4186,16 @@ static void handleTouch() {
     if (tx >= rr.x && tx <= rr.x + rr.w && ty >= rr.y && ty <= rr.y + rr.h) {
       uint32_t now = millis();
       if (touchActionArmed && now - lastToggleMs > 200) {
-        applyLanguage((UiLanguage)(((uint8_t)s.language + 1u) %
-                                   UI_LANGUAGE_COUNT));
         lastToggleMs = now;
         touchActionArmed = false;
+        openLanguagePickerModal();
       }
     }
   }
 }
 
 void setup(){
-
+  s_entrySnapshot = settings();
   applyThemeToPalette(settings().theme);
   buildPalette();
   ::setBrightness(settings().brightness);
@@ -4024,9 +4208,10 @@ void setup(){
 }
 
 void loop(){
-  // Settings owns its own foreground loop. Poll here as well as in the sketch
-  // loop so the one-shot preview cannot remain active until the menu closes.
+  // Settings owns its own foreground loop. Poll sound and global screenshot
+  // timer / L+R chord here so 3s delayed capture works inside Settings too.
   soundPoll();
+  PowerAndScreen::serviceBackgroundCapture();
   bool changedByButtons=false;
 
   static bool upWasDown     = false;
@@ -4048,8 +4233,30 @@ void loop(){
   bool selectNow = isButtonPressed(BTN_SELECT);
 
   if (selectNow && !selectWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)) {
-    feature_exit_requested = true;
     lastActionMs = now;
+    selectWasDown = true;
+    if (sel == 6) {
+      openLanguagePickerModal();
+      selectWasDown = isButtonPressed(BTN_SELECT);
+      return;
+    }
+    if (dirtySettings) {
+      pauseBackgroundRadioTasks();
+      const SettingsSaveResult saveRes = settingsSaveDetailed();
+      if (saveRes == SettingsSaveResult::FailedNvs) {
+        footerToast("NVS ERROR", D01_CORAL);
+        return;
+      }
+      if (saveRes == SettingsSaveResult::SavedNvsOnlySdFailed) {
+        // Warn about SD card error, but never trap the user inside Settings
+        // since authoritative internal NVS persisted cleanly!
+        footerToast("Save failed", D01_CORAL);
+        delay(350);
+      }
+      s_entrySnapshot = settings();
+      dirtySettings = false;
+    }
+    feature_exit_requested = true;
     return;
   }
 
@@ -4064,7 +4271,10 @@ void loop(){
 
   if (leftNow && !leftWasDown && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
-    if (sel==0 && s.brightness>0)      { applyBrightness(s.brightness>8? s.brightness-8:0); }
+    if (sel==0 && s.brightness > BKL_LEVEL_MIN) {
+      const int nextB = max((int)BKL_LEVEL_MIN, (int)s.brightness - 8);
+      applyBrightness((uint8_t)nextB);
+    }
     else if (sel==1)                   { applyTheme(Theme::Dark); }
     else if (sel==2)                   { applyAccent((s.accentColor + ACCENT_PRESET_COUNT - 1) % ACCENT_PRESET_COUNT); }
     else if (sel==3)                   { applyNeoPixel(false); }
@@ -4079,7 +4289,10 @@ void loop(){
   }
   if ((rightNow && !rightWasDown) && (now - lastActionMs > ACTION_DEBOUNCE_MS)){
     auto& s=settings();
-    if (sel==0 && s.brightness<255)    { applyBrightness(s.brightness+8); }
+    if (sel==0 && s.brightness < 255) {
+      const int nextB = min(255, (int)s.brightness + 8);
+      applyBrightness((uint8_t)nextB);
+    }
     else if (sel==1)                   { applyTheme(Theme::Light); }
     else if (sel==2)                   { applyAccent((s.accentColor + 1) % ACCENT_PRESET_COUNT); }
     else if (sel==3)                   { applyNeoPixel(true); }
@@ -4248,15 +4461,25 @@ namespace SdFileManager {
 using FeatureUI::Button;
 using FeatureUI::ButtonStyle;
 
-static constexpr uint16_t COL_BG   = FEATURE_BG;
+static const uint16_t& COL_BG     = UI.bg;
 static constexpr int STATUS_BAR_H = 20;
 static constexpr int HEADER_H = 54;
 
+static void popLastUtf8Codepoint(String& s) {
+  int len = (int)s.length();
+  if (len <= 0) return;
+  int cut = len - 1;
+  while (cut > 0 && (((uint8_t)s[cut] & 0xC0u) == 0x80u)) {
+    --cut;
+  }
+  s.remove((unsigned int)cut);
+}
+
 static String ellipsize(const String& s, int maxW, uint8_t font) {
-  if (tft.textWidth(s, font) <= maxW) return s;
+  if (tft.rawTextWidth(s, font) <= maxW) return s;
   String out = s;
-  while (out.length() > 0 && tft.textWidth(out + "...", font) > maxW) {
-    out.remove(out.length() - 1);
+  while (out.length() > 0 && tft.rawTextWidth(out + "...", font) > maxW) {
+    popLastUtf8Codepoint(out);
   }
   return out + "...";
 }
@@ -4589,76 +4812,107 @@ static bool reloadDir(const String& path, String* errOut = nullptr) {
 }
 
 static void drawHeader(const char* title) {
+  // NÁVRH 01 SD File Manager Header (ESP32-DIV-Design-01.pdf 006, 042-050):
+  // Bold title, sky-blue path, dim item counter & selection index.
   const int w = tft.width();
   const int y0 = STATUS_BAR_H;
   tft.fillRect(0, y0, w, HEADER_H, FEATURE_BG);
 
   tft.setTextFont(2);
   tft.setTextSize(1);
-  tft.setTextColor(UI_ICON, FEATURE_BG);
-  tft.setCursor(8, y0 + 4);
+  const bool isDel = (title && strstr(title, "delete") != nullptr);
+  tft.setTextColor(isDel ? D01_CORAL : UI_TEXT, FEATURE_BG);
+  tft.setCursor(10, y0 + 4);
   tft.print(title);
 
   tft.setTextFont(1);
-  tft.setTextColor(UI_TEXT, FEATURE_BG);
-  String pathLine = ellipsize(cwd, w - 16, 1);
-  tft.setCursor(8, y0 + 24);
-  tft.print(pathLine);
+  tft.setTextColor(D01_BLUE, FEATURE_BG);
+  String pathLine = ellipsize(cwd, w - 20, 1);
+  tft.setCursor(10, y0 + 24);
+  tft.printRaw(pathLine);
 
   String right = entries.empty()
-    ? String("0/0")
-    : String(sel + 1) + "/" + String((int)entries.size());
-  String left = String("Items: ") + String((int)entries.size());
+    ? String("0 / 0")
+    : String(sel + 1) + " / " + String((int)entries.size());
+  String left = String(tr("Items: ")) + String((int)entries.size());
   int rightW = tft.textWidth(right, 1);
-  tft.setCursor(8, y0 + 40);
+  tft.setTextColor(UI_DIM_TEXT, FEATURE_BG);
+  tft.setCursor(10, y0 + 40);
   tft.print(left);
-  tft.setCursor(w - 8 - rightW, y0 + 40);
+  tft.setCursor(w - 10 - rightW, y0 + 40);
   tft.print(right);
 
-  tft.drawLine(0, y0 + HEADER_H, w, y0 + HEADER_H, UI_LINE);
+  tft.drawFastHLine(0, y0 + HEADER_H, w, UI_LINE);
 }
 
 static void drawHeaderSelCounter() {
   const int w = tft.width();
   const int y0 = STATUS_BAR_H;
   String right = entries.empty()
-    ? String("0/0")
-    : String(sel + 1) + "/" + String((int)entries.size());
+    ? String("0 / 0")
+    : String(sel + 1) + " / " + String((int)entries.size());
   int rightW = tft.textWidth(right, 1);
-  tft.fillRect(w - 8 - max(rightW, 40), y0 + 38, max(rightW, 40) + 4, 14, FEATURE_BG);
+  tft.fillRect(w - 10 - max(rightW, 46), y0 + 38, max(rightW, 46) + 4, 14, FEATURE_BG);
   tft.setTextFont(1);
-  tft.setTextColor(UI_TEXT, FEATURE_BG);
-  tft.setCursor(w - 8 - rightW, y0 + 40);
+  tft.setTextColor(UI_DIM_TEXT, FEATURE_BG);
+  tft.setCursor(w - 10 - rightW, y0 + 40);
   tft.print(right);
 }
 
 static void drawListRow(int idx, int y, int rowH, bool selected) {
-  const int x = 8;
-  const int w = tft.width() - 16;
-  uint16_t bg = selected ? UI_FG : FEATURE_BG;
-  uint16_t fg = selected ? UI_ICON : UI_TEXT;
+  // NÁVRH 01 SD Row (006, 042-045): amber folder icon + '>' chevron for dirs,
+  // sky-blue document icon + byte/KB size for files, rounded mint focus pill.
+  const int x = 6;
+  const int w = tft.width() - 14;
+  const uint16_t bg = selected ? UI_FOCUS_BG : FEATURE_BG;
+  const uint16_t fg = selected ? UI_ACCENT : UI_TEXT;
 
-  tft.fillRect(x, y, w, rowH - 1, bg);
-  tft.drawLine(x, y + rowH - 1, x + w, y + rowH - 1, UI_LINE);
+  tft.fillRect(x, y, w, rowH, FEATURE_BG);
+  if (selected) {
+    tft.fillRoundRect(x, y, w, rowH - 1, 5, UI_FOCUS_BG);
+    tft.drawRoundRect(x, y, w, rowH - 1, 5, UI_ACCENT);
+  } else {
+    tft.drawFastHLine(x + 6, y + rowH - 1, w - 12, UI_LINE);
+  }
+
+  const int iy = y + 5;
+  if (entries[idx].isDir) {
+    const uint16_t fc = selected ? UI_ACCENT : D01_AMBER;
+    tft.fillRoundRect(x + 6, iy, 5, 3, 1, fc);
+    tft.drawRoundRect(x + 6, iy + 2, 12, 9, 2, fc);
+  } else {
+    const uint16_t fc = selected ? UI_ACCENT : D01_BLUE;
+    tft.drawRect(x + 7, iy, 9, 11, fc);
+    tft.drawLine(x + 13, iy, x + 15, iy + 2, fc);
+    tft.drawFastHLine(x + 9, iy + 5, 5, fc);
+    tft.drawFastHLine(x + 9, iy + 8, 5, fc);
+  }
 
   tft.setTextFont(1);
   tft.setTextColor(fg, bg);
   String label = entries[idx].name;
-  if (entries[idx].isDir && !entries[idx].isUp) label = label + "/";
-  label = ellipsize(label, w - 80, 1);
-  tft.setCursor(x + 4, y + 6);
-  tft.print(label);
+  label = ellipsize(label, w - 82, 1);
+  tft.setCursor(x + 24, y + 7);
+  tft.printRaw(label);
 
-  String right = entries[idx].isDir ? "DIR" : "";
-  if (!entries[idx].isDir && !entries[idx].isUp) {
+  if (entries[idx].isDir) {
+    const int cx = x + w - 10;
+    const int cy = y + rowH / 2;
+    const uint16_t cc = selected ? UI_ACCENT : UI_DIM_TEXT;
+    tft.drawLine(cx - 2, cy - 3, cx + 1, cy, cc);
+    tft.drawLine(cx + 1, cy, cx - 2, cy + 3, cc);
+  } else if (!entries[idx].isUp) {
     char sbuf[16];
-    uint32_t kb = (entries[idx].size + 1023) / 1024;
-    snprintf(sbuf, sizeof(sbuf), "%lukB", (unsigned long)kb);
-    right = sbuf;
-  }
-  if (right.length()) {
+    if (entries[idx].size < 1024u) {
+      snprintf(sbuf, sizeof(sbuf), "%lu B", (unsigned long)entries[idx].size);
+    } else {
+      uint32_t kb = (entries[idx].size + 1023u) / 1024u;
+      snprintf(sbuf, sizeof(sbuf), "%lu KB", (unsigned long)kb);
+    }
+    String right(sbuf);
     int tw = tft.textWidth(right, 1);
-    tft.setCursor(x + w - tw - 6, y + 6);
+    tft.setTextColor(selected ? UI_ACCENT : UI_DIM_TEXT, bg);
+    tft.setCursor(x + w - tw - 7, y + 7);
     tft.print(right);
   }
 }
@@ -4824,30 +5078,34 @@ static void drawInfoPage() {
   clampSel();
   const Entry& e = entries[sel];
 
-  tft.setTextFont(2);
-  tft.setTextColor(UI_TEXT, COL_BG);
-  tft.setCursor(8, top + 10);
-  tft.print("Name:");
-  tft.setCursor(70, top + 10);
-  tft.print(e.name);
+  // NÁVRH 01 File Info 2-column card (ESP32-DIV-Design-01.pdf 048):
+  const int cardX = 8, cardY = top + 6, cardW = tft.width() - 16, cardH = 136;
+  tft.fillRoundRect(cardX, cardY, cardW, cardH, 7, UI_FG);
+  tft.drawRoundRect(cardX, cardY, cardW, cardH, 7, UI_LINE);
 
-  tft.setCursor(8, top + 34);
-  tft.print("Type:");
-  tft.setCursor(70, top + 34);
-  tft.print(e.isDir ? "Folder" : "File");
+  auto drawInfoRow = [&](int ry, const char* key, const String& val, bool div, bool rawVal) {
+    tft.setTextFont(1);
+    tft.setTextColor(D01_BLUE, UI_FG);
+    tft.setCursor(cardX + 10, ry);
+    tft.print(key);
+    tft.setTextColor(UI_TEXT, UI_FG);
+    tft.setCursor(cardX + 66, ry);
+    const String clipped = ellipsize(val, cardW - 76, 1);
+    if (rawVal) tft.printRaw(clipped);
+    else tft.print(clipped);
+    if (div) tft.drawFastHLine(cardX + 10, ry + 18, cardW - 20, UI_LINE);
+  };
 
-  if (!e.isDir) {
-    tft.setCursor(8, top + 58);
-    tft.print("Size:");
-    tft.setCursor(70, top + 58);
-    tft.print(String(e.size) + " B");
-  }
-
+  drawInfoRow(cardY + 12, "Name", e.name, true, true);
+  drawInfoRow(cardY + 38, "Type", tr(e.isDir ? "Folder" : "File"), true, false);
+  drawInfoRow(cardY + 64, "Size", e.isDir ? String("--") : (String(e.size) + " B"), true, true);
   tft.setTextFont(1);
-  tft.setCursor(8, top + 88);
-  tft.print("Path:");
-  tft.setCursor(8, top + 102);
-  tft.print(e.path);
+  tft.setTextColor(D01_BLUE, UI_FG);
+  tft.setCursor(cardX + 10, cardY + 90);
+  tft.print("Path");
+  tft.setTextColor(UI_TEXT, UI_FG);
+  tft.setCursor(cardX + 10, cardY + 106);
+  tft.printRaw(ellipsize(e.path, cardW - 20, 1));
 
   sdFmRestoreNavChrome();
   uiDirty = false;
@@ -4877,15 +5135,21 @@ static void drawConfirmDeletePage() {
   const int bottom = sdFmContentBottom();
   tft.fillRect(0, top, tft.width(), bottom - top, COL_BG);
 
+  tft.fillRoundRect(12, top + 12, tft.width() - 24, 96, 8, UI_FG);
+  tft.drawRoundRect(12, top + 12, tft.width() - 24, 96, 8, D01_CORAL);
+
   tft.setTextFont(2);
-  tft.setTextColor(UI_WARN, COL_BG);
-  tft.drawCentreString("Delete selected item?", tft.width()/2, top + 18, 2);
+  tft.setTextColor(D01_CORAL, UI_FG);
+  tft.drawCentreString("Delete selected item?", tft.width()/2, top + 28, 2);
 
   if (!entries.empty()) {
     const Entry& e = entries[sel];
+    tft.fillRoundRect(24, top + 60, tft.width() - 48, 28, 5, UI_LABLE);
+    tft.drawRoundRect(24, top + 60, tft.width() - 48, 28, 5, UI_LINE);
     tft.setTextFont(1);
-    tft.setTextColor(UI_TEXT, COL_BG);
-    tft.drawCentreString(e.name.c_str(), tft.width()/2, top + 48, 1);
+    tft.setTextColor(UI_TEXT, UI_LABLE);
+    tft.drawRawCentreString(ellipsize(e.name, tft.width() - 64, 1).c_str(),
+                            tft.width()/2, top + 70, 1);
   }
 
   sdFmRestoreNavChrome();
@@ -5183,14 +5447,86 @@ static const int pts[4][2] = { {20,20}, {TFT_WIDTH-20,20}, {TFT_WIDTH-20,TFT_HEI
 static bool waitForRelease = true;
 static uint32_t releasedSinceMs = 0;
 
-static void drawTarget(int x,int y){
+static void drawCalibDotBackdrop() {
   tft.fillScreen(UI_BG);
-  tft.drawCircle(x,y,10,UI_ICON);
-  tft.drawLine(x-14,y, x+14,y, UI_ICON);
-  tft.drawLine(x,y-14, x,y+14, UI_ICON);
-  tft.setCursor(70, 8);
+  for (int y = 28; y < TFT_HEIGHT - 16; y += 20) {
+    for (int x = 16; x < TFT_WIDTH - 12; x += 20) {
+      tft.drawPixel(x, y, UI_MOTIF);
+    }
+  }
+}
+
+static void drawCalibDoneCorner(int cx, int cy) {
+  tft.fillCircle(cx, cy, 8, UI_FOCUS_BG);
+  tft.drawCircle(cx, cy, 8, UI_OK);
+  tft.drawLine(cx - 3, cy, cx - 1, cy + 3, UI_OK);
+  tft.drawLine(cx - 1, cy + 3, cx + 4, cy - 3, UI_OK);
+}
+
+static void drawTarget(int x,int y){
+  // NÁVRH 01 Touch Calibration (ESP32-DIV-Design-01.pdf 012, 036-038):
+  // Dot-matrix backdrop, checkmarks at completed corners, glowing target,
+  // centered "1 / 4" step badge and 4 progress dashes.
+  drawCalibDotBackdrop();
+  for (int i = 0; i < stepIdx && i < 4; ++i) {
+    drawCalibDoneCorner(pts[i][0], pts[i][1]);
+  }
+  tft.drawCircle(x, y, 12, UI_ACCENT);
+  tft.drawCircle(x, y, 6, UI_ACCENT);
+  tft.fillCircle(x, y, 2, UI_ACCENT);
+  tft.drawLine(x - 16, y, x + 16, y, UI_ACCENT);
+  tft.drawLine(x, y - 16, x, y + 16, UI_ACCENT);
+
+  tft.setTextDatum(MC_DATUM);
   tft.setTextColor(UI_TEXT, UI_BG);
-  tft.print("Touch and release target");
+  tft.drawString(tr("Touch Calibrate"), TFT_WIDTH / 2, 122, 2);
+  tft.setTextColor(UI_DIM_TEXT, UI_BG);
+  tft.drawString(tr("Touch and release target"), TFT_WIDTH / 2, 144, 1);
+
+  char stepBuf[16];
+  snprintf(stepBuf, sizeof(stepBuf), "%d / 4", stepIdx + 1);
+  tft.setTextColor(UI_ACCENT, UI_BG);
+  tft.drawString(stepBuf, TFT_WIDTH / 2, 168, 2);
+
+  for (int i = 0; i < 4; ++i) {
+    const int dx = TFT_WIDTH / 2 - 39 + i * 21;
+    const uint16_t dc = (i <= stepIdx) ? UI_ACCENT : UI_LINE;
+    tft.fillRoundRect(dx, 184, 16, 3, 1, dc);
+  }
+  tft.setTextDatum(TL_DATUM);
+}
+
+static void drawCalibResultCard(uint16_t badgeCol, char glyph,
+                                const char* title, const char* line1,
+                                const char* line2) {
+  drawCalibDotBackdrop();
+  for (int i = 0; i < stepIdx && i < 4; ++i) {
+    drawCalibDoneCorner(pts[i][0], pts[i][1]);
+  }
+  tft.fillRoundRect(12, 34, TFT_WIDTH - 24, 92, 8, UI_FG);
+  tft.drawRoundRect(12, 34, TFT_WIDTH - 24, 92, 8, badgeCol);
+  const int cx = 34, cy = 62;
+  tft.fillCircle(cx, cy, 12, UI_LABLE);
+  tft.drawCircle(cx, cy, 12, badgeCol);
+  if (glyph == 'v') {
+    tft.drawLine(cx - 5, cy, cx - 1, cy + 4, badgeCol);
+    tft.drawLine(cx - 1, cy + 4, cx + 6, cy - 4, badgeCol);
+  } else if (glyph == 'x') {
+    tft.drawLine(cx - 4, cy - 4, cx + 4, cy + 4, badgeCol);
+    tft.drawLine(cx + 4, cy - 4, cx - 4, cy + 4, badgeCol);
+  } else {
+    tft.fillRect(cx - 1, cy - 5, 2, 7, badgeCol);
+    tft.fillRect(cx - 1, cy + 4, 2, 2, badgeCol);
+  }
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextColor(badgeCol, UI_FG);
+  tft.drawString(title, 54, 46, 2);
+  tft.setTextColor(UI_TEXT, UI_FG);
+  tft.drawString(line1, 54, 72, 1);
+  if (line2 && line2[0]) {
+    tft.setTextColor(UI_DIM_TEXT, UI_FG);
+    tft.drawString(line2, 54, 90, 1);
+  }
 }
 
 void setup(){
@@ -5202,12 +5538,20 @@ void setup(){
 
 void loop(){
   if (stepIdx>=4){
-    uint16_t xMin = min(xs[0], xs[3]);
-    uint16_t xMax = max(xs[1], xs[2]);
-    uint16_t yMin = min(ys[0], ys[1]);
-    uint16_t yMax = max(ys[2], ys[3]);
-    const uint16_t xSpan = (xMax > xMin) ? (xMax - xMin) : (xMin - xMax);
-    const uint16_t ySpan = (yMax > yMin) ? (yMax - yMin) : (yMin - yMax);
+    // Targets sit at margin=20 px from each screen edge:
+    //   pts[0]=(20,20), pts[1]=(W-20,20), pts[2]=(W-20,H-20), pts[3]=(20,H-20)
+    // Extrapolate linearly from target coordinates [20 .. W-20] and [20 .. H-20]
+    // to true panel edges [0 .. W-1] and [0 .. H-1] so edge touches map accurately!
+    constexpr int32_t kMargin = 20;
+    const int32_t rawLeft   = ((int32_t)xs[0] + (int32_t)xs[3]) / 2;
+    const int32_t rawRight  = ((int32_t)xs[1] + (int32_t)xs[2]) / 2;
+    const int32_t rawTop    = ((int32_t)ys[0] + (int32_t)ys[1]) / 2;
+    const int32_t rawBottom = ((int32_t)ys[2] + (int32_t)ys[3]) / 2;
+
+    const int32_t spanTargetX = (int32_t)(TFT_WIDTH - 2 * kMargin);
+    const int32_t spanTargetY = (int32_t)(TFT_HEIGHT - 2 * kMargin);
+    const uint16_t xSpan = (uint16_t)abs(rawRight - rawLeft);
+    const uint16_t ySpan = (uint16_t)abs(rawBottom - rawTop);
 
     Serial.printf("[touch] calibration points: (%u,%u) (%u,%u) (%u,%u) (%u,%u) spans=%u,%u\n",
                   xs[0], ys[0], xs[1], ys[1], xs[2], ys[2], xs[3], ys[3],
@@ -5215,37 +5559,46 @@ void loop(){
 
     // Do not replace a usable profile with four samples from one place, a
     // released panel, or a wrongly interpreted SPI response.
-    if (xSpan < 1800 || ySpan < 1800) {
-      tft.fillScreen(UI_BG);
-      tft.setTextColor(UI.warn, UI_BG);
-      tft.setCursor(28, 90);
-      tft.print("Invalid calibration");
-      tft.setCursor(18, 116);
-      tft.printf("X span:%u  Y span:%u", xSpan, ySpan);
-      tft.setCursor(22, 145);
-      tft.print("Keeping factory profile");
+    if (xSpan < 1400 || ySpan < 1400 || spanTargetX <= 0 || spanTargetY <= 0) {
+      char spanBuf[48];
+      snprintf(spanBuf, sizeof(spanBuf), "X span: %u  Y span: %u", xSpan, ySpan);
+      drawCalibResultCard(D01_AMBER, '!', tr("Invalid calibration"),
+                          spanBuf, tr("Keeping factory profile"));
       delay(1600);
       setup();
       return;
     }
+
+    const int32_t rawX0   = constrain(rawLeft - ((rawRight - rawLeft) * kMargin) / spanTargetX, 0L, 4095L);
+    const int32_t rawXMax = constrain(rawLeft + ((rawRight - rawLeft) * ((int32_t)TFT_WIDTH - 1 - kMargin)) / spanTargetX, 0L, 4095L);
+    const int32_t rawY0   = constrain(rawTop  - ((rawBottom - rawTop) * kMargin) / spanTargetY, 0L, 4095L);
+    const int32_t rawYMax = constrain(rawTop  + ((rawBottom - rawTop) * ((int32_t)TFT_HEIGHT - 1 - kMargin)) / spanTargetY, 0L, 4095L);
+
+    const uint16_t xMin = (uint16_t)rawX0;
+    const uint16_t xMax = (uint16_t)rawXMax;
+    const uint16_t yMin = (uint16_t)min(rawY0, rawYMax);
+    const uint16_t yMax = (uint16_t)max(rawY0, rawYMax);
+
     auto& s = settings();
-    s.touchXMin = xMin; s.touchXMax = xMax;
+    s.touchXMin = xMin;
+    s.touchXMax = xMax;
 #if defined(BOARD_CYD)
-    s.touchYMin = yMin; s.touchYMax = yMax;
+    // mapTouchToScreen maps touchYMin -> y=0, touchYMax -> y=TFT_HEIGHT-1
+    s.touchYMin = (uint16_t)rawY0;
+    s.touchYMax = (uint16_t)rawYMax;
 #else
-    s.touchYMin = yMax; s.touchYMax = yMin;
+    // mapTouchToScreen maps touchYMax -> y=0, touchYMin -> y=TFT_HEIGHT-1
+    s.touchYMax = (uint16_t)rawY0;
+    s.touchYMin = (uint16_t)rawYMax;
 #endif
 
     bool ok = settingsSave();
-
-    tft.fillScreen(UI_BG);
-    tft.setTextColor(ok ? UI.ok : UI.warn, UI_BG);
-    tft.setCursor(70, 8);
-    tft.print(ok ? "Calibration Saved" : "Save FAILED");
-
-    tft.setTextColor(UI_TEXT, UI_BG);
-    tft.setCursor(70,28);
-    tft.printf("X:[%u..%u] Y:[%u..%u]", xMin,xMax,yMin,yMax);
+    char rangeX[32], rangeY[32];
+    snprintf(rangeX, sizeof(rangeX), "X: [%u .. %u]", xMin, xMax);
+    snprintf(rangeY, sizeof(rangeY), "Y: [%u .. %u]", yMin, yMax);
+    drawCalibResultCard(ok ? UI_OK : D01_CORAL, ok ? 'v' : 'x',
+                        tr(ok ? "Calibration Saved" : "Save failed"),
+                        rangeX, rangeY);
 
     delay(1200);
     feature_exit_requested = true;

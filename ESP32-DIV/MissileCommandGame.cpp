@@ -138,16 +138,17 @@ uint8_t livingCities() {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_ORANGE, TFT_NAVY);
-  canvas().setCursor(2, 4);
+  canvas().setTextColor(TFT_GREEN, TFT_NAVY);
+  canvas().setCursor(6, 4);
   canvas().print(F("MISSILE"));
   canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor(48, 4);
+  canvas().setCursor(68, 4);
   canvas().print(F("S:"));
   canvas().print(score);
-  canvas().setCursor(96, 4);
+  canvas().setCursor(130, 4);
   canvas().print(F("A:"));
   canvas().print(ammo);
 }
@@ -216,18 +217,18 @@ void drawFrame() {
 
 void drawEndScreen() {
   const bool won = gameState == GameState::Won;
-  canvas().fillRect(7, 42, GAME_WIDTH - 14, 60, TFT_BLACK);
-  canvas().drawRect(7, 42, GAME_WIDTH - 14, 60,
-                    won ? TFT_GREEN : TFT_RED);
+  const uint8_t edge = won ? TFT_GREEN : TFT_YELLOW;
+  canvas().fillRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, TFT_NAVY);
+  canvas().drawRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, edge);
   canvas().setTextDatum(TC_DATUM);
-  canvas().setTextColor(won ? TFT_GREEN : TFT_RED, TFT_BLACK);
+  canvas().setTextColor(edge, TFT_NAVY);
   canvas().drawString(won ? "CITIES SAVED" : "CITIES LOST",
-                      GAME_WIDTH / 2, 47, 2);
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
+                      GAME_WIDTH / 2, 109, 2);
+  canvas().setTextColor(TFT_WHITE, TFT_NAVY);
   canvas().drawString(String(F("Score ")) + score,
-                      GAME_WIDTH / 2, 69, 1);
-  canvas().drawString("Direction: retry", GAME_WIDTH / 2, 81, 1);
-  canvas().drawString("Hold center: exit", GAME_WIDTH / 2, 91, 1);
+                      GAME_WIDTH / 2, 131, 1);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().drawString("Direction: retry  Hold: exit", GAME_WIDTH / 2, 146, 1);
   canvas().setTextDatum(TL_DATUM);
   presentFrame();
 }
@@ -443,8 +444,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, GAME_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

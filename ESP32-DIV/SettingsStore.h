@@ -1,7 +1,11 @@
 #pragma once
 
 #include <Arduino.h>
+#ifdef DIV_HOST_UNIT_TEST
+#include <host_shared.h>
+#else
 #include "shared.h"
+#endif
 #include "Language.h"
 
 #ifndef SETTINGS_PATH
@@ -65,7 +69,14 @@ bool settingsSaveBootLanguage();
  * Used by the PIN keypad before the remaining peripherals are initialised. */
 bool settingsLoadEarlyUi();
 
+enum class SettingsSaveResult : uint8_t {
+  SavedAll = 0,
+  SavedNvsOnlySdFailed = 1,
+  FailedNvs = 2,
+};
+
 const char* settingsBoardProfileId();
 void settingsApplyBoardTouchDefaults();
 bool settingsLoad();
 bool settingsSave();
+SettingsSaveResult settingsSaveDetailed();

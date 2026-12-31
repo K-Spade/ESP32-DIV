@@ -4544,8 +4544,14 @@ static void pumpGpsSerialNonBlocking() {
 void session() {
   GpsWardriver::stopBackgroundIfRunning();
   setTouchButtonInputEnabled(true);
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(10);
+  }
   resetTouchNavHeldState();
-  while (isButtonPressed(BTN_SELECT)) delay(10);
+  (void)isButtonPressedEdge(BTN_SELECT);
+  const uint32_t enterMs = millis();
 
   const bool uartOk = gpsBeginUart();
   bool recording = false;
@@ -4705,7 +4711,7 @@ void session() {
     if (uartOk) pumpGpsSerialNonBlocking();
     if (navSpeedKmh > maxSpeedKmh) maxSpeedKmh = navSpeedKmh;
 
-    if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+    if (((uint32_t)(millis() - enterMs) >= 450u) && isButtonPressedEdge(BTN_SELECT)) {
       if (recording && !closeGpxFile()) {
         recording = false; // Allow exit even if SD card was yanked mid-track
       }
@@ -4855,8 +4861,14 @@ struct Waypoint {
 void session() {
   GpsWardriver::stopBackgroundIfRunning();
   setTouchButtonInputEnabled(true);
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(10);
+  }
   resetTouchNavHeldState();
-  while (isButtonPressed(BTN_SELECT)) delay(10);
+  (void)isButtonPressedEdge(BTN_SELECT);
+  const uint32_t enterMs = millis();
 
   const bool uartOk = gpsBeginUart();
   Waypoint wps[12] = {};
@@ -4938,6 +4950,7 @@ void session() {
         delay(10);
       }
       resetTouchNavHeldState();
+      (void)isButtonPressedEdge(BTN_SELECT);
       if (!confirmed) return;
     }
 
@@ -5011,7 +5024,7 @@ void session() {
   for (;;) {
     if (uartOk) GpsTrackLogger::pumpGpsSerialNonBlocking();
 
-    if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+    if (((uint32_t)(millis() - enterMs) >= 450u) && isButtonPressedEdge(BTN_SELECT)) {
       break;
     }
     if (isButtonPressedEdge(BTN_LEFT)) {

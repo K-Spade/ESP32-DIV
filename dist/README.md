@@ -6,8 +6,8 @@ Oba níže uvedené obrazy byly zkompilovány přímo z přiložených zdrojový
 
 | Soubor v `dist/` | Účel | Využití paměti čipu |
 |---|---|---|
-| `ESP32-DIV-2.1.0-navrh01-33langs-DIV-V2.1-full.bin` (+ `.sha256`) | Kompletní obraz od adresy `0x0` (`bootloader` + `partitions` + `boot_app0` + `firmware`, `2 741 728 B`) pro přímé nahrání přes USB (`esptool.py`) | **RAM:** `59,3 %` (`194 340 / 327 680 B`)<br>**Flash:** `85,1 %` (`2 675 777 / 3 145 728 B`) |
-| `ESP32-DIV-2.1.0-navrh01-33langs-DIV-V2.1-ota.bin` (+ `.sha256`) | Samostatný aplikační obraz (`0x10000`, `2 676 192 B`) pro bezdrátovou aktualizaci přes **Wi-Fi -> Web OTA** | Totéž (`33` jazyků + `NÁVRH 01`) |
+| `ESP32-DIV-2.1.0-navrh01-33langs-DIV-V2.1-full.bin` (+ `.sha256`) | Kompletní obraz od adresy `0x0` (`bootloader` + `partitions` + `boot_app0` + `firmware`, `2 742 144 B`) pro přímé nahrání přes USB (`esptool.py`) | **RAM:** `59,3 %` (`194 348 / 327 680 B`)<br>**Flash:** `85,1 %` (`2 676 193 / 3 145 728 B`) |
+| `ESP32-DIV-2.1.0-navrh01-33langs-DIV-V2.1-ota.bin` (+ `.sha256`) | Samostatný aplikační obraz (`0x10000`, `2 676 608 B`) pro bezdrátovou aktualizaci přes **Wi-Fi -> Web OTA** | Totéž (`33` jazyků + `NÁVRH 01`) |
 
 ### Nahrání plného obrazu přes USB (`esptool`)
 ```bash

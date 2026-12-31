@@ -5307,18 +5307,24 @@ String Buffer[MAX_LINES];
 uint16_t Buffercolor[MAX_LINES];
 int Index = 0;
 
+static constexpr uint32_t kScannerSpiHz = 4000000;
+static uint32_t s_scannerEnterMs = 0;
+
 bool isSelectButtonPressed() {
+  if ((uint32_t)(millis() - s_scannerEnterMs) < 550u) {
+    return false;
+  }
   return isButtonPressed(BTN_SELECT);
 }
 
 byte getRegister(byte r) {
   byte c;
-  SPI.beginTransaction(SPISettings(kNrfSpiHz, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(kScannerSpiHz, MSBFIRST, SPI_MODE0));
   digitalWrite(CSN, LOW);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0xFF);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   digitalWrite(CSN, HIGH);
   SPI.endTransaction();
   return c;
@@ -5329,12 +5335,12 @@ bool carrierDetected() {
 }
 
 void setRegister(byte r, byte v) {
-  SPI.beginTransaction(SPISettings(kNrfSpiHz, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(kScannerSpiHz, MSBFIRST, SPI_MODE0));
   digitalWrite(CSN, LOW);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   digitalWrite(CSN, HIGH);
   SPI.endTransaction();
 }
@@ -5342,11 +5348,11 @@ void setRegister(byte r, byte v) {
 void disable();
 
 static void scannerCommand(uint8_t command) {
-  SPI.beginTransaction(SPISettings(kNrfSpiHz, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(kScannerSpiHz, MSBFIRST, SPI_MODE0));
   digitalWrite(CSN, LOW);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   SPI.transfer(command);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   digitalWrite(CSN, HIGH);
   SPI.endTransaction();
 }
@@ -6269,7 +6275,7 @@ void scannerSetup() {
 
   prepareNrfSharedSpiBus();
   SPI.setDataMode(SPI_MODE0);
-  SPI.setFrequency(kNrfSpiHz);
+  SPI.setFrequency(kScannerSpiHz);
   SPI.setBitOrder(MSBFIRST);
 
   pinMode(CE, OUTPUT);
@@ -6283,15 +6289,22 @@ void scannerSetup() {
     scannerDrawStatusLineIfChanged(2, "Scanner safely stopped", UI_DIM_TEXT);
     scannerDrawStatusLineIfChanged(3, "Active: 0 channel(s)", UI_DIM_TEXT);
     Print("[!] NRF register validation failed", UI_WARN, false);
-    scanning = true;
-    return;
+  } else {
+    scannerResetRadioState();
+    Serial.printf("[scanner] clean RX baseline cfg=%02X status=%02X ch=%02X\n",
+                  (unsigned)getRegister(_NRF24_CONFIG),
+                  (unsigned)getRegister(_NRF24_STATUS),
+                  (unsigned)getRegister(_NRF24_RF_CH));
   }
-  scannerResetRadioState();
-  Serial.printf("[scanner] clean RX baseline cfg=%02X status=%02X ch=%02X\n",
-                (unsigned)getRegister(_NRF24_CONFIG),
-                (unsigned)getRegister(_NRF24_STATUS),
-                (unsigned)getRegister(_NRF24_RF_CH));
 
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(10);
+  }
+  resetTouchNavHeldState();
+  (void)isButtonPressedEdge(BTN_SELECT);
+  s_scannerEnterMs = millis();
   scanning = true;
 }
 

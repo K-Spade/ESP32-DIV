@@ -3267,7 +3267,14 @@ void sessionNdefStudio() {
   String toast = "Ready: Read, Edit, QR, Write or .nfc";
   bool dirty = true;
 
-  while (isButtonPressed(BTN_SELECT)) delay(10);
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(10);
+  }
+  resetTouchNavHeldState();
+  (void)isButtonPressedEdge(BTN_SELECT);
+  const uint32_t enterMs = millis();
 
   auto tryCommitNdef = [&](NdefCodec::RecordKind newKind,
                            const char* newPrimary,
@@ -3657,11 +3664,10 @@ void sessionNdefStudio() {
       dirty = false;
     }
 
-    if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+    if (((uint32_t)(millis() - enterMs) >= 450u) && isButtonPressedEdge(BTN_SELECT)) {
       if (showQr) {
         showQr = false;
         dirty = true;
-        while (isButtonPressed(BTN_SELECT)) delay(10);
       } else {
         feature_exit_requested = true;
         rfidRestoreBus();

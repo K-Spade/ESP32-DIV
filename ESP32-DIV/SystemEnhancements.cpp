@@ -1496,9 +1496,13 @@ bool runModalAndPick(FavToolId& outLaunch) {
   bool dirty = true;
 
   setTouchButtonInputEnabled(true);
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(10);
+  }
   resetTouchNavHeldState();
-
-  while (isButtonPressed(BTN_SELECT)) delay(10);
+  bool physSelWasDown = false;
 
   for (;;) {
     if (dirty) {
@@ -1589,6 +1593,10 @@ bool runModalAndPick(FavToolId& outLaunch) {
       return false;
     }
 
+    const bool physSelNow = isPhysicalButtonPressed(BTN_SELECT);
+    const bool physSelEdge = physSelNow && !physSelWasDown;
+    physSelWasDown = physSelNow;
+
     if (isButtonPressedEdge(BTN_LEFT)) {
       editMode = !editMode;
       sel = 0;
@@ -1604,9 +1612,10 @@ bool runModalAndPick(FavToolId& outLaunch) {
       if (lim > 0) sel = (sel - 1 + lim) % lim;
       if (editMode) editPage = sel / 7;
       dirty = true;
-    } else if (isButtonPressedEdge(BTN_RIGHT) || isPhysicalButtonPressed(BTN_SELECT)) {
-      if (isPhysicalButtonPressed(BTN_SELECT)) {
+    } else if (isButtonPressedEdge(BTN_RIGHT) || physSelEdge) {
+      if (physSelEdge) {
         while (isPhysicalButtonPressed(BTN_SELECT)) delay(10);
+        physSelWasDown = false;
       }
       if (!editMode && s_pinnedCount > 0) {
         outLaunch = (FavToolId)s_pinned[sel];

@@ -372,6 +372,7 @@ static int s_cursorCh = 6; // 1..14
 static int s_bestCleanCh = 1;
 static int s_apCount = 0;
 static uint32_t s_lastScanCheckMs = 0;
+static uint32_t s_enterMs = 0;
 static bool s_scanInFlight = false;
 
 static void updateChannelSpectrumFromScan(int nAps) {
@@ -497,6 +498,7 @@ static void drawWaterfallFrame(bool fullChrome) {
 
 void setup() {
   pauseBackgroundRadioTasks();
+  (void)BleScan::releaseControllerForWifi();
   setTouchButtonInputEnabled(true);
   resetTouchNavHeldState();
 
@@ -512,16 +514,28 @@ void setup() {
   s_cursorCh = 6;
   s_peakHold = true;
   WiFi.mode(WIFI_STA);
+  delay(35);
   WiFi.disconnect(false, false);
+  WiFi.scanDelete();
   WiFi.scanNetworks(true, true, true, 75);
   s_scanInFlight = true;
   s_lastScanCheckMs = millis();
 
   drawWaterfallFrame(true);
+
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(12);
+  }
+  resetTouchNavHeldState();
+  (void)isButtonPressedEdge(BTN_SELECT);
+  s_enterMs = millis();
 }
 
 void loop() {
-  if (isTouchNavButtonPressedEdge(BTN_SELECT) || isPhysicalButtonPressed(BTN_SELECT)) {
+  const bool pastGrace = ((uint32_t)(millis() - s_enterMs) >= 500u);
+  if (pastGrace && isButtonPressedEdge(BTN_SELECT)) {
     feature_exit_requested = true;
     return;
   }

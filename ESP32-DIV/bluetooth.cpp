@@ -16,16 +16,16 @@
 #define TFT_BLACK FEATURE_BG
 
 #ifndef FEATURE_TEXT
-#define FEATURE_TEXT ORANGE
+#define FEATURE_TEXT UI_ACCENT
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE 0xFFFF
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
 #undef TFT_WHITE
 #endif
-#define TFT_WHITE FEATURE_TEXT
+#define TFT_WHITE UI_TEXT
 
 #ifdef WHITE
 #undef WHITE
@@ -1424,9 +1424,9 @@ static const uint8_t kGalaxyBuds2ProScanResponse[] = {
   0x00, 0x01, 0x04
 };
 static const uint8_t kCustomWindowsAdv[] = {
-  0x12, 0xFF, 0x06, 0x00,
-  0x03, 0x00, 0x08, 0x49, 0x76, 0x61, 0x6E, 0x20, 0x6D, 0x61,
-  0x72, 0x69, 0x63, 0xF3, 0x6E
+  0x10, 0xFF, 0x06, 0x00,
+  0x03, 0x00, 0x08, 0x4D, 0x4B, 0x20, 0x53, 0x49, 0x47,
+  0x4E, 0x41, 0x4C, 0x00
 };
 
 static BLEAdvertising* s_advertising = nullptr;
@@ -5307,18 +5307,24 @@ String Buffer[MAX_LINES];
 uint16_t Buffercolor[MAX_LINES];
 int Index = 0;
 
+static constexpr uint32_t kScannerSpiHz = 4000000;
+static uint32_t s_scannerEnterMs = 0;
+
 bool isSelectButtonPressed() {
+  if ((uint32_t)(millis() - s_scannerEnterMs) < 550u) {
+    return false;
+  }
   return isButtonPressed(BTN_SELECT);
 }
 
 byte getRegister(byte r) {
   byte c;
-  SPI.beginTransaction(SPISettings(kNrfSpiHz, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(kScannerSpiHz, MSBFIRST, SPI_MODE0));
   digitalWrite(CSN, LOW);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   SPI.transfer(r & 0x1F);
   c = SPI.transfer(0xFF);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   digitalWrite(CSN, HIGH);
   SPI.endTransaction();
   return c;
@@ -5329,12 +5335,12 @@ bool carrierDetected() {
 }
 
 void setRegister(byte r, byte v) {
-  SPI.beginTransaction(SPISettings(kNrfSpiHz, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(kScannerSpiHz, MSBFIRST, SPI_MODE0));
   digitalWrite(CSN, LOW);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   SPI.transfer((r & 0x1F) | 0x20);
   SPI.transfer(v);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   digitalWrite(CSN, HIGH);
   SPI.endTransaction();
 }
@@ -5342,11 +5348,11 @@ void setRegister(byte r, byte v) {
 void disable();
 
 static void scannerCommand(uint8_t command) {
-  SPI.beginTransaction(SPISettings(kNrfSpiHz, MSBFIRST, SPI_MODE0));
+  SPI.beginTransaction(SPISettings(kScannerSpiHz, MSBFIRST, SPI_MODE0));
   digitalWrite(CSN, LOW);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   SPI.transfer(command);
-  delayMicroseconds(1);
+  delayMicroseconds(2);
   digitalWrite(CSN, HIGH);
   SPI.endTransaction();
 }
@@ -6269,7 +6275,7 @@ void scannerSetup() {
 
   prepareNrfSharedSpiBus();
   SPI.setDataMode(SPI_MODE0);
-  SPI.setFrequency(kNrfSpiHz);
+  SPI.setFrequency(kScannerSpiHz);
   SPI.setBitOrder(MSBFIRST);
 
   pinMode(CE, OUTPUT);
@@ -6283,15 +6289,22 @@ void scannerSetup() {
     scannerDrawStatusLineIfChanged(2, "Scanner safely stopped", UI_DIM_TEXT);
     scannerDrawStatusLineIfChanged(3, "Active: 0 channel(s)", UI_DIM_TEXT);
     Print("[!] NRF register validation failed", UI_WARN, false);
-    scanning = true;
-    return;
+  } else {
+    scannerResetRadioState();
+    Serial.printf("[scanner] clean RX baseline cfg=%02X status=%02X ch=%02X\n",
+                  (unsigned)getRegister(_NRF24_CONFIG),
+                  (unsigned)getRegister(_NRF24_STATUS),
+                  (unsigned)getRegister(_NRF24_RF_CH));
   }
-  scannerResetRadioState();
-  Serial.printf("[scanner] clean RX baseline cfg=%02X status=%02X ch=%02X\n",
-                (unsigned)getRegister(_NRF24_CONFIG),
-                (unsigned)getRegister(_NRF24_STATUS),
-                (unsigned)getRegister(_NRF24_RF_CH));
 
+  const uint32_t drainStart = millis();
+  while ((isPhysicalButtonPressed(BTN_SELECT) || isTouchDownDismiss()) &&
+         (uint32_t)(millis() - drainStart) < 1000u) {
+    delay(10);
+  }
+  resetTouchNavHeldState();
+  (void)isButtonPressedEdge(BTN_SELECT);
+  s_scannerEnterMs = millis();
   scanning = true;
 }
 
@@ -10324,12 +10337,16 @@ private:
     }
   }
 
+  portMUX_TYPE snifferMux = portMUX_INITIALIZER_UNLOCKED;
+  volatile bool displayDirty = false;
+
   void addLine(String text, uint16_t color, bool isAlert = false, MessageType type = MessageType::DEVICE) {
     if (!scanning) return;
     if (text.length() > MAX_LINE_LENGTH) {
       text = text.substring(0, MAX_LINE_LENGTH - 3) + "...";
     }
     const int visibleLines = snifferVisibleLines();
+    portENTER_CRITICAL(&snifferMux);
     for (int i = visibleLines - 1; i > 0; i--) {
       displayLines[i] = displayLines[i - 1];
     }
@@ -10342,7 +10359,8 @@ private:
     displayLines[0].isAlert = isAlert;
     displayLines[0].flashUntil = isAlert ? millis() + ALERT_FLASH_DURATION : 0;
     displayLines[0].type = type;
-    updateDisplay();
+    displayDirty = true;
+    portEXIT_CRITICAL(&snifferMux);
   }
 
   void checkSuspiciousActivity(int idx, unsigned long timestamp) {
@@ -10373,7 +10391,9 @@ private:
     String firstByte = mac.substring(0, 2);
     char* end;
     long value = strtol(firstByte.c_str(), &end, 16);
-    return (value & 0xC0) == 0xC0;
+    // BLE Resolvable Private Address (RPA) has top two bits == 0b01 (0x40),
+    // whereas 0b11 (0xC0) is a non-rotating Static Random address!
+    return (value & 0xC0) == 0x40;
   }
 
   void processNewDevice(BLEAdvertisedDevice* bleDevice, esp_bt_gap_cb_param_t* btDevice, unsigned long timestamp, bool isBLE) {
@@ -10657,17 +10677,16 @@ public:
     }
     updateStatusBar();
     cleanupDevices(now);
+    if (displayDirty || (now - lastFlashToggle >= 500)) {
+      displayDirty = false;
+      updateDisplay();
+    }
     if (scanning && now - lastScanTime >= SCAN_INTERVAL) {
-      if (isBLEScanActive) {
-        pBLEScan->stop();
-        startBTScan();
-        isBLEScanActive = false;
-      } else {
-
-        startBLEScan();
-        isBLEScanActive = true;
-      }
-      lastScanTime = now;
+      // ESP32-S3 supports BLE only (no Classic BT): scan BLE continuously
+      // without the dead 5-second empty BT pause!
+      isBLEScanActive = true;
+      startBLEScan();
+      lastScanTime = millis();
     }
     if (Serial.available()) {
       String input = Serial.readStringUntil('\n');

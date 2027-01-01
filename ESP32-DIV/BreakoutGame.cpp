@@ -132,16 +132,17 @@ void placeBallOnPaddle() {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_ORANGE, TFT_NAVY);
-  canvas().setCursor(2, 4);
+  canvas().setTextColor(TFT_GREEN, TFT_NAVY);
+  canvas().setCursor(6, 4);
   canvas().print(F("BREAKOUT"));
   canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor(55, 4);
+  canvas().setCursor(74, 4);
   canvas().print(F("S:"));
   canvas().print(score);
-  canvas().setCursor(106, 4);
+  canvas().setCursor(136, 4);
   canvas().print(F("L:"));
   canvas().print(lives);
 }
@@ -153,16 +154,17 @@ void drawFrame() {
   for (uint8_t row = 0; row < BRICK_ROWS; row++) {
     for (uint8_t column = 0; column < BRICK_COLUMNS; column++) {
       if (brickAlive(row, column)) {
-        canvas().fillRect(brickX(column), brickY(row), BRICK_WIDTH,
-                          BRICK_HEIGHT, BRICK_COLORS[row]);
+        canvas().fillRoundRect(brickX(column), brickY(row), BRICK_WIDTH,
+                               BRICK_HEIGHT, 2, BRICK_COLORS[row]);
       }
     }
   }
 
-  canvas().fillRect(paddleX, PADDLE_Y, PADDLE_WIDTH,
-                    PADDLE_HEIGHT, TFT_WHITE);
-  canvas().fillRect(ballX / FIXED_SCALE, ballY / FIXED_SCALE,
-                    BALL_SIZE, BALL_SIZE, TFT_ORANGE);
+  canvas().fillRoundRect(paddleX, PADDLE_Y, PADDLE_WIDTH,
+                         PADDLE_HEIGHT, 2, TFT_GREEN);
+  canvas().fillCircle(ballX / FIXED_SCALE + BALL_SIZE / 2,
+                      ballY / FIXED_SCALE + BALL_SIZE / 2,
+                      BALL_SIZE / 2, TFT_WHITE);
 
   if (gameState == GameState::Ready) {
     canvas().setTextDatum(TC_DATUM);
@@ -175,20 +177,24 @@ void drawFrame() {
 
 void drawEndScreen() {
   const bool won = gameState == GameState::Won;
-  canvas().fillRect(8, 43, GAME_WIDTH - 16, 56, TFT_BLACK);
-  canvas().drawRect(8, 43, GAME_WIDTH - 16, 56,
-                    won ? TFT_GREEN : TFT_RED);
+  const uint8_t edge = won ? TFT_GREEN : TFT_YELLOW;
+  canvas().fillRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, TFT_NAVY);
+  canvas().drawRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, edge);
   canvas().setTextDatum(TC_DATUM);
-  canvas().setTextColor(won ? TFT_GREEN : TFT_RED, TFT_BLACK);
-  canvas().drawString(won ? "YOU WIN" : "GAME OVER",
-                      GAME_WIDTH / 2, 48, 2);
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
+  canvas().setTextColor(TFT_WHITE, TFT_NAVY);
   canvas().drawString(String(F("Score ")) + score,
-                      GAME_WIDTH / 2, 68, 1);
-  canvas().drawString("Direction: retry", GAME_WIDTH / 2, 79, 1);
-  canvas().drawString("Center: exit", GAME_WIDTH / 2, 89, 1);
+                      GAME_WIDTH / 2, 131, 1);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().drawString("Direction: retry  Center: exit", GAME_WIDTH / 2, 146, 1);
   canvas().setTextDatum(TL_DATUM);
   presentFrame();
+
+  // Render localized title via LocalizedTFT (2-bpp Unicode GlyphAtlas) over
+  // the presented sprite card so all 33 languages display "KONEC HRY" etc.
+  const uint16_t title565 = won ? 0x3F56 : 0xFD64;
+  display_obj.tft.setTextColor(title565, 0x10E5);
+  display_obj.tft.drawCentreString(won ? "YOU WIN" : "GAME OVER",
+                                   GAME_WIDTH / 2, 109, 2);
 }
 
 void resetBall() {
@@ -400,8 +406,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, GAME_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

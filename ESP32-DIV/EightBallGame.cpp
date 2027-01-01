@@ -34,7 +34,7 @@ constexpr int16_t TABLE_HEIGHT = GAME_HEIGHT - TABLE_Y - 2;
 constexpr float LEFT_CUSHION = 9.0f;
 constexpr float RIGHT_CUSHION = 231.0f;
 constexpr float TOP_CUSHION = 24.0f;
-constexpr float BOTTOM_CUSHION = 291.0f;
+constexpr float BOTTOM_CUSHION = static_cast<float>(GAME_HEIGHT - 9);
 constexpr float BALL_RADIUS = 3.0f;
 constexpr float BALL_DIAMETER = BALL_RADIUS * 2.0f;
 constexpr uint8_t BALL_COUNT = 9;
@@ -96,18 +96,20 @@ void releaseControls() {
 template <typename Surface>
 void drawHeader(Surface& surface) {
   surface.fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  surface.drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   surface.setTextDatum(TL_DATUM);
   surface.setTextSize(1);
-  surface.setTextColor(TFT_WHITE, TFT_NAVY);
-  surface.setCursor(2, 4);
+  surface.setTextColor(TFT_GREEN, TFT_NAVY);
+  surface.setCursor(6, 4);
   surface.print(F("8 BALL"));
-  surface.setCursor(48, 4);
+  surface.setTextColor(TFT_WHITE, TFT_NAVY);
+  surface.setCursor(58, 4);
   surface.print(F("B:"));
   surface.print(targetsRemaining);
-  surface.setCursor(78, 4);
+  surface.setCursor(92, 4);
   surface.print(F("P:"));
   surface.print(shotPower);
-  surface.setCursor(106, 4);
+  surface.setCursor(126, 4);
   surface.print(F("S:"));
   surface.print(shots);
 }
@@ -116,9 +118,10 @@ template <typename Surface>
 void drawTable(Surface& surface) {
   surface.fillRect(0, HEADER_HEIGHT, GAME_WIDTH,
                    GAME_HEIGHT - HEADER_HEIGHT, TFT_BLACK);
-  surface.fillRect(TABLE_X, TABLE_Y, TABLE_WIDTH, TABLE_HEIGHT, RAIL_COLOR);
-  surface.fillRect(TABLE_X + 5, TABLE_Y + 5,
-                   TABLE_WIDTH - 10, TABLE_HEIGHT - 10, FELT_COLOR);
+  surface.fillRoundRect(TABLE_X, TABLE_Y, TABLE_WIDTH, TABLE_HEIGHT, 6, RAIL_COLOR);
+  surface.drawRoundRect(TABLE_X, TABLE_Y, TABLE_WIDTH, TABLE_HEIGHT, 6, TFT_DARKGREY);
+  surface.fillRoundRect(TABLE_X + 5, TABLE_Y + 5,
+                        TABLE_WIDTH - 10, TABLE_HEIGHT - 10, 4, FELT_COLOR);
 
   const int16_t pocketX[6] = {7, GAME_WIDTH / 2, GAME_WIDTH - 7,
                               7, GAME_WIDTH / 2, GAME_WIDTH - 7};
@@ -192,19 +195,19 @@ void drawFrame() {
 
 void drawEndScreen() {
   const bool won = gameState == GameState::Won;
-  const uint16_t color = won ? TFT_GREEN : TFT_RED;
+  const uint16_t color = won ? TFT_GREEN : TFT_YELLOW;
   TFT_eSprite& surface = frameBuffer->canvas();
-  surface.fillRect(9, 48, GAME_WIDTH - 18, 55, TFT_BLACK);
-  surface.drawRect(9, 48, GAME_WIDTH - 18, 55, color);
+  surface.fillRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, TFT_NAVY);
+  surface.drawRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, color);
   surface.setTextDatum(TC_DATUM);
-  surface.setTextColor(color, TFT_BLACK);
+  surface.setTextColor(color, TFT_NAVY);
   surface.drawString(won ? "TABLE CLEARED" : "8 BALL EARLY",
-                     GAME_WIDTH / 2, 53, 2);
-  surface.setTextColor(TFT_WHITE, TFT_BLACK);
+                     GAME_WIDTH / 2, 109, 2);
+  surface.setTextColor(TFT_WHITE, TFT_NAVY);
   surface.drawString(String(F("Shots ")) + shots,
-                     GAME_WIDTH / 2, 74, 1);
-  surface.drawString("Direction: retry", GAME_WIDTH / 2, 85, 1);
-  surface.drawString("Hold center: exit", GAME_WIDTH / 2, 94, 1);
+                     GAME_WIDTH / 2, 131, 1);
+  surface.setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  surface.drawString("Direction: retry  Hold: exit", GAME_WIDTH / 2, 146, 1);
   surface.setTextDatum(TL_DATUM);
   frameBuffer->present();
 }
@@ -438,8 +441,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, GAME_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

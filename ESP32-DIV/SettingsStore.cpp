@@ -1,23 +1,34 @@
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <SD.h>
-#include "NrfSupervisor.h"
+#include "SdAtomicWrite.h"
 #include "SettingsStore.h"
+#ifdef DIV_HOST_UNIT_TEST
+#include <host_nrf_utils.h>
+#else
+#include "NrfSupervisor.h"
 #include "utils.h"
+#endif
 
+
+#if defined(__GNUC__)
+#define DIV_NOINLINE __attribute__((noinline))
+#else
+#define DIV_NOINLINE
+#endif
 
 static AppSettings g_settings;
 AppSettings& settings() { return g_settings; }
 
 static const AccentOption kAccentPresets[] = {
-  {"Orange", 0xFBE4},
-  {"Green",  0xB721},
-  {"MK Green", MK_SIGNAL_GREEN},
-  {"Red",    0xF800},
-  {"Cyan",   0x07FF},
-  {"Purple", 0xF81F},
-  {"Yellow", 0xFFE0},
-  {"White",  0xFFFF},
+  {"Orange",   0xFD48}, // #F4A940 (028 Barva zvýraznění)
+  {"Green",    0x3693}, // #34D399
+  {"MK Green", MK_SIGNAL_GREEN}, // #3CE8B5 (002 Zelená MK)
+  {"Red",      D01_CORAL},
+  {"Cyan",     D01_BLUE},
+  {"Purple",   D01_VIOLET},
+  {"Yellow",   D01_AMBER},
+  {"White",    0xEF7F},
 };
 
 uint8_t accentPresetClamp(uint8_t preset) {
@@ -86,7 +97,10 @@ bool nrfSaveActiveRadioSelection() {
 bool settingsLoadBootLanguage() {
   Preferences prefs;
   if (!prefs.begin("mk-signal", true)) return false;
-  const uint8_t saved = prefs.getUChar("language", 0xFFu);
+  uint8_t saved = prefs.getUChar("lang", 0xFFu);
+  if (saved >= UI_LANGUAGE_COUNT) {
+    saved = prefs.getUChar("language", 0xFFu);
+  }
   prefs.end();
   if (saved >= UI_LANGUAGE_COUNT) return false;
   g_settings.language = (UiLanguage)saved;
@@ -98,9 +112,19 @@ bool settingsSaveBootLanguage() {
   Preferences prefs;
   if (!prefs.begin("mk-signal", false)) return false;
   const uint8_t value = (uint8_t)g_settings.language;
-  const size_t written = prefs.putUChar("language", value);
+  bool ok = prefs.putUChar("language", value) == sizeof(uint8_t);
+  ok &= prefs.putUChar("lang", value) == sizeof(uint8_t);
   prefs.end();
-  return written == sizeof(uint8_t);
+  return ok;
+}
+
+static uint32_t computeRawBytesHash(const char* data, size_t len) {
+  uint32_t h = 2166136261u;
+  for (size_t i = 0; i < len; ++i) {
+    h ^= static_cast<uint8_t>(data[i]);
+    h *= 16777619u;
+  }
+  return (h == 0u) ? 1u : h;
 }
 
 static bool touchCalibrationSane(const AppSettings& s);
@@ -155,6 +179,7 @@ static bool settingsSaveNvsSnapshot() {
   ok &= prefs.putUChar("theme", (uint8_t)s.theme) == sizeof(uint8_t);
   ok &= prefs.putUChar("accent", accentPresetClamp(s.accentColor)) == sizeof(uint8_t);
   ok &= prefs.putUChar("lang", (uint8_t)s.language) == sizeof(uint8_t);
+  ok &= prefs.putUChar("language", (uint8_t)s.language) == sizeof(uint8_t);
   ok &= prefs.putBool("pixels", s.neopixelEnabled) == sizeof(bool);
   ok &= prefs.putBool("sound", s.soundEnabled) == sizeof(bool);
   ok &= prefs.putBool("autoScan", s.autoWifiScan || s.autoBleScan) == sizeof(bool);
@@ -179,7 +204,7 @@ void settingsApplyBoardTouchDefaults() {
   s.touchYMax = TOUCH_Y_MAX;
 }
 
-static bool settingsTouchSavedForBoard(const StaticJsonDocument<512>& doc) {
+static bool settingsTouchSavedForBoard(const StaticJsonDocument<1024>& doc) {
   JsonObjectConst touch = doc["touch"];
   if (touch.isNull()) {
     return false;
@@ -222,6 +247,186 @@ static bool ensureDir(const char* dirPath) {
   return true;
 }
 
+struct ParsedSdSettings {
+  AppSettings candidate{};
+  uint32_t rawHash = 0u;
+  uint8_t rawNrfCount = 3u;
+  bool hasBrightness = false;
+  bool hasTheme = false;
+  bool hasAccent = false;
+  bool hasLanguage = false;
+  bool hasNeopixel = false;
+  bool hasSound = false;
+  bool hasBgScan = false;
+  bool hasNrfCount = false;
+  bool hasTouch = false;
+  bool touchSavedForBoard = false;
+};
+
+// Isolated in a noinline frame so StaticJsonDocument<1024> + rawBuf[768]
+// (~1.8 KB) are popped off the stack immediately before any SD write runs.
+static DIV_NOINLINE bool parseSdSettingsFile(const char* path,
+                                             uint8_t defaultActiveNrfCount,
+                                             ParsedSdSettings& out) {
+  out = ParsedSdSettings{};
+  File jf = SD.open(path, FILE_READ);
+  if (!jf) return false;
+  char rawBuf[768];
+  const size_t rawLen = jf.read(reinterpret_cast<uint8_t*>(rawBuf), sizeof(rawBuf) - 1u);
+  const bool tooBig = jf.available() > 0;
+  jf.close();
+  if (rawLen == 0 || tooBig) return false;
+  rawBuf[rawLen] = '\0';
+
+  // Compute raw byte hash BEFORE deserializeJson (and pass const char* so
+  // ArduinoJson never mutates rawBuf in-place via zero-copy mode!).
+  out.rawHash = computeRawBytesHash(rawBuf, rawLen);
+  StaticJsonDocument<1024> doc;
+  if (deserializeJson(doc, static_cast<const char*>(rawBuf), rawLen)) {
+    out.rawHash = 0u;
+    return false;
+  }
+
+  AppSettings& sdCandidate = out.candidate;
+  sdCandidate.touchXMin = TOUCH_X_MIN;
+  sdCandidate.touchXMax = TOUCH_X_MAX;
+  sdCandidate.touchYMin = TOUCH_Y_MIN;
+  sdCandidate.touchYMax = TOUCH_Y_MAX;
+  sdCandidate.activeNrfCount = defaultActiveNrfCount;
+
+  out.hasBrightness = doc.containsKey("brightness");
+  out.hasTheme      = doc.containsKey("theme");
+  out.hasAccent     = doc.containsKey("accentColor");
+  out.hasLanguage   = doc.containsKey("language");
+  out.hasNeopixel   = doc.containsKey("neopixelEnabled");
+  out.hasSound      = doc.containsKey("soundEnabled");
+  out.hasBgScan     = doc.containsKey("backgroundScanOptIn") ||
+                      doc.containsKey("autoWifiScan") ||
+                      doc.containsKey("autoBleScan");
+  out.hasNrfCount   = doc.containsKey("activeNrfCount");
+  out.rawNrfCount   = activeNrfCountClamp(doc["activeNrfCount"] | defaultActiveNrfCount);
+  out.hasTouch      = doc.containsKey("touch");
+
+  sdCandidate.brightness = doc["brightness"] | sdCandidate.brightness;
+  sdCandidate.theme = (Theme)constrain((int)(doc["theme"] | (uint8_t)sdCandidate.theme), 0, 1);
+  sdCandidate.accentColor = accentPresetClamp(doc["accentColor"] | sdCandidate.accentColor);
+  if (out.hasLanguage) {
+    sdCandidate.language = (UiLanguage)constrain((int)(doc["language"] | 0),
+                                                 0, (int)UI_LANGUAGE_COUNT - 1);
+  }
+  sdCandidate.neopixelEnabled = doc["neopixelEnabled"] | sdCandidate.neopixelEnabled;
+  sdCandidate.soundEnabled    = doc["soundEnabled"]    | sdCandidate.soundEnabled;
+
+  // Old settings files enabled background scans by default. Require an
+  // explicit opt-in marker written by this stable build.
+  const bool backgroundOptIn = doc["backgroundScanOptIn"] | false;
+  sdCandidate.autoWifiScan = backgroundOptIn && (doc["autoWifiScan"] | false);
+  sdCandidate.autoBleScan  = backgroundOptIn && (doc["autoBleScan"] | false);
+  if (sdCandidate.autoWifiScan != sdCandidate.autoBleScan) {
+    const bool en = (sdCandidate.autoWifiScan || sdCandidate.autoBleScan);
+    sdCandidate.autoWifiScan = en;
+    sdCandidate.autoBleScan  = en;
+  }
+
+  out.touchSavedForBoard = settingsTouchSavedForBoard(doc);
+  if (out.touchSavedForBoard) {
+    JsonObjectConst touch = doc["touch"];
+    sdCandidate.touchXMin = touch["xMin"] | sdCandidate.touchXMin;
+    sdCandidate.touchXMax = touch["xMax"] | sdCandidate.touchXMax;
+    sdCandidate.touchYMin = touch["yMin"] | sdCandidate.touchYMin;
+    sdCandidate.touchYMax = touch["yMax"] | sdCandidate.touchYMax;
+    if (!touchCalibrationSane(sdCandidate)) {
+      Serial.printf("[touch] rejected invalid calibration X=%u..%u Y=%u..%u\n",
+                    sdCandidate.touchXMin, sdCandidate.touchXMax,
+                    sdCandidate.touchYMin, sdCandidate.touchYMax);
+      sdCandidate.touchXMin = TOUCH_X_MIN;
+      sdCandidate.touchXMax = TOUCH_X_MAX;
+      sdCandidate.touchYMin = TOUCH_Y_MIN;
+      sdCandidate.touchYMax = TOUCH_Y_MAX;
+    }
+  }
+  return true;
+}
+
+// Isolated in a noinline frame so StaticJsonDocument<1024> (~1 KB) is popped
+// off the stack before FatFS / SPI file writes execute (keeping total stack
+// depth in settingsSaveDetailed under ~1.9 KB instead of ~2.8 KB).
+static DIV_NOINLINE size_t serializeSettingsJson(const AppSettings& s,
+                                                 char* jsonBuf,
+                                                 size_t jsonCap) {
+  if (!jsonBuf || jsonCap < 256u) return 0u;
+  StaticJsonDocument<1024> doc;
+  doc["board"]           = TOUCH_PROFILE_ID;
+  doc["brightness"]      = s.brightness;
+  doc["theme"]           = (uint8_t)s.theme;
+  doc["accentColor"]     = s.accentColor;
+  doc["language"]        = (uint8_t)s.language;
+  doc["neopixelEnabled"] = s.neopixelEnabled;
+  doc["soundEnabled"]    = s.soundEnabled;
+
+  doc["autoWifiScan"]    = s.autoWifiScan;
+  doc["autoBleScan"]     = s.autoBleScan;
+  doc["backgroundScanOptIn"] = (s.autoWifiScan || s.autoBleScan);
+  doc["activeNrfCount"]  = activeNrfCountClamp(s.activeNrfCount);
+
+  JsonObject t = doc.createNestedObject("touch");
+  t["xMin"] = s.touchXMin;
+  t["xMax"] = s.touchXMax;
+  t["yMin"] = s.touchYMin;
+  t["yMax"] = s.touchYMax;
+
+  const size_t n = serializeJson(doc, jsonBuf, jsonCap);
+  if (n == 0u || n >= jsonCap - 1u) return 0u;
+  return n;
+}
+
+// Atomically writes g_settings to /config/settings.json (removing stale .bak),
+// verifies exact read-back hash on SD, and updates sdHash in NVS. Caller must
+// hold SdFileIoGuard and have SD mounted. Does NOT call restoreSdAfterSharedSpi()
+// so it is safe during boot (settingsLoad) as well as runtime saves.
+static DIV_NOINLINE bool settingsWriteSdMirrorLocked() {
+  if (!ensureDir("/config")) {
+    sd_mounted = false;
+    if (!ensureDir("/config")) {
+      Serial.println("[settings] SD mirror failed: directory unavailable");
+      return false;
+    }
+  }
+
+  char buf[768];
+  const size_t jsonLen = serializeSettingsJson(g_settings, buf, sizeof(buf));
+  if (jsonLen == 0u) {
+    return false;
+  }
+  const uint32_t expectedRawHash = computeRawBytesHash(buf, jsonLen);
+
+  constexpr const char* kTmp = "/config/settings.tmp";
+  constexpr const char* kBak = "/config/settings.bak";
+  if (!SdAtomic::writeBufferAtomic<fs::SDFS, File>(
+          SD, SETTINGS_PATH, kTmp, kBak, buf, jsonLen, false)) {
+    return false;
+  }
+
+  // Mandatory read-back verification (reusing buf to save 768 B of stack)
+  // before recording sdHash in NVS so a full or faulty SD card can NEVER
+  // update sdHash to a value not actually stored on SD!
+  File vf = SD.open(SETTINGS_PATH, FILE_READ);
+  if (!vf) return false;
+  const size_t verifyLen = vf.read(reinterpret_cast<uint8_t*>(buf), sizeof(buf));
+  vf.close();
+  if (verifyLen != jsonLen || computeRawBytesHash(buf, verifyLen) != expectedRawHash) {
+    return false;
+  }
+
+  Preferences prefs;
+  if (!prefs.begin("mk-signal", false)) {
+    return false;
+  }
+  const bool hashSaved = prefs.putULong("sdHash", expectedRawHash) == sizeof(uint32_t);
+  prefs.end();
+  return hashSaved;
+}
+
 bool settingsLoad() {
   settingsApplyBoardTouchDefaults();
   // NRF Tuning is stored independently in internal NVS so changing 2/ALL
@@ -244,10 +449,12 @@ bool settingsLoad() {
                   g_settings.touchYMin, g_settings.touchYMax);
     return settingsLoadedFromNvs;
   }
+  // If power failed mid-swap when settings.json is absent, restore .bak -> .json,
+  // but remember it came from .bak so an older backup never masquerades as a
+  // brand-new external PC edit to overwrite newer valid NVS settings on Boot 1, 2, or 3!
+  const bool recoveredFromBak =
+      SdAtomic::recoverOrphanBackup(SD, SETTINGS_PATH, "/config/settings.bak");
   const char* sourcePath = SETTINGS_PATH;
-  if (!SD.exists(sourcePath) && SD.exists("/config/settings.bak")) {
-    sourcePath = "/config/settings.bak";
-  }
   if (!SD.exists(sourcePath)) {
     Serial.printf("[touch] source=factory board=%s X=%u..%u Y=%u..%u (no settings file)\n",
                   TOUCH_PROFILE_ID, g_settings.touchXMin, g_settings.touchXMax,
@@ -255,153 +462,143 @@ bool settingsLoad() {
     return true;
   }
 
-  File f = SD.open(sourcePath, FILE_READ);
-  if (!f) return settingsLoadedFromNvs;
-
-  StaticJsonDocument<512> doc;
-  DeserializationError err = deserializeJson(doc, f);
-  f.close();
-  if (err && strcmp(sourcePath, SETTINGS_PATH) == 0 &&
+  ParsedSdSettings parsed{};
+  bool parsedOk = parseSdSettingsFile(sourcePath, g_settings.activeNrfCount, parsed);
+  // Only fall back to /config/settings.bak when internal NVS has NO valid
+  // snapshot yet! If settings.json has a syntax typo from manual PC editing
+  // while NVS is valid, falling back to an older .bak would see a different
+  // hash and overwrite newer NVS values with stale backup settings.
+  if (!parsedOk && !settingsLoadedFromNvs &&
+      strcmp(sourcePath, SETTINGS_PATH) == 0 &&
       SD.exists("/config/settings.bak")) {
-    doc.clear();
-    File backup = SD.open("/config/settings.bak", FILE_READ);
-    if (backup) {
-      err = deserializeJson(doc, backup);
-      backup.close();
-      if (!err) sourcePath = "/config/settings.bak";
+    if (parseSdSettingsFile("/config/settings.bak", g_settings.activeNrfCount, parsed)) {
+      sourcePath = "/config/settings.bak";
+      parsedOk = true;
     }
   }
-  if (err) return settingsLoadedFromNvs;
+  if (!parsedOk) {
+    if (recoveredFromBak && settingsLoadedFromNvs) {
+      settingsWriteSdMirrorLocked();
+    }
+    uiSetLanguage(g_settings.language);
+    return settingsLoadedFromNvs;
+  }
 
-  auto& s = g_settings;
-  s.brightness      = doc["brightness"]      | s.brightness;
-  s.theme           = (Theme)(uint8_t)(doc["theme"] | (uint8_t)s.theme);
-  s.accentColor     = accentPresetClamp(doc["accentColor"] | s.accentColor);
-  s.language        = (UiLanguage)constrain((int)(doc["language"] | 0),
-                                           0, (int)UI_LANGUAGE_COUNT - 1);
-  uiSetLanguage(s.language);
-  // Migrate the SD setting into the early-boot language shadow used by the
-  // PIN lock screen on the next restart.
-  settingsSaveBootLanguage();
-  s.neopixelEnabled = doc["neopixelEnabled"] | s.neopixelEnabled;
-  s.soundEnabled    = doc["soundEnabled"]    | s.soundEnabled;
-
-  // Old settings files enabled background scans by default. Require an
-  // explicit opt-in marker written by this stable build.
-  const bool backgroundOptIn = doc["backgroundScanOptIn"] | false;
-  s.autoWifiScan = backgroundOptIn && (doc["autoWifiScan"] | false);
-  s.autoBleScan  = backgroundOptIn && (doc["autoBleScan"] | false);
-  if (!nrfLoadedFromNvs) {
-    s.activeNrfCount = activeNrfCountClamp(
-        doc["activeNrfCount"] | s.activeNrfCount);
+  if (!nrfLoadedFromNvs && (!recoveredFromBak || !settingsLoadedFromNvs)) {
+    g_settings.activeNrfCount = activeNrfCountClamp(
+        parsed.hasNrfCount ? parsed.rawNrfCount : g_settings.activeNrfCount);
+    parsed.candidate.activeNrfCount = g_settings.activeNrfCount;
     nrfSaveActiveRadioSelection();
   }
   nrfApplyActiveRadioSelection();
 
-  if (s.autoWifiScan != s.autoBleScan) {
-    bool en = (s.autoWifiScan || s.autoBleScan);
-    s.autoWifiScan = en;
-    s.autoBleScan  = en;
-  }
-
-  if (settingsTouchSavedForBoard(doc)) {
-    JsonObjectConst touch = doc["touch"];
-    s.touchXMin = touch["xMin"] | s.touchXMin;
-    s.touchXMax = touch["xMax"] | s.touchXMax;
-    s.touchYMin = touch["yMin"] | s.touchYMin;
-    s.touchYMax = touch["yMax"] | s.touchYMax;
-    if (!touchCalibrationSane(s)) {
-      Serial.printf("[touch] rejected invalid calibration X=%u..%u Y=%u..%u\n",
-                    s.touchXMin, s.touchXMax, s.touchYMin, s.touchYMax);
-      settingsApplyBoardTouchDefaults();
+  uint32_t lastMirroredSdHash = 0;
+  {
+    Preferences prefs;
+    if (prefs.begin("mk-signal", true)) {
+      lastMirroredSdHash = prefs.getULong("sdHash", 0u);
+      prefs.end();
     }
-  } else {
-    settingsApplyBoardTouchDefaults();
   }
 
-  Serial.printf("[touch] source=%s board=%s X=%u..%u Y=%u..%u\n",
-                settingsTouchSavedForBoard(doc) ? "SD" : "factory",
-                TOUCH_PROFILE_ID, s.touchXMin, s.touchXMax,
-                s.touchYMin, s.touchYMax);
-
-  // The internal copy wins when present; otherwise migrate the successfully
-  // parsed legacy SD configuration into NVS for future bus-independent boots.
-  if (settingsLoadedFromNvs) {
-    settingsLoadNvsSnapshot();
+  const uint32_t rawSdFileHash = parsed.rawHash;
+  const bool adoptSd = !settingsLoadedFromNvs ||
+                       (!recoveredFromBak && lastMirroredSdHash != 0u &&
+                        rawSdFileHash != lastMirroredSdHash);
+  if (!adoptSd) {
+    uiSetLanguage(g_settings.language);
+    if (recoveredFromBak) {
+      // Authoritative NVS won over an older recovered settings.bak: overwrite
+      // settings.json with authoritative NVS (which also updates sdHash) so the
+      // stale backup cannot win on the 2nd boot or confuse PC edits. If SD is
+      // full/read-only so rewriting fails, record rawSdFileHash in sdHash so
+      // subsequent boots still recognize the recovered file as already seen!
+      if (!settingsWriteSdMirrorLocked() && rawSdFileHash != 0u) {
+        Preferences prefs;
+        if (prefs.begin("mk-signal", false)) {
+          prefs.putULong("sdHash", rawSdFileHash);
+          prefs.end();
+        }
+      }
+    } else if (lastMirroredSdHash == 0u) {
+      Preferences prefs;
+      if (prefs.begin("mk-signal", false)) {
+        prefs.putULong("sdHash", rawSdFileHash);
+        prefs.end();
+      }
+    }
+    Serial.printf("[touch] source=NVS board=%s X=%u..%u Y=%u..%u\n",
+                  TOUCH_PROFILE_ID, g_settings.touchXMin, g_settings.touchXMax,
+                  g_settings.touchYMin, g_settings.touchYMax);
   } else {
-    settingsSaveNvsSnapshot();
+    // Only overwrite fields actually present in an externally edited JSON file
+    // when NVS already existed, so editing just {"brightness": 180} on PC does
+    // not reset an omitted "language" field back to English!
+    const AppSettings& sdCandidate = parsed.candidate;
+    if (settingsLoadedFromNvs) {
+      if (parsed.hasBrightness) g_settings.brightness = sdCandidate.brightness;
+      if (parsed.hasTheme) g_settings.theme = sdCandidate.theme;
+      if (parsed.hasAccent) g_settings.accentColor = sdCandidate.accentColor;
+      if (parsed.hasLanguage) g_settings.language = sdCandidate.language;
+      if (parsed.hasNeopixel) g_settings.neopixelEnabled = sdCandidate.neopixelEnabled;
+      if (parsed.hasSound) g_settings.soundEnabled = sdCandidate.soundEnabled;
+      if (parsed.hasBgScan) {
+        g_settings.autoWifiScan = sdCandidate.autoWifiScan;
+        g_settings.autoBleScan  = sdCandidate.autoBleScan;
+      }
+      if (parsed.hasTouch) {
+        g_settings.touchXMin = sdCandidate.touchXMin;
+        g_settings.touchXMax = sdCandidate.touchXMax;
+        g_settings.touchYMin = sdCandidate.touchYMin;
+        g_settings.touchYMax = sdCandidate.touchYMax;
+      }
+    } else {
+      g_settings = sdCandidate;
+    }
+    uiSetLanguage(g_settings.language);
+    nrfApplyActiveRadioSelection();
+    const bool nvsSaved = settingsSaveNvsSnapshot() && settingsSaveBootLanguage();
+    if (nvsSaved) {
+      Preferences prefs;
+      if (prefs.begin("mk-signal", false)) {
+        prefs.putULong("sdHash", rawSdFileHash);
+        prefs.end();
+      }
+      if (strcmp(sourcePath, "/config/settings.bak") == 0) {
+        settingsWriteSdMirrorLocked();
+      }
+    }
+    Serial.printf("[touch] source=%s board=%s X=%u..%u Y=%u..%u\n",
+                  parsed.touchSavedForBoard ? "SD" : "factory",
+                  TOUCH_PROFILE_ID, g_settings.touchXMin, g_settings.touchXMax,
+                  g_settings.touchYMin, g_settings.touchYMax);
   }
   return true;
 }
 
-bool settingsSave() {
-  // Persist this before touching SD.  Even if a marginal card rejects the
-  // settings transaction, the pre-SD NFC gate must use the language selected
-  // by the user instead of silently reverting to English.
-  const bool nvsOk = settingsSaveNvsSnapshot();
-  settingsSaveBootLanguage();
+SettingsSaveResult settingsSaveDetailed() {
+  const bool nvsOk = settingsSaveNvsSnapshot() && settingsSaveBootLanguage();
+  if (!nvsOk) {
+    return SettingsSaveResult::FailedNvs;
+  }
   sdRetryMount();
-  // Settings are only saved from the foreground settings UI. Explicitly
-  // return the shared bus to SD before beginning one atomic transaction.
   SdFileIoGuard io(1500);
   if (!io.locked()) {
-    Serial.println("[settings] SD mirror skipped: bus busy");
-    return nvsOk;
+    Serial.println("[settings] SD mirror failed: bus busy");
+    return isSDCardAvailable() ? SettingsSaveResult::SavedNvsOnlySdFailed
+                               : SettingsSaveResult::SavedAll;
   }
   restoreSdAfterSharedSpi();
 
-  if (!ensureDir("/config")) {
-    sd_mounted = false;
-    if (!ensureDir("/config")) {
-      Serial.println("[settings] SD mirror skipped: mount/directory unavailable");
-      return nvsOk;
-    }
+  // If no SD card is physically present/mounted, NVS-only save is authoritative.
+  if (!isSDCardAvailable()) {
+    return SettingsSaveResult::SavedAll;
   }
 
-  auto& s = g_settings;
-  StaticJsonDocument<512> doc;
-  doc["board"]           = TOUCH_PROFILE_ID;
-  doc["brightness"]      = s.brightness;
-  doc["theme"]           = (uint8_t)s.theme;
-  doc["accentColor"]     = s.accentColor;
-  doc["language"]        = (uint8_t)s.language;
-  doc["neopixelEnabled"] = s.neopixelEnabled;
-  doc["soundEnabled"]    = s.soundEnabled;
+  return settingsWriteSdMirrorLocked() ? SettingsSaveResult::SavedAll
+                                       : SettingsSaveResult::SavedNvsOnlySdFailed;
+}
 
-  doc["autoWifiScan"]    = s.autoWifiScan;
-  doc["autoBleScan"]     = s.autoBleScan;
-  doc["backgroundScanOptIn"] = (s.autoWifiScan || s.autoBleScan);
-  doc["activeNrfCount"]  = activeNrfCountClamp(s.activeNrfCount);
-
-  JsonObject t = doc.createNestedObject("touch");
-  t["xMin"] = s.touchXMin;
-  t["xMax"] = s.touchXMax;
-  t["yMin"] = s.touchYMin;
-  t["yMax"] = s.touchYMax;
-
-  constexpr const char* kTmp = "/config/settings.tmp";
-  constexpr const char* kBak = "/config/settings.bak";
-  if (SD.exists(kTmp)) SD.remove(kTmp);
-  File f = SD.open(kTmp, FILE_WRITE);
-  if (!f) return nvsOk;
-  const size_t written = serializeJson(doc, f);
-  f.flush();
-  const bool writeOk = written > 0 && !f.getWriteError();
-  f.close();
-  if (!writeOk) {
-    if (SD.exists(kTmp)) SD.remove(kTmp);
-    return nvsOk;
-  }
-
-  if (SD.exists(kBak)) SD.remove(kBak);
-  if (SD.exists(SETTINGS_PATH) && !SD.rename(SETTINGS_PATH, kBak)) {
-    SD.remove(kTmp);
-    return nvsOk;
-  }
-  if (!SD.rename(kTmp, SETTINGS_PATH)) {
-    if (SD.exists(kBak)) SD.rename(kBak, SETTINGS_PATH);
-    SD.remove(kTmp);
-    return nvsOk;
-  }
-  return true;
+bool settingsSave() {
+  return settingsSaveDetailed() == SettingsSaveResult::SavedAll;
 }

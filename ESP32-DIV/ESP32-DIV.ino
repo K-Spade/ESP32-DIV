@@ -25,6 +25,8 @@
 #include "FiveCardDrawGame.h"
 #include "EightBallGame.h"
 #include "GameFrameBuffer.h"
+#include "RfAndGpsTools.h"
+#include "SystemEnhancements.h"
 #include "shared.h"
 #include "utils.h"
 
@@ -67,7 +69,7 @@ const MkMainMenuIcon main_menu_icons[NUM_MENU_ITEMS] = {
 int current_menu_index = 0;
 bool is_main_menu = false;
 
-const int NUM_SUBMENU_ITEMS = 12;
+const int NUM_SUBMENU_ITEMS = 13;
 const char *submenu_items[NUM_SUBMENU_ITEMS] = {
     "Packet Monitor",
     "Beacon Spammer",
@@ -80,12 +82,13 @@ const char *submenu_items[NUM_SUBMENU_ITEMS] = {
     "WPS Scanner",
     "ARP Scanner",
     "Karma Attack",
+    "2.4GHz Waterfall",
     "Back to Main Menu"};
 
 // WiFi submenu is split across two pages (features after Hidden SSID on page 2).
 // Bottom row: icon | Main Menu                 Next/Prev Page | icon
 static constexpr int WIFI_PAGE0_FEATURES = 8;
-static constexpr int WIFI_PAGE1_FEATURES = 3;
+static constexpr int WIFI_PAGE1_FEATURES = 4;
 static int wifi_submenu_page = 0;
 
 const char *wifi_page0_items[WIFI_PAGE0_FEATURES] = {
@@ -101,11 +104,12 @@ const char *wifi_page0_items[WIFI_PAGE0_FEATURES] = {
 const char *wifi_page1_items[WIFI_PAGE1_FEATURES] = {
     "WPS Scanner",
     "ARP Scanner",
-    "Karma Attack"};
+    "Karma Attack",
+    "2.4GHz Waterfall"};
 
 // Bluetooth submenu uses the same paged footer layout as WiFi.
 static constexpr int BT_PAGE0_FEATURES = 8;
-static constexpr int BT_PAGE1_FEATURES = 4;
+static constexpr int BT_PAGE1_FEATURES = 5;
 static int bluetooth_submenu_page = 0;
 
 const char *bluetooth_page0_items[BT_PAGE0_FEATURES] = {
@@ -122,7 +126,8 @@ const char *bluetooth_page1_items[BT_PAGE1_FEATURES] = {
     "Sniffer",
     "BLE Scanner",
     "BLE Rubber Ducky",
-    "Skimmer Detect"};
+    "Skimmer Detect",
+    "Macro Pad"};
 
 static FeatureUI::Button s_pagedFooterBtns[2];
 static int s_pagedFooterFocus = -1;  // 0=back, 1=page btn, -1=none
@@ -137,20 +142,24 @@ const char *nrf_submenu_items[nrf_NUM_SUBMENU_ITEMS] = {
     "MouseJack Inject",
     "Back to Main Menu"};
 
-const int subghz_NUM_SUBMENU_ITEMS = 6;
+const int subghz_NUM_SUBMENU_ITEMS = 8;
 const char *subghz_submenu_items[subghz_NUM_SUBMENU_ITEMS] = {
     "Replay Attack",
     "SubGHz Jammer",
     "De Bruijn / Brute",
     "Jamming Detector",
     "Saved Profile",
+    "RF Waterfall",
+    "Pulse Analyzer",
     "Back to Main Menu"};
 
-const int tools_NUM_SUBMENU_ITEMS = 6;
+const int tools_NUM_SUBMENU_ITEMS = 8;
 const char *tools_submenu_items[tools_NUM_SUBMENU_ITEMS] = {
     "Serial Monitor",
     "Touch Calibrate",
     "SD File Manager",
+    "Web/USB SD Drive",
+    "Power & Screen",
     "NRF Tuning",
     "PIN Device Lock",
     "Back to Main Menu"};
@@ -161,16 +170,17 @@ static constexpr uint8_t OTHER_LAYER_RFID = 2;
 static constexpr uint8_t OTHER_LAYER_GPS  = 3;
 static constexpr uint8_t OTHER_LAYER_GAMES = 4;
 
-const int other_NUM_SUBMENU_ITEMS = 5;
+const int other_NUM_SUBMENU_ITEMS = 6;
 static constexpr int OTHER_GRID_COLS = 2;
 const char *other_submenu_items[other_NUM_SUBMENU_ITEMS] = {
     "IR Remote",
     "RFID/NFC",
     "GPS",
     "Games",
+    "Favorites",
     "Main Menu"};
 
-const int rfid_NUM_SUBMENU_ITEMS = 9;
+const int rfid_NUM_SUBMENU_ITEMS = 10;
 const char *rfid_submenu_items[rfid_NUM_SUBMENU_ITEMS] = {
     "Card Reader",
     "Card Clone",
@@ -180,12 +190,15 @@ const char *rfid_submenu_items[rfid_NUM_SUBMENU_ITEMS] = {
     "Jam Reader",
     "Tag Disrupt",
     "Disrupt Emulate",
+    "NDEF & QR Studio",
     "Back to Main Menu"};
 
-const int gps_NUM_SUBMENU_ITEMS = 3;
+const int gps_NUM_SUBMENU_ITEMS = 5;
 const char *gps_submenu_items[gps_NUM_SUBMENU_ITEMS] = {
     "Wardriver",
     "Satellite Scanner",
+    "GPX Track Logger",
+    "Waypoint Compass",
     "Back to Main Menu"};
 
 static constexpr int games_NUM_SUBMENU_ITEMS = 11;
@@ -202,11 +215,12 @@ const char *games_submenu_items[games_NUM_SUBMENU_ITEMS] = {
     "8 Ball Pool",
     "Back to Main Menu"};
 
-const int ir_NUM_SUBMENU_ITEMS = 4;
+const int ir_NUM_SUBMENU_ITEMS = 5;
 const char *ir_submenu_items[ir_NUM_SUBMENU_ITEMS] = {
     "Record",
     "Saved Profile",
     "Universal Controller",
+    "Learning Remote",
     "Back to Main Menu"};
 
 const int about_NUM_SUBMENU_ITEMS = 1;
@@ -240,6 +254,7 @@ const unsigned char *wifi_submenu_icons[NUM_SUBMENU_ITEMS] = {
     bitmap_icon_key,
     bitmap_icon_list,
     bitmap_icon_devil,
+    bitmap_icon_window_oscillograph,
     bitmap_icon_go_back
 };
 
@@ -257,7 +272,8 @@ const unsigned char *wifi_page0_icons[WIFI_PAGE0_FEATURES] = {
 const unsigned char *wifi_page1_icons[WIFI_PAGE1_FEATURES] = {
     bitmap_icon_key,
     bitmap_icon_list,
-    bitmap_icon_devil
+    bitmap_icon_devil,
+    bitmap_icon_window_oscillograph
 };
 
 const unsigned char *bluetooth_page0_icons[BT_PAGE0_FEATURES] = {
@@ -275,7 +291,8 @@ const unsigned char *bluetooth_page1_icons[BT_PAGE1_FEATURES] = {
     bitmap_icon_analyzer,
     bitmap_icon_graph,
     bitmap_icon_rubber_ducky,
-    bitmap_icon_Wireless_4
+    bitmap_icon_Wireless_4,
+    bitmap_icon_selection
 };
 
 const unsigned char *nrf_submenu_icons[nrf_NUM_SUBMENU_ITEMS] = {
@@ -294,6 +311,8 @@ const unsigned char *subghz_submenu_icons[subghz_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_graph_self_loop,
     bitmap_icon_Voice_Id,
     bitmap_icon_list,
+    bitmap_icon_window_oscillograph,
+    bitmap_icon_chart_dot,
     bitmap_icon_go_back
 };
 
@@ -301,6 +320,8 @@ const unsigned char *tools_submenu_icons[tools_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_bash,
     bitmap_icon_follow,
     bitmap_icon_undo,
+    bitmap_icon_document_gear,
+    bitmap_icon_contrast,
     bitmap_icon_antenna,
     bitmap_icon_lock_closed,
     bitmap_icon_go_back
@@ -311,6 +332,7 @@ const unsigned char *other_submenu_icons[other_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_rfid_chip,
     bitmap_icon_satellite,
     bitmap_icon_dot_matrix,
+    bitmap_icon_bell,
     bitmap_icon_go_back
 };
 
@@ -340,12 +362,15 @@ const unsigned char *rfid_submenu_icons[rfid_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_kill,
     bitmap_icon_flash,
     bitmap_icon_devil,
+    bitmap_icon_dot_matrix,
     bitmap_icon_go_back
 };
 
 const unsigned char *gps_submenu_icons[gps_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_satellite,
     bitmap_icon_satellite_dish,
+    bitmap_icon_chart_dot,
+    bitmap_icon_follow,
     bitmap_icon_go_back
 };
 
@@ -366,6 +391,7 @@ const unsigned char *games_submenu_icons[games_NUM_SUBMENU_ITEMS] = {
 const unsigned char *ir_submenu_icons[ir_NUM_SUBMENU_ITEMS] = {
     bitmap_icon_led,
     bitmap_icon_list,
+    bitmap_icon_remote_control,
     bitmap_icon_remote_control,
     bitmap_icon_go_back
 };
@@ -431,42 +457,85 @@ static void layoutPagedFooterButtons() {
         pagedPageBtnLabel(), FeatureUI::ButtonStyle::Secondary, false};
 }
 
+static void drawD01Chevron(int16_t cx, int16_t cy, int8_t dirX, int8_t dirY,
+                           uint16_t col) {
+  if (dirX < 0) {
+    // Left arrow '←'
+    tft.drawLine(cx - 4, cy, cx + 4, cy, col);
+    tft.drawLine(cx - 4, cy + 1, cx + 4, cy + 1, col);
+    tft.drawLine(cx - 4, cy, cx - 1, cy - 3, col);
+    tft.drawLine(cx - 4, cy + 1, cx - 1, cy + 4, col);
+  } else if (dirX > 0) {
+    // Right chevron '>'
+    tft.drawLine(cx - 2, cy - 4, cx + 2, cy, col);
+    tft.drawLine(cx + 2, cy, cx - 2, cy + 4, col);
+    tft.drawLine(cx - 1, cy - 4, cx + 3, cy, col);
+    tft.drawLine(cx + 3, cy, cx - 1, cy + 4, col);
+  } else if (dirY < 0) {
+    // Up chevron '∧'
+    tft.drawLine(cx - 4, cy + 2, cx, cy - 2, col);
+    tft.drawLine(cx, cy - 2, cx + 4, cy + 2, col);
+    tft.drawLine(cx - 4, cy + 3, cx, cy - 1, col);
+    tft.drawLine(cx, cy - 1, cx + 4, cy + 3, col);
+  } else if (dirY > 0) {
+    // Down chevron '∨'
+    tft.drawLine(cx - 4, cy - 2, cx, cy + 2, col);
+    tft.drawLine(cx, cy + 2, cx + 4, cy - 2, col);
+    tft.drawLine(cx - 4, cy - 1, cx, cy + 3, col);
+    tft.drawLine(cx, cy + 3, cx + 4, cy - 1, col);
+  }
+}
+
 static void drawPagedFooterButtons() {
+    // NÁVRH 01 Paged Submenu Footer (ESP32-DIV-Design-01.pdf 024, 025):
+    // Top hairline, left '← Main Menu', center vertical divider, right 'Next >' / '< Prev'.
     layoutPagedFooterButtons();
     const int y = pagedNavRowY();
-    const int rowH = 28;
-    const int iconSize = 16;
-    tft.fillRect(0, y, tft.width(), rowH, UI_BG);
+    const int rowH = 29;
+    const int mid = tft.width() / 2;
+    tft.fillRect(0, y - 1, tft.width(), rowH + 1, UI_BG);
+    tft.drawFastHLine(0, y - 1, tft.width(), UI_LINE);
+    tft.drawFastVLine(mid, y + 5, rowH - 10, UI_LINE);
 
-    tft.setTextDatum(TL_DATUM);
+    if (s_pagedFooterFocus == 0) {
+        tft.fillRoundRect(4, y + 2, mid - 8, rowH - 4, 6, UI_FOCUS_BG);
+        tft.drawRoundRect(4, y + 2, mid - 8, rowH - 4, 6, UI_ACCENT);
+    }
+    if (s_pagedFooterFocus == 1) {
+        tft.fillRoundRect(mid + 4, y + 2, mid - 8, rowH - 4, 6, UI_FOCUS_BG);
+        tft.drawRoundRect(mid + 4, y + 2, mid - 8, rowH - 4, 6, UI_ACCENT);
+    }
+
     tft.setTextFont(2);
     tft.setTextSize(1);
-    // Font 2 is ~16px; center icon + text on the same midline within the row.
-    const int textH = 16;
-    const int iconY = y + (rowH - iconSize) / 2;
-    const int textY = y + (rowH - textH) / 2;
 
     {
-        const uint16_t color = (s_pagedFooterFocus == 0) ? UI_ICON : UI_TEXT;
-        tft.setTextColor(color, UI_BG);
-        tft.drawBitmap(10, iconY, bitmap_icon_go_back, iconSize, iconSize, color);
-        tft.setCursor(30, textY);
-        tft.print("Main Menu");
+        const uint16_t bg = (s_pagedFooterFocus == 0) ? UI_FOCUS_BG : UI_BG;
+        const uint16_t fg = (s_pagedFooterFocus == 0) ? UI_ACCENT : UI_TEXT;
+        drawD01Chevron(16, y + rowH / 2, -1, 0, UI_ACCENT);
+        tft.setTextDatum(ML_DATUM);
+        tft.setTextColor(fg, bg);
+        tft.drawString(tr("Main Menu"), 28, y + rowH / 2, 2);
     }
 
     {
-        const uint16_t color = (s_pagedFooterFocus == 1) ? UI_ICON : UI_TEXT;
-        const char* label = pagedPageBtnLabel();
-        const int gap = 4;
-        const int textW = tft.textWidth(label);
-        // Right-aligned group: [label][gap][icon] — same vertical midline.
-        const int iconX = tft.width() - 10 - iconSize;
-        const int textX = iconX - gap - textW;
-        tft.setTextColor(color, UI_BG);
-        tft.setCursor(textX, textY);
-        tft.print(label);
-        tft.drawBitmap(iconX, iconY, pagedPageBtnIcon(), iconSize, iconSize, color);
+        const bool isNext = (*pagedSubmenuPage() == 0);
+        const uint16_t bg = (s_pagedFooterFocus == 1) ? UI_FOCUS_BG : UI_BG;
+        const uint16_t fg = (s_pagedFooterFocus == 1) ? UI_ACCENT : UI_TEXT;
+        tft.setTextColor(fg, bg);
+        if (isNext) {
+            tft.setTextDatum(MR_DATUM);
+            tft.drawString(tr("Next Page"), tft.width() - 24, y + rowH / 2, 2);
+            drawD01Chevron(tft.width() - 14, y + rowH / 2, 1, 0,
+                           (s_pagedFooterFocus == 1) ? UI_ACCENT : UI_DIM_TEXT);
+        } else {
+            drawD01Chevron(mid + 14, y + rowH / 2, -1, 0,
+                           (s_pagedFooterFocus == 1) ? UI_ACCENT : UI_DIM_TEXT);
+            tft.setTextDatum(ML_DATUM);
+            tft.drawString(tr("Prev Page"), mid + 24, y + rowH / 2, 2);
+        }
     }
+    tft.setTextDatum(TL_DATUM);
 }
 
 static void applyWifiSubmenuPage() {
@@ -701,7 +770,14 @@ static const char* compactTouchNavKey(const char* label) {
     {"Prev", "@nav.prev"},       {"Next", "@nav.next"},
     {"View", "@nav.view"},       {"Back", "@nav.back"},
     {"Exit", "@nav.exit"},       {"Open", "@nav.open"},
-    {"Refresh", "@nav.refresh"},
+    {"Refresh", "@nav.refresh"}, {"Reload", "@nav.refresh"},
+    {"Start", "@nav.start"},     {"Stop", "@nav.stop"},
+    {"Save", "@nav.save"},       {"Send", "@nav.send"},
+    {"Toggle", "@nav.toggle"},   {"Auto", "@nav.auto"},
+    {"Clear", "@nav.clear"},     {"Pause", "@nav.pause"},
+    {"Play", "@nav.play"},       {"Run", "@nav.run"},
+    {"Delete", "@nav.delete"},   {"Del", "@nav.delete"},
+    {"Cancel", "@nav.cancel"},
   };
   for (const NavKey& key : keys) {
     if (strcmp(label, key.source) == 0) return key.compact;
@@ -719,66 +795,66 @@ static String fitTouchNavLabel(const char* label, int maxWidth) {
   if (!label || !label[0]) {
     return String();
   }
-  // Translate before measuring.  The old order measured the translated width
-  // through LocalizedTFT but then shortened the English lookup key itself,
-  // producing labels such as "Res..." and "Nex..." in non-English UIs.
   String out = tr(compactTouchNavKey(label));
-  if (tft.textWidth(out) <= maxWidth) {
+  if (tft.textWidth(out, 1) <= maxWidth) {
     return out;
   }
-
-  // Generated Unicode labels are pre-rendered as complete bitmaps.  The
-  // compact navigation translations above are deliberately short enough for
-  // one cell; keeping the exact string preserves its bitmap lookup.
-  UnicodeTextMetrics unicodeMetrics;
-  if (unicodeTextMetrics(out.c_str(), unicodeMetrics)) {
-    return out;
-  }
-
-  while (out.length() > 1 && tft.textWidth(out + "...") > maxWidth) {
+  while (out.length() > 1 && tft.textWidth(out + "…", 1) > maxWidth) {
     removeLastUtf8CodePoint(out);
   }
-  return out + "...";
+  return out + "…";
 }
 
 static void drawTouchNavBar() {
-  static const unsigned char* kIcons[5] = {
-    bitmap_icon_LEFT,
-    bitmap_icon_DOWN,
-    bitmap_icon_go_back,
-    bitmap_icon_UP,
-    bitmap_icon_RIGHT,
-  };
-  constexpr int kIconSize = 16;
-
+  // NÁVRH 01 5-zone bottom touch navigation bar (ESP32-DIV-Design-01.pdf 012, 013, 042):
+  // Recessed slate strip, top hairline, 4 short vertical dividers, crisp vector icons.
   const int barY = tft.height() - TOUCH_NAV_BAR_H;
   const int barH = TOUCH_NAV_BAR_H;
   const int barW = tft.width();
 
   layoutTouchNavBtns();
 
-  tft.fillRect(0, barY, barW, barH, UI_FG);
+  tft.fillRect(0, barY, barW, barH, UI_LABLE);
   tft.drawFastHLine(0, barY, barW, UI_LINE);
 
   for (int i = 0; i < 5; ++i) {
     const auto& b = s_touchNavBtns[i];
     if (i > 0) {
-      tft.drawFastVLine(b.x, barY + 3, barH - 6, UI_LINE);
+      tft.drawFastVLine(b.x, barY + 5, barH - 10, UI_LINE);
     }
+
+    const int cx = b.x + b.w / 2;
+    const int cy = b.y + b.h / 2;
 
     if (s_touchNavLabels[i] && s_touchNavLabels[i][0]) {
       tft.setTextDatum(MC_DATUM);
-      const uint16_t txtColor = (i == 2) ? UI_ICON : UI_TEXT;
-      tft.setTextColor(txtColor, UI_FG);
-      const String fit = fitTouchNavLabel(s_touchNavLabels[i], b.w - 8);
-      tft.drawString(fit, b.x + b.w / 2, b.y + b.h / 2, 1);
+      uint16_t txtColor = (i == 2) ? UI_ACCENT : UI_TEXT;
+      if (strcmp(s_touchNavLabels[i], "Delete") == 0 ||
+          strcmp(s_touchNavLabels[i], "Del") == 0) {
+        txtColor = D01_CORAL;
+      }
+      tft.setTextColor(txtColor, UI_LABLE);
+      const String fit = fitTouchNavLabel(s_touchNavLabels[i], b.w - 6);
+      tft.drawString(fit, cx, cy, 1);
     } else {
-      const int ix = b.x + (b.w - kIconSize) / 2;
-      const int iy = b.y + (b.h - kIconSize) / 2;
       const bool inactiveSlot = s_touchNavLabelsConfigured && !s_touchNavLabels[i];
-      const unsigned char* icon = inactiveSlot ? bitmap_icon_dots : kIcons[i];
-      const uint16_t iconColor = inactiveSlot ? LIGHT_GRAY : ((i == 2) ? UI_ICON : UI_TEXT);
-      tft.drawBitmap(ix, iy, icon, kIconSize, kIconSize, iconColor);
+      if (inactiveSlot) {
+        tft.fillCircle(cx - 4, cy, 1, UI_LINE);
+        tft.fillCircle(cx,     cy, 1, UI_LINE);
+        tft.fillCircle(cx + 4, cy, 1, UI_LINE);
+      } else {
+        const uint16_t col = (i == 2) ? UI_ACCENT : UI_TEXT;
+        switch (i) {
+          case 0: drawD01Chevron(cx, cy, -1, 0, col); break;
+          case 1: drawD01Chevron(cx, cy, 0, 1, col); break;
+          case 2:
+            tft.drawRoundRect(cx - 5, cy - 5, 11, 11, 3, col);
+            tft.fillCircle(cx, cy, 2, col);
+            break;
+          case 3: drawD01Chevron(cx, cy, 0, -1, col); break;
+          case 4: drawD01Chevron(cx, cy, 1, 0, col); break;
+        }
+      }
     }
   }
 
@@ -789,6 +865,7 @@ static void drawTouchNavBar() {
 }
 
 void maintainTouchNavBar() {
+  PowerAndScreen::serviceBackgroundCapture();
 #if TOUCH_BUTTON_CUE_ENABLED
   if (!touchButtonInputEnabled || !feature_active || touchButtonCueDrawn) {
     return;
@@ -908,6 +985,7 @@ bool isTouchNavButtonPressedEdge(int buttonPin) {
 }
 
 bool isButtonPressedEdge(int buttonPin) {
+  PowerAndScreen::serviceBackgroundCapture();
 #if HAS_PCF8574_BUTTONS
   static uint32_t s_lastAcceptedEdgeMs[8] = {};
   const int idx = buttonPin % 8;
@@ -936,6 +1014,7 @@ bool isButtonPressedEdge(int buttonPin) {
 }
 
 bool featureExitButtonPressed() {
+  PowerAndScreen::serviceBackgroundCapture();
   return isButtonPressed(BTN_SELECT);
 }
 
@@ -963,6 +1042,7 @@ static void runBleDuckyFeature() {
   }
 
   Ducky::exit();
+  current_submenu_index = 2;
   if (feature_exit_requested) {
       in_sub_menu = true;
       is_main_menu = false;
@@ -977,41 +1057,195 @@ static void runBleDuckyFeature() {
 #endif
 }
 
+static void runMacroPadFeature() {
+  pauseBackgroundRadioTasks();
+  in_sub_menu = true;
+  feature_active = true;
+  feature_exit_requested = false;
+  MacroPad::setup();
+  while (!feature_exit_requested) {
+    MacroPad::loop();
+  }
+  MacroPad::exit();
+  current_submenu_index = 4;
+  in_sub_menu = true;
+  is_main_menu = false;
+  submenu_initialized = false;
+  feature_active = false;
+  feature_exit_requested = false;
+  setTouchButtonInputEnabled(false);
+  resetTouchNavHeldState();
+  displaySubmenu();
+  delay(180);
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+}
+
+static void runWifiWaterfallFeature() {
+  in_sub_menu = true;
+  feature_active = true;
+  feature_exit_requested = false;
+  WifiWaterfall::setup();
+  while (!feature_exit_requested) {
+    WifiWaterfall::loop();
+  }
+  WifiWaterfall::shutdown();
+  in_sub_menu = true;
+  is_main_menu = false;
+  submenu_initialized = false;
+  feature_active = false;
+  feature_exit_requested = false;
+  setTouchButtonInputEnabled(false);
+  resetTouchNavHeldState();
+  displaySubmenu();
+  delay(180);
+  while (isButtonPressed(BTN_SELECT)) delay(10);
+}
+
 float currentBatteryVoltage = readBatteryVoltage();
 unsigned long last_interaction_time = 0;
 
 int last_menu_index = -1;
 bool menu_initialized = false;
 
-const int COLUMN_WIDTH = 120;
+const int COLUMN_WIDTH = 116;
 const int X_OFFSET_LEFT = 10;
 const int X_OFFSET_RIGHT = X_OFFSET_LEFT + COLUMN_WIDTH;
-const int Y_START = 30;
-const int Y_SPACING = 75;
+const int Y_START = 28;
+const int Y_SPACING = 71;
+static constexpr int MENU_CARD_W = 104;
+static constexpr int MENU_CARD_H = 62;
 
 void displayOtherMenuGrid();
 void displayPagedSubmenu();
+
+static uint16_t submenuCategoryIconColor() {
+    const uint16_t mintCol = (UI.bg == BG_Light) ? D01_MINT_LIGHT : D01_MINT;
+    switch (current_menu_index) {
+        case 0: return mintCol;      // WiFi
+        case 1: return D01_VIOLET;   // 2.4 GHz
+        case 2:
+            if (other_layer == OTHER_LAYER_IR) return D01_AMBER;
+            if (other_layer == OTHER_LAYER_RFID) return D01_BLUE;
+            if (other_layer == OTHER_LAYER_GPS) return mintCol;
+            if (other_layer == OTHER_LAYER_GAMES) return D01_VIOLET;
+            return D01_AMBER;
+        case 4: return D01_BLUE;     // Bluetooth
+        case 5: return D01_PINK;     // SubGHz
+        case 6: return mintCol;      // Tools
+        default: return UI_ACCENT;
+    }
+}
+
+static void drawOtherGridVectorIcon(int slot, int16_t cx, int16_t y, uint16_t col) {
+    // NÁVRH 01 multi-color vector icons for Další (ESP32-DIV-Design-01.pdf 004):
+    switch (slot) {
+        case 0: // IR Remote (amber remote + top waves)
+            tft.drawRoundRect(cx - 6, y + 7, 12, 16, 3, col);
+            tft.fillCircle(cx, y + 11, 2, col);
+            tft.fillRect(cx - 3, y + 16, 2, 2, col);
+            tft.fillRect(cx + 1, y + 16, 2, 2, col);
+            tft.drawLine(cx - 4, y + 4, cx, y + 2, col);
+            tft.drawLine(cx, y + 2, cx + 4, y + 4, col);
+            break;
+        case 1: // RFID/NFC (sky-blue contactless card + waves)
+            tft.drawRoundRect(cx - 10, y + 5, 14, 15, 2, col);
+            tft.drawRoundRect(cx - 7, y + 9, 5, 5, 1, col);
+            tft.drawLine(cx + 6, y + 8, cx + 8, y + 12, col);
+            tft.drawLine(cx + 8, y + 12, cx + 6, y + 16, col);
+            tft.drawLine(cx + 9, y + 6, cx + 11, y + 12, col);
+            tft.drawLine(cx + 11, y + 12, cx + 9, y + 18, col);
+            break;
+        case 2: // GPS (mint orbital satellite)
+            tft.drawRoundRect(cx - 3, y + 9, 7, 7, 1, col);
+            tft.drawRect(cx - 11, y + 10, 7, 5, col);
+            tft.drawRect(cx + 5, y + 10, 7, 5, col);
+            tft.drawLine(cx, y + 16, cx, y + 20, col);
+            tft.drawLine(cx - 3, y + 21, cx + 3, y + 21, col);
+            break;
+        case 3: // Games (violet modern gamepad)
+            tft.drawRoundRect(cx - 11, y + 6, 22, 14, 5, col);
+            tft.fillRect(cx - 7, y + 12, 5, 2, col);
+            tft.fillRect(cx - 5, y + 10, 2, 6, col);
+            tft.fillCircle(cx + 4, y + 14, 1, col);
+            tft.fillCircle(cx + 7, y + 11, 1, col);
+            break;
+        case 4: // Favorites (amber star badge)
+            tft.fillTriangle(cx, y + 3, cx - 4, y + 14, cx + 4, y + 14, col);
+            tft.fillTriangle(cx - 9, y + 9, cx + 9, y + 9, cx, y + 17, col);
+            tft.fillTriangle(cx, y + 13, cx - 6, y + 21, cx, y + 17, col);
+            tft.fillTriangle(cx, y + 13, cx + 6, y + 21, cx, y + 17, col);
+            break;
+        case 5: // Main Menu (mint left arrow in rounded badge)
+        default:
+            tft.drawRoundRect(cx - 10, y + 4, 20, 17, 5, col);
+            drawD01Chevron(cx, y + 12, -1, 0, col);
+            break;
+    }
+}
 
 // Last submenu item ("Back to Main Menu") is pinned to the bottom of the screen.
 static int submenuItemY(int index) {
     if (active_submenu_size > 0 && index == active_submenu_size - 1) {
         return tft.height() - 30;
     }
-    if (current_menu_index == 2 && other_layer == OTHER_LAYER_GAMES) {
-        return 28 + index * 25;
+    if (active_submenu_size >= 10) {
+        return 26 + index * 26;
     }
     return 30 + index * 30;
 }
 
 static int submenuItemHeight() {
-    return (current_menu_index == 2 && other_layer == OTHER_LAYER_GAMES) ? 23 : 28;
+    return (active_submenu_size >= 10) ? 24 : 28;
+}
+
+static void drawD01SubmenuRow(int index, int yPos, int rowH, bool focused,
+                              bool isBack, bool showBottomDivider) {
+    // NÁVRH 01 List Row (ESP32-DIV-Design-01.pdf 005, 008, 024, 071, 079):
+    // No "| " prefix; rounded teal/mint focus pill with accent border;
+    // category-colored left icon; right '>' chevron; hairline divider.
+    tft.fillRect(0, yPos - 1, tft.width(), rowH + 2, UI_BG);
+
+    if (isBack) {
+        tft.drawFastHLine(0, yPos - 1, tft.width(), UI_LINE);
+        const uint16_t bg = focused ? UI_FOCUS_BG : UI_BG;
+        const uint16_t fg = focused ? UI_ACCENT : UI_TEXT;
+        if (focused) {
+            tft.fillRoundRect(6, yPos + 2, tft.width() - 12, rowH - 3, 6, UI_FOCUS_BG);
+            tft.drawRoundRect(6, yPos + 2, tft.width() - 12, rowH - 3, 6, UI_ACCENT);
+        }
+        drawD01Chevron(18, yPos + rowH / 2, -1, 0, UI_ACCENT);
+        tft.setTextDatum(ML_DATUM);
+        tft.setTextColor(fg, bg);
+        const char* backLbl = (current_menu_index == 2 && other_layer != OTHER_LAYER_HOME)
+            ? "Back" : active_submenu_items[index];
+        tft.drawString(tr(backLbl), 34, yPos + rowH / 2, 2);
+        tft.setTextDatum(TL_DATUM);
+        return;
+    }
+
+    const uint16_t bg = focused ? UI_FOCUS_BG : UI_BG;
+    const uint16_t fg = focused ? UI_ACCENT : UI_TEXT;
+    const uint16_t ic = focused ? UI_ACCENT : submenuCategoryIconColor();
+
+    if (focused) {
+        tft.fillRoundRect(6, yPos, tft.width() - 12, rowH - 1, 6, UI_FOCUS_BG);
+        tft.drawRoundRect(6, yPos, tft.width() - 12, rowH - 1, 6, UI_ACCENT);
+    } else if (showBottomDivider) {
+        tft.drawFastHLine(14, yPos + rowH - 1, tft.width() - 28, UI_LINE);
+    }
+
+    const int iconY = yPos + (rowH - 16) / 2;
+    tft.drawBitmap(14, iconY, active_submenu_icons[index], 16, 16, ic);
+    tft.setTextDatum(ML_DATUM);
+    tft.setTextColor(fg, bg);
+    tft.drawString(tr(active_submenu_items[index]), 38, yPos + (rowH - 1) / 2, 2);
+    tft.setTextDatum(TL_DATUM);
+
+    drawD01Chevron(tft.width() - 16, yPos + (rowH - 1) / 2, 1, 0,
+                   focused ? UI_ACCENT : UI_DIM_TEXT);
 }
 
 void displaySubmenu() {
-    // A menu is a hard lifecycle boundary.  Stop every asynchronous cue
-    // before repainting the idle battery pattern so a feature task cannot
-    // overwrite it a few milliseconds later (the former "two LEDs stuck"
-    // symptom after SubGHz was one manifestation of that race).
     featureFeedbackStop();
     soundStop();
     setTouchButtonInputEnabled(false);
@@ -1032,6 +1266,7 @@ void displaySubmenu() {
 
     tft.setTextFont(2);
     tft.setTextSize(1);
+    const int rowH = submenuItemHeight();
 
     if (!submenu_initialized) {
         tft.fillScreen(UI_BG);
@@ -1039,46 +1274,24 @@ void displaySubmenu() {
         for (int i = 0; i < active_submenu_size; i++) {
             const int yPos = submenuItemY(i);
             const bool isBack = (i == active_submenu_size - 1);
-
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, yPos, active_submenu_icons[i], 16, 16, UI_TEXT);
-            tft.setCursor(30, yPos);
-            if (!isBack) {
-                tft.print("| ");
-            }
-            tft.print(active_submenu_items[i]);
+            const bool showDiv = (!isBack && i < active_submenu_size - 2);
+            drawD01SubmenuRow(i, yPos, rowH, i == current_submenu_index, isBack, showDiv);
         }
 
         submenu_initialized = true;
-        last_submenu_index = -1;
-    }
-
-    if (last_submenu_index != current_submenu_index) {
-        if (last_submenu_index >= 0) {
-            const int prev_yPos = submenuItemY(last_submenu_index);
+        last_submenu_index = current_submenu_index;
+    } else if (last_submenu_index != current_submenu_index) {
+        if (last_submenu_index >= 0 && last_submenu_index < active_submenu_size) {
+            const int prevY = submenuItemY(last_submenu_index);
             const bool prevBack = (last_submenu_index == active_submenu_size - 1);
-
-            tft.fillRect(0, prev_yPos, tft.width(), submenuItemHeight(), UI_BG);
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
-            tft.setCursor(30, prev_yPos);
-            if (!prevBack) {
-                tft.print("| ");
-            }
-            tft.print(active_submenu_items[last_submenu_index]);
+            const bool prevDiv = (!prevBack && last_submenu_index < active_submenu_size - 2);
+            drawD01SubmenuRow(last_submenu_index, prevY, rowH, false, prevBack, prevDiv);
         }
 
-        const int new_yPos = submenuItemY(current_submenu_index);
+        const int newY = submenuItemY(current_submenu_index);
         const bool newBack = (current_submenu_index == active_submenu_size - 1);
-
-        tft.fillRect(0, new_yPos, tft.width(), submenuItemHeight(), UI_BG);
-        tft.setTextColor(UI_ICON, UI_BG);
-        tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
-        tft.setCursor(30, new_yPos);
-        if (!newBack) {
-            tft.print("| ");
-        }
-        tft.print(active_submenu_items[current_submenu_index]);
+        const bool newDiv = (!newBack && current_submenu_index < active_submenu_size - 2);
+        drawD01SubmenuRow(current_submenu_index, newY, rowH, true, newBack, newDiv);
 
         last_submenu_index = current_submenu_index;
     }
@@ -1091,42 +1304,35 @@ void displayPagedSubmenu() {
     last_menu_index = -1;
 
     const int featureCount = pagedFeatureCount();
+    constexpr int rowH = 28;
     tft.setTextFont(2);
     tft.setTextSize(1);
 
     if (!submenu_initialized) {
         tft.fillScreen(UI_BG);
+        if (current_submenu_index == pagedBackBtnIndex()) s_pagedFooterFocus = 0;
+        else if (current_submenu_index == pagedPageBtnIndex()) s_pagedFooterFocus = 1;
+        else s_pagedFooterFocus = -1;
+
         for (int i = 0; i < featureCount; i++) {
             const int yPos = 30 + i * 30;
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, yPos, active_submenu_icons[i], 16, 16, UI_TEXT);
-            tft.setCursor(30, yPos);
-            tft.print("| ");
-            tft.print(active_submenu_items[i]);
+            drawD01SubmenuRow(i, yPos, rowH, i == current_submenu_index, false,
+                              i < featureCount - 1);
         }
         drawPagedFooterButtons();
         submenu_initialized = true;
-        last_submenu_index = -1;
-        s_pagedFooterFocus = -1;
-    }
-
-    if (last_submenu_index != current_submenu_index) {
+        last_submenu_index = current_submenu_index;
+    } else if (last_submenu_index != current_submenu_index) {
         if (last_submenu_index >= 0 && last_submenu_index < featureCount) {
-            const int prev_yPos = 30 + last_submenu_index * 30;
-            tft.setTextColor(UI_TEXT, UI_BG);
-            tft.drawBitmap(10, prev_yPos, active_submenu_icons[last_submenu_index], 16, 16, UI_TEXT);
-            tft.setCursor(30, prev_yPos);
-            tft.print("| ");
-            tft.print(active_submenu_items[last_submenu_index]);
+            const int prevY = 30 + last_submenu_index * 30;
+            drawD01SubmenuRow(last_submenu_index, prevY, rowH, false, false,
+                              last_submenu_index < featureCount - 1);
         }
 
         if (current_submenu_index >= 0 && current_submenu_index < featureCount) {
-            const int new_yPos = 30 + current_submenu_index * 30;
-            tft.setTextColor(UI_ICON, UI_BG);
-            tft.drawBitmap(10, new_yPos, active_submenu_icons[current_submenu_index], 16, 16, UI_ICON);
-            tft.setCursor(30, new_yPos);
-            tft.print("| ");
-            tft.print(active_submenu_items[current_submenu_index]);
+            const int newY = 30 + current_submenu_index * 30;
+            drawD01SubmenuRow(current_submenu_index, newY, rowH, true, false,
+                              current_submenu_index < featureCount - 1);
             s_pagedFooterFocus = -1;
         } else if (current_submenu_index == pagedBackBtnIndex()) {
             s_pagedFooterFocus = 0;
@@ -1151,75 +1357,51 @@ void displayOtherMenuGrid() {
     menu_initialized = false;
     last_menu_index = -1;
 
+    const uint16_t mintCol = (UI.bg == BG_Light) ? D01_MINT_LIGHT : D01_MINT;
+    const uint16_t slotColors[other_NUM_SUBMENU_ITEMS] = {
+        D01_AMBER,   // IR Remote
+        D01_BLUE,    // RFID/NFC
+        mintCol,     // GPS
+        D01_VIOLET,  // Games
+        D01_AMBER,   // Favorites
+        mintCol      // Main Menu
+    };
+
+    auto drawOtherTile = [&](int idx, bool focused) {
+        const char** items = otherHomeItems();
+        const int column = idx % OTHER_GRID_COLS;
+        const int row = idx / OTHER_GRID_COLS;
+        const int xPos = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
+        const int yPos = Y_START + row * Y_SPACING;
+        const uint16_t bg = focused ? UI_FOCUS_BG : UI_FG;
+        const uint16_t fg = focused ? UI_ACCENT : UI_TEXT;
+        const uint16_t ic = focused ? UI_ACCENT : slotColors[idx];
+
+        drawArmoredMenuPanel(xPos, yPos, MENU_CARD_W, MENU_CARD_H, focused, false);
+        drawOtherGridVectorIcon(idx, xPos + MENU_CARD_W / 2, yPos + 7, ic);
+
+        tft.setTextDatum(MC_DATUM);
+        tft.setTextColor(fg, bg);
+        tft.drawString(tr(items[idx]), xPos + MENU_CARD_W / 2, yPos + 45, 2);
+        tft.setTextDatum(TL_DATUM);
+    };
+
     tft.setTextFont(2);
+    const int itemCount = otherHomeCount();
+    if (current_submenu_index >= itemCount) current_submenu_index = 0;
 
     if (!other_menu_grid_initialized) {
         drawGhostFleetWallpaper();
-
-        const int itemCount = otherHomeCount();
-        const char** items = otherHomeItems();
-        const unsigned char** icons = otherHomeIcons();
         for (int i = 0; i < itemCount; i++) {
-            int column = i % OTHER_GRID_COLS;
-            int row = i / OTHER_GRID_COLS;
-            int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-            int y_position = Y_START + row * Y_SPACING;
-
-            drawArmoredMenuPanel(x_position, y_position, 100, 60, false, false);
-            tft.drawBitmap(x_position + 42, y_position + 10, icons[i], 16, 16, UI_ICON);
-
-            tft.setTextColor(UI_TEXT, UI_FG);
-            int textWidth = tft.textWidth(items[i]);
-            int textX = x_position + (100 - textWidth) / 2;
-            int textY = y_position + 30;
-            tft.setCursor(textX, textY);
-            tft.print(items[i]);
+            drawOtherTile(i, i == current_submenu_index);
         }
-
         other_menu_grid_initialized = true;
-        last_other_menu_index = -1;
-    }
-
-    if (last_other_menu_index != current_submenu_index) {
-        const int itemCount = otherHomeCount();
-        const char** items = otherHomeItems();
-        const unsigned char** icons = otherHomeIcons();
-        if (current_submenu_index >= itemCount) current_submenu_index = 0;
-        for (int i = 0; i < itemCount; i++) {
-            int column = i % OTHER_GRID_COLS;
-            int row = i / OTHER_GRID_COLS;
-            int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-            int y_position = Y_START + row * Y_SPACING;
-
-            if (i == last_other_menu_index) {
-                drawArmoredMenuPanel(x_position, y_position, 100, 60, false, false);
-                tft.setTextColor(UI_TEXT, UI_FG);
-                tft.drawBitmap(x_position + 42, y_position + 10,
-                               icons[last_other_menu_index], 16, 16, UI_ICON);
-                int textWidth = tft.textWidth(items[last_other_menu_index]);
-                int textX = x_position + (100 - textWidth) / 2;
-                int textY = y_position + 30;
-                tft.setCursor(textX, textY);
-                tft.print(items[last_other_menu_index]);
-            }
+        last_other_menu_index = current_submenu_index;
+    } else if (last_other_menu_index != current_submenu_index) {
+        if (last_other_menu_index >= 0 && last_other_menu_index < itemCount) {
+            drawOtherTile(last_other_menu_index, false);
         }
-
-        int column = current_submenu_index % OTHER_GRID_COLS;
-        int row = current_submenu_index / OTHER_GRID_COLS;
-        int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-        int y_position = Y_START + row * Y_SPACING;
-
-        drawArmoredMenuPanel(x_position, y_position, 100, 60, true, false);
-
-        tft.setTextColor(UI_ICON, UI_FG);
-        tft.drawBitmap(x_position + 42, y_position + 10, icons[current_submenu_index],
-                       16, 16, SELECTED_ICON_COLOR);
-        int textWidth = tft.textWidth(items[current_submenu_index]);
-        int textX = x_position + (100 - textWidth) / 2;
-        int textY = y_position + 30;
-        tft.setCursor(textX, textY);
-        tft.print(items[current_submenu_index]);
-
+        drawOtherTile(current_submenu_index, true);
         last_other_menu_index = current_submenu_index;
     }
 
@@ -1236,96 +1418,62 @@ void displayMenu() {
   neopixelShowAccentIdle();
   applyThemeToPalette(settings().theme);
 
-  // Foreground features latch both automatic scanners off before touching
-  // Wi-Fi, BLE or the shared SPI bus. Resume only at the real main menu;
-  // doing it in individual exit handlers created transition races while
-  // SD/CC1101/PN532 pins were still being restored.
   if (!feature_active && !in_sub_menu) {
     (void)resumeBackgroundRadioTasksAtMainMenu();
   }
 
-const uint16_t icon_colors[NUM_MENU_ITEMS] = {
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON,
-  UI_ICON
-};
+  // NÁVRH 01 multi-color icon palette (ESP32-DIV-Design-01.pdf 001):
+  const uint16_t mintCol = (UI.bg == BG_Light) ? D01_MINT_LIGHT : D01_MINT;
+  const uint16_t icon_colors[NUM_MENU_ITEMS] = {
+    mintCol,     // 0: WiFi
+    D01_VIOLET,  // 1: 2.4GHz
+    D01_AMBER,   // 2: More
+    D01_BLUE,    // 3: Settings
+    D01_BLUE,    // 4: Bluetooth
+    D01_PINK,    // 5: SubGHz
+    mintCol,     // 6: Tools
+    D01_VIOLET   // 7: About
+  };
 
-    submenu_initialized = false;
-    last_submenu_index = -1;
-    other_menu_grid_initialized = false;
-    last_other_menu_index = -1;
-    tft.setTextFont(2);
+  auto drawMainTile = [&](int idx, bool focused) {
+    const int column = idx / 4;
+    const int row = idx % 4;
+    const int xPos = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
+    const int yPos = Y_START + row * Y_SPACING;
+    const uint16_t bg = focused ? UI_FOCUS_BG : UI_FG;
+    const uint16_t fg = focused ? UI_ACCENT : UI_TEXT;
+    const uint16_t ic = focused ? UI_ACCENT : icon_colors[idx];
 
-    if (!menu_initialized) {
-        drawGhostFleetWallpaper();
+    drawArmoredMenuPanel(xPos, yPos, MENU_CARD_W, MENU_CARD_H, focused, false);
+    drawMkMainMenuIcon(main_menu_icons[idx], xPos + MENU_CARD_W / 2, yPos + 7, ic);
 
-        for (int i = 0; i < NUM_MENU_ITEMS; i++) {
-            int column = i / 4;
-            int row = i % 4;
-            int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-            int y_position = Y_START + row * Y_SPACING;
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(fg, bg);
+    tft.drawString(tr(menu_items[idx]), xPos + MENU_CARD_W / 2, yPos + 45, 2);
+    tft.setTextDatum(TL_DATUM);
+  };
 
-            drawArmoredMenuPanel(x_position, y_position, 100, 60, false, false);
-            drawMkMainMenuIcon(main_menu_icons[i], x_position + 50,
-                               y_position + 5, icon_colors[i]);
+  submenu_initialized = false;
+  last_submenu_index = -1;
+  other_menu_grid_initialized = false;
+  last_other_menu_index = -1;
+  tft.setTextFont(2);
 
-            tft.setTextColor(UI_TEXT, UI_FG);
-            int textWidth = tft.textWidth(menu_items[i]);
-            int textX = x_position + (100 - textWidth) / 2;
-            int textY = y_position + 30;
-            tft.setCursor(textX, textY);
-            tft.print(menu_items[i]);
-        }
-        menu_initialized = true;
-        last_menu_index = -1;
-    }
-
-    if (last_menu_index != current_menu_index) {
-        for (int i = 0; i < NUM_MENU_ITEMS; i++) {
-            int column = i / 4;
-            int row = i % 4;
-            int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-            int y_position = Y_START + row * Y_SPACING;
-
-            if (i == last_menu_index) {
-                drawArmoredMenuPanel(x_position, y_position, 100, 60, false, false);
-                tft.setTextColor(UI_TEXT, UI_FG);
-                drawMkMainMenuIcon(main_menu_icons[last_menu_index],
-                                   x_position + 50, y_position + 5,
-                                   icon_colors[last_menu_index]);
-                int textWidth = tft.textWidth(menu_items[last_menu_index]);
-                int textX = x_position + (100 - textWidth) / 2;
-                int textY = y_position + 30;
-                tft.setCursor(textX, textY);
-                tft.print(menu_items[last_menu_index]);
-            }
-        }
-
-        int column = current_menu_index / 4;
-        int row = current_menu_index % 4;
-        int x_position = (column == 0) ? X_OFFSET_LEFT : X_OFFSET_RIGHT;
-        int y_position = Y_START + row * Y_SPACING;
-
-        drawArmoredMenuPanel(x_position, y_position, 100, 60, true, false);
-
-        tft.setTextColor(UI_ICON, UI_FG);
-        drawMkMainMenuIcon(main_menu_icons[current_menu_index],
-                           x_position + 50, y_position + 5,
-                           SELECTED_ICON_COLOR);
-        int textWidth = tft.textWidth(menu_items[current_menu_index]);
-        int textX = x_position + (100 - textWidth) / 2;
-        int textY = y_position + 30;
-        tft.setCursor(textX, textY);
-        tft.print(menu_items[current_menu_index]);
-
-        last_menu_index = current_menu_index;
-    }
-    drawStatusBar(currentBatteryVoltage, true);
+  if (!menu_initialized) {
+      drawGhostFleetWallpaper();
+      for (int i = 0; i < NUM_MENU_ITEMS; i++) {
+          drawMainTile(i, i == current_menu_index);
+      }
+      menu_initialized = true;
+      last_menu_index = current_menu_index;
+  } else if (last_menu_index != current_menu_index) {
+      if (last_menu_index >= 0 && last_menu_index < NUM_MENU_ITEMS) {
+          drawMainTile(last_menu_index, false);
+      }
+      drawMainTile(current_menu_index, true);
+      last_menu_index = current_menu_index;
+  }
+  drawStatusBar(currentBatteryVoltage, true);
 }
 
 void handleWiFiSubmenuButtons() {
@@ -1720,6 +1868,9 @@ void handleWiFiSubmenuButtons() {
                 delay(200);
             }
         }
+        if (wifi_submenu_page == 1 && current_submenu_index == 3) {
+            runWifiWaterfallFeature();
+        }
     }
 
     if (!feature_active) {
@@ -2107,6 +2258,8 @@ void handleWiFiSubmenuButtons() {
                         displaySubmenu();
                         delay(200);
                     }
+                } else if (wifi_submenu_page == 1 && current_submenu_index == 3) {
+                    runWifiWaterfallFeature();
                 }
                 break;
             }
@@ -2494,6 +2647,9 @@ void handleBluetoothSubmenuButtons() {
                 delay(200);
             }
         }
+        if (bluetooth_submenu_page == 1 && current_submenu_index == 4) {
+            runMacroPadFeature();
+        }
 
     }
 
@@ -2822,6 +2978,8 @@ void handleBluetoothSubmenuButtons() {
                         displaySubmenu();
                         delay(200);
                     }
+                } else if (bluetooth_submenu_page == 1 && current_submenu_index == 4) {
+                    runMacroPadFeature();
                 }
                 break;
             }
@@ -3731,6 +3889,8 @@ static void launchSubGhzFeatureStable(int idx) {
         case 2: SubBrute::subBruteSetup(); break;
         case 3: jammingdetector::Setup(); break;
         case 4: SavedProfile::saveSetup(); break;
+        case 5: SubGhzWaterfall::Setup(); break;
+        case 6: SubGhzPulseAnalyzer::Setup(); break;
         default:
             feature_exit_requested = true;
             break;
@@ -3743,6 +3903,8 @@ static void launchSubGhzFeatureStable(int idx) {
             case 2: SubBrute::subBruteLoop(); break;
             case 3: jammingdetector::Loop(); break;
             case 4: SavedProfile::saveLoop(); break;
+            case 5: SubGhzWaterfall::Loop(); break;
+            case 6: SubGhzPulseAnalyzer::Loop(); break;
             default: feature_exit_requested = true; break;
         }
         if (!feature_exit_requested && featureExitButtonPressed()) {
@@ -3796,12 +3958,14 @@ void handleSubGHzSubmenuButtons() {
     }
 }
 
-constexpr int TOOLS_IDX_TERMINAL = 0;
-constexpr int TOOLS_IDX_TOUCH    = 1;
-constexpr int TOOLS_IDX_SD_FILES = 2;
-constexpr int TOOLS_IDX_NRF      = 3;
-constexpr int TOOLS_IDX_PIN_LOCK = 4;
-constexpr int TOOLS_IDX_BACK     = 5;
+constexpr int TOOLS_IDX_TERMINAL   = 0;
+constexpr int TOOLS_IDX_TOUCH      = 1;
+constexpr int TOOLS_IDX_SD_FILES   = 2;
+constexpr int TOOLS_IDX_WEB_USB_SD = 3;
+constexpr int TOOLS_IDX_POWER_SCR  = 4;
+constexpr int TOOLS_IDX_NRF        = 5;
+constexpr int TOOLS_IDX_PIN_LOCK   = 6;
+constexpr int TOOLS_IDX_BACK       = 7;
 
 static void runToolsFeatureExitCleanup() {
     in_sub_menu = true;
@@ -3844,6 +4008,8 @@ static void runToolsFeature(int idx, void (*setupFn)(), void (*loopFn)()) {
     }
     if (idx == TOOLS_IDX_SD_FILES) {
         SdFileManager::shutdown();
+    } else if (idx == TOOLS_IDX_WEB_USB_SD) {
+        SdWebUsbDrive::shutdown();
     }
     runToolsFeatureExitCleanup();
 }
@@ -3858,6 +4024,12 @@ static void launchToolsFeature(int idx) {
             break;
         case TOOLS_IDX_SD_FILES:
             runToolsFeature(idx, SdFileManager::setup, SdFileManager::loop);
+            break;
+        case TOOLS_IDX_WEB_USB_SD:
+            runToolsFeature(idx, SdWebUsbDrive::setup, SdWebUsbDrive::loop);
+            break;
+        case TOOLS_IDX_POWER_SCR:
+            runToolsFeature(idx, PowerAndScreen::setup, PowerAndScreen::loop);
             break;
         case TOOLS_IDX_NRF:
             runToolsFeature(idx, NrfTuningUI::setup, NrfTuningUI::loop);
@@ -4096,19 +4268,29 @@ static void otherRfidReturnGuard() {
 }
 
 static void otherRfidPlaceholderAction(int idx) {
+    if (idx == 8) {
+        pauseBackgroundRadioTasks();
+        feature_active = true;
+        featureStartCue(FeatureFeedbackKind::Nfc, 8);
+        RfidNfc::beginGuardedSession();
+        feature_exit_requested = false;
+        setTouchButtonInputEnabled(true);
+        RfidNfc::sessionNdefStudio();
+        RfidNfc::ensureTagReadBeforeExit();
+        setTouchButtonInputEnabled(false);
+        feature_exit_requested = false;
+        nrfSupervisorInit();
+        otherRfidReturnGuard();
+        submenu_initialized = false;
+        displaySubmenu();
+        feature_active = false;
+        return;
+    }
     feature_active = true;
     if (!RfidNfc::begin()) {
         showNotification("RFID/NFC", "PN532 not found. Check SPI wiring/pins.");
         otherDismissPlaceholder();
         feature_active = false;
-        return;
-    }
-    if (!otherConfirmNfcEntry()) {
-        hideNotification();
-        feature_exit_requested = false;
-        feature_active = false;
-        submenu_initialized = false;
-        displaySubmenu();
         return;
     }
     featureStartCue(FeatureFeedbackKind::Nfc, (uint8_t)idx);
@@ -4152,15 +4334,8 @@ static void otherRfidPlaceholderAction(int idx) {
         }
         feature_exit_requested = false;
     }
-    // The PN532 may not return shared peripheral ownership after an empty NFC
-    // session. A valid tag read is the only transition verified on this board,
-    // so enforce it before nRF/SD initialization under every NFC exit path.
     RfidNfc::ensureTagReadBeforeExit();
     feature_exit_requested = false;
-    // NFC bit-bangs MOSI/MISO in the opposite direction to the nRF bus.  The
-    // NFC teardown intentionally leaves SD unmounted, so this is one atomic
-    // PN532 -> nRF validation -> SD restoration rather than the old
-    // PN532 -> SD -> nRF -> SD ownership churn.
     nrfSupervisorInit();
     otherRfidReturnGuard();
     submenu_initialized = false;
@@ -4190,6 +4365,12 @@ static void otherGpsPlaceholderAction(int idx) {
         switch (idx) {
             case 1:
                 GpsSatelliteScanner::session();
+                break;
+            case 2:
+                GpsTrackLogger::session();
+                break;
+            case 3:
+                GpsWaypointCompass::session();
                 break;
             default:
                 feature_active = false;
@@ -4257,6 +4438,7 @@ static void otherGameAction(int idx) {
         break;
     }
 
+    releaseReservedGameFrameBuffer();
     setTouchNavLabels(nullptr, nullptr, nullptr, nullptr, nullptr);
     setTouchButtonInputEnabled(false);
     feature_exit_requested = false;
@@ -4264,6 +4446,87 @@ static void otherGameAction(int idx) {
     submenu_initialized = false;
     displaySubmenu();
     feature_active = false;
+}
+
+static void runFavoritesLauncher() {
+    pauseBackgroundRadioTasks();
+    feature_active = true;
+    feature_exit_requested = false;
+    FavoritesUI::FavToolId chosen = FavoritesUI::FavToolId::WifiScanner;
+    const bool picked = FavoritesUI::runModalAndPick(chosen);
+    feature_active = false;
+    feature_exit_requested = false;
+
+    if (picked) {
+        using FT = FavoritesUI::FavToolId;
+        switch (chosen) {
+            case FT::WifiScanner:
+                feature_active = true; WifiScan::wifiscanSetup();
+                while (!feature_exit_requested && !featureExitButtonPressed()) WifiScan::wifiscanLoop();
+                WifiScan::wifiscanShutdown(); break;
+            case FT::WifiWaterfall:
+                runWifiWaterfallFeature(); break;
+            case FT::ArpScanner:
+                feature_active = true; ArpScanner::arpScannerSetup();
+                while (!feature_exit_requested && !featureExitButtonPressed()) ArpScanner::arpScannerLoop();
+                break;
+            case FT::PacketMonitor:
+                feature_active = true; PacketMonitor::ptmSetup();
+                while (!feature_exit_requested) PacketMonitor::ptmLoop();
+                PacketMonitor::ptmShutdown(); break;
+            case FT::BleScanner:
+                feature_active = true; BleScan::bleScanSetup();
+                while (!feature_exit_requested) BleScan::bleScanLoop();
+                BleScan::exit(); break;
+            case FT::BleDucky:
+                runBleDuckyFeature(); break;
+            case FT::MacroPad:
+                runMacroPadFeature(); break;
+            case FT::SubGhzWaterfall:
+                launchSubGhzFeatureStable(5); break;
+            case FT::PulseAnalyzer:
+                launchSubGhzFeatureStable(6); break;
+            case FT::SubGhzSaved:
+                launchSubGhzFeatureStable(4); break;
+            case FT::IrLearningRemote:
+                feature_active = true; IRLearningRemote::setup();
+                while (!feature_exit_requested) IRLearningRemote::loop();
+                IRLearningRemote::shutdown(); break;
+            case FT::IrUniversal:
+                feature_active = true; IRUniversalController::setup();
+                while (!feature_exit_requested) IRUniversalController::loop();
+                IRUniversalController::shutdown(); break;
+            case FT::NfcCardReader:
+                otherRfidPlaceholderAction(0); break;
+            case FT::NfcNdefStudio:
+                otherRfidPlaceholderAction(8); break;
+            case FT::GpsTrackLogger:
+                otherGpsPlaceholderAction(2); break;
+            case FT::GpsWaypointCompass:
+                otherGpsPlaceholderAction(3); break;
+            case FT::GpsSatellites:
+                otherGpsPlaceholderAction(1); break;
+            case FT::SdWebUsbDrive:
+                runToolsFeature(TOOLS_IDX_WEB_USB_SD, SdWebUsbDrive::setup, SdWebUsbDrive::loop); break;
+            case FT::PowerAndScreen:
+                runToolsFeature(TOOLS_IDX_POWER_SCR, PowerAndScreen::setup, PowerAndScreen::loop); break;
+            case FT::SdFileManager:
+                runToolsFeature(TOOLS_IDX_SD_FILES, SdFileManager::setup, SdFileManager::loop); break;
+            default: break;
+        }
+    }
+
+    feature_active = false;
+    feature_exit_requested = false;
+    setTouchButtonInputEnabled(false);
+    resetTouchNavHeldState();
+    current_menu_index = 2;
+    other_layer = OTHER_LAYER_HOME;
+    in_sub_menu = true;
+    other_menu_grid_initialized = false;
+    last_other_menu_index = -1;
+    updateActiveSubmenu();
+    displaySubmenu();
 }
 
 static void handleGamesSelection() {
@@ -4338,13 +4601,15 @@ void handleOtherSubmenuButtons() {
 
         if (other_layer == OTHER_LAYER_HOME) {
             const int action = otherHomeAction(current_submenu_index);
-            if (action == 4) {
+            if (action == 5) {
                 in_sub_menu = false;
                 feature_active = false;
                 feature_exit_requested = false;
                 displayMenu();
                 handleButtons();
                 is_main_menu = false;
+            } else if (action == 4) {
+                runFavoritesLauncher();
             } else if (action == 0) {
                 otherEnterIrMenu();
             } else if (action == 1) {
@@ -4483,6 +4748,27 @@ void handleOtherSubmenuButtons() {
                     displaySubmenu();
                     delay(200);
                 }
+            } else if (current_submenu_index == 3) {
+                current_submenu_index = 3;
+                in_sub_menu = true;
+                feature_active = true;
+                feature_exit_requested = false;
+                IRLearningRemote::setup();
+                while (current_submenu_index == 3 && !feature_exit_requested) {
+                    current_submenu_index = 3;
+                    in_sub_menu = true;
+                    IRLearningRemote::loop();
+                }
+                IRLearningRemote::shutdown();
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                setTouchButtonInputEnabled(false);
+                resetTouchNavHeldState();
+                displaySubmenu();
+                delay(180);
             }
         } else if (other_layer == OTHER_LAYER_RFID) {
             if (current_submenu_index == rfid_NUM_SUBMENU_ITEMS - 1) {
@@ -4529,8 +4815,8 @@ void handleOtherSubmenuButtons() {
                 int y_position = Y_START + row * Y_SPACING;
                 int button_x1 = x_position;
                 int button_y1 = y_position;
-                int button_x2 = x_position + 100;
-                int button_y2 = y_position + 60;
+                int button_x2 = x_position + MENU_CARD_W;
+                int button_y2 = y_position + MENU_CARD_H;
                 if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
                     touched_slot = i;
                     break;
@@ -4540,9 +4826,9 @@ void handleOtherSubmenuButtons() {
             for (int i = 0; i < active_submenu_size; i++) {
                 int yPos = submenuItemY(i);
 
-                int button_x1 = 10;
+                int button_x1 = 6;
                 int button_y1 = yPos;
-                int button_x2 = 220;
+                int button_x2 = 234;
                 int button_y2 = yPos + submenuItemHeight();
 
                 if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
@@ -4563,13 +4849,15 @@ void handleOtherSubmenuButtons() {
 
         if (other_layer == OTHER_LAYER_HOME) {
             const int action = otherHomeAction(current_submenu_index);
-            if (action == 4) {
+            if (action == 5) {
                 in_sub_menu = false;
                 feature_active = false;
                 feature_exit_requested = false;
                 displayMenu();
                 handleButtons();
                 is_main_menu = false;
+            } else if (action == 4) {
+                runFavoritesLauncher();
             } else if (action == 0) {
                 otherEnterIrMenu();
             } else if (action == 1) {
@@ -4708,6 +4996,27 @@ void handleOtherSubmenuButtons() {
                     displaySubmenu();
                     delay(200);
                 }
+            } else if (current_submenu_index == 3) {
+                current_submenu_index = 3;
+                in_sub_menu = true;
+                feature_active = true;
+                feature_exit_requested = false;
+                IRLearningRemote::setup();
+                while (current_submenu_index == 3 && !feature_exit_requested) {
+                    current_submenu_index = 3;
+                    in_sub_menu = true;
+                    IRLearningRemote::loop();
+                }
+                IRLearningRemote::shutdown();
+                in_sub_menu = true;
+                is_main_menu = false;
+                submenu_initialized = false;
+                feature_active = false;
+                feature_exit_requested = false;
+                setTouchButtonInputEnabled(false);
+                resetTouchNavHeldState();
+                displaySubmenu();
+                delay(180);
             }
         } else if (other_layer == OTHER_LAYER_RFID) {
             if (current_submenu_index == rfid_NUM_SUBMENU_ITEMS - 1) {
@@ -4760,7 +5069,7 @@ void handleAboutPage() {
   tft.setTextFont(1);
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
   tft.setCursor(12, 60);
-  tft.print("1.7.2-stable-by_MK_SIGNAL_V1.90");
+  tft.printRaw("2.1.0-navrh01-33langs (MK SIGNAL)");
 
   tft.drawFastHLine(12, 78, 216, UI_LINE);
 
@@ -4774,7 +5083,7 @@ void handleAboutPage() {
   const int blockStep = 34;
 
   auto drawAboutRow = [&](int y, const char* label, const char* value) {
-    tft.setTextColor(UI_DIM_TEXT, UI_BG);
+    tft.setTextColor(D01_BLUE, UI_BG);
     tft.setCursor(xLabel, y);
     tft.print(label);
     tft.setTextColor(UI_TEXT, UI_BG);
@@ -4783,12 +5092,12 @@ void handleAboutPage() {
   };
 
   drawAboutRow(labelY, "Board", "ESP32 DIV V2.1 by MK");
-  drawAboutRow(labelY + blockStep, "Build", "V1.90 Stable by MK SIGNAL");
+  drawAboutRow(labelY + blockStep, "Build", "V2.1 Enhanced by MK SIGNAL");
   drawAboutRow(labelY + blockStep * 2, "Source Code",
                "github.com/K-Spade/ESP32-DIV");
 
   const int creditsY = labelY + blockStep * 3;
-  tft.setTextColor(UI_DIM_TEXT, UI_BG);
+  tft.setTextColor(D01_BLUE, UI_BG);
   tft.setCursor(xLabel, creditsY);
   tft.print("Credits");
   tft.setTextColor(UI_TEXT, UI_BG);
@@ -4802,19 +5111,18 @@ void handleAboutPage() {
   tft.setCursor(xLabel, creditsY + 59);
   tft.print("netcat_0");
 
-  // The built-in font does not contain the Unicode black-heart glyph. Draw
-  // two small hearts and keep the requested English message centred.
+  // NÁVRH 01 About screen (003): mint hearts flanking centered tribute text.
   auto drawCreditHeart = [](int16_t cx, int16_t cy, uint16_t color) {
-    tft.fillCircle(cx - 3, cy - 2, 3, color);
-    tft.fillCircle(cx + 3, cy - 2, 3, color);
-    tft.fillTriangle(cx - 6, cy - 1, cx + 6, cy - 1, cx, cy + 7, color);
+    tft.fillCircle(cx - 2, cy - 2, 2, color);
+    tft.fillCircle(cx + 2, cy - 2, 2, color);
+    tft.fillTriangle(cx - 5, cy - 1, cx + 5, cy - 1, cx, cy + 5, color);
   };
   const char* thankYou = "Thank you CiferTech for your work";
-  tft.setTextColor(0xC618, UI_BG);  // light grey
+  tft.setTextColor(UI_TEXT, UI_BG);
   tft.setTextDatum(MC_DATUM);
   tft.drawString(thankYou, TFT_WIDTH / 2, 282);
-  drawCreditHeart(9, 282, 0xC618);
-  drawCreditHeart(TFT_WIDTH - 9, 282, 0xC618);
+  drawCreditHeart(11, 282, UI_ACCENT);
+  drawCreditHeart(TFT_WIDTH - 11, 282, UI_ACCENT);
   tft.setTextDatum(TL_DATUM);
 
   tft.setTextColor(UI_DIM_TEXT, UI_BG);
@@ -4983,8 +5291,8 @@ void handleButtons() {
 
                 int button_x1 = x_position;
                 int button_y1 = y_position;
-                int button_x2 = x_position + 100;
-                int button_y2 = y_position + 60;
+                int button_x2 = x_position + MENU_CARD_W;
+                int button_y2 = y_position + MENU_CARD_H;
 
                 if (x >= button_x1 && x <= button_x2 && y >= button_y1 && y <= button_y2) {
                     current_menu_index = i;
@@ -5056,12 +5364,6 @@ void setup() {
   tft.init();
   tft.setRotation(TFT_ROTATION);
 
-  // Reserve the shared indexed game surface before NFC, SD and radio stacks
-  // can fragment the internal heap.
-  if (!reserveGameFrameBuffer(tft, TFT_WIDTH, 300)) {
-    Serial.println("[games] early framebuffer reservation FAILED");
-  }
-
   ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_RESOLUTION);
   ledcAttachPin(BACKLIGHT_PIN, PWM_CHANNEL);
   setBrightness(80);
@@ -5079,9 +5381,16 @@ void setup() {
   tft.fillScreen(TFT_BLACK);
   displayLogo(MK_SIGNAL_GREEN, 450);
 
-  // Initialise touch once, before the PIN gate. The gate uses only the display,
-  // touchscreen and internal NVS, so NFC/SD/nRF hardware remains untouched.
+  // Initialise touch AND PCF8574 physical buttons BEFORE the PIN gate so
+  // physical D-pad controls work even if touchscreen calibration is off!
   setupTouchscreen();
+#if HAS_PCF8574_BUTTONS
+  if (!initPcf8574Buttons()) {
+    Serial.println("PCF8574 buttons unavailable");
+  }
+#else
+  Serial.println("PCF8574 buttons disabled for this board");
+#endif
   PinLock::bootGate();
 
   // Probe nRF hardware before the first SD.begin(). Some otherwise usable
@@ -5101,14 +5410,6 @@ void setup() {
   applyThemeToPalette(settings().theme);
   setBrightness(settings().brightness);
   nrfApplyActiveRadioSelection();
-
-#if HAS_PCF8574_BUTTONS
-  if (!initPcf8574Buttons()) {
-    Serial.println("PCF8574 buttons unavailable");
-  }
-#else
-  Serial.println("PCF8574 buttons disabled for this board");
-#endif
 
   // Both devices share I2C on the V2.1 PCB.  Initialise the PMIC only after
   // Wire/PCF setup, then initialise the real four-pixel chain on GPIO1.
@@ -5143,6 +5444,7 @@ void setup() {
 
 void loop() {
   soundPoll();
+  PowerAndScreen::pollGlobal(last_interaction_time, feature_active);
   applyThemeToPalette(settings().theme);
   handleButtons();
   updateStatusBar();

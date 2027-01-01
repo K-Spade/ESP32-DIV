@@ -9,3 +9,9 @@ namespace Ducky {
   bool active();
   void exit();
 }
+
+namespace MacroPad {
+  void setup();
+  void loop();
+  void exit();
+}

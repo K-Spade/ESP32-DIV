@@ -8,8 +8,22 @@ const uint16_t GRAY = 0x8410, BLUE = 0x001F, RED = 0xF800,
                GREEN  = 0xB721, BLACK = 0x0000, WHITE = 0xFFFF,
                LIGHT_GRAY = 0xC618, DARK_GRAY = 0x4208;
 
-// MK SIGNAL brand green: RGB(96, 252, 86), #60FC56.
-static constexpr uint16_t MK_SIGNAL_GREEN = 0x67EA;
+// NÁVRH 01 ("Midnight Mint & Slate") signature palette (240x320 RGB565).
+// Default "Zelená MK" accent: #3CE8B5 -> RGB(60, 232, 181) -> 0x3F56.
+static constexpr uint16_t MK_SIGNAL_GREEN = 0x3F56;
+
+// Multi-color semantic tokens from ESP32-DIV-Design-01.pdf:
+static constexpr uint16_t D01_MINT       = 0x3F56; // #3CE8B5 primary mint-emerald
+static constexpr uint16_t D01_MINT_LIGHT = 0x0BD8; // #0F7B60 high-contrast emerald for Light theme
+static constexpr uint16_t D01_BLUE       = 0x3DFF; // #38BDF8 sky blue (Bluetooth / Settings)
+static constexpr uint16_t D01_VIOLET     = 0xA45F; // #A78BFA lavender-violet (2.4 GHz / Games / About)
+static constexpr uint16_t D01_PINK       = 0xF396; // #F472B6 rose pink (SubGHz / PIN Lock)
+static constexpr uint16_t D01_AMBER      = 0xFD64; // #FBBF24 warm amber (More / Folders / Warnings / BAT)
+static constexpr uint16_t D01_CORAL      = 0xF38E; // #F87171 coral red (Errors / Delete / Low BAT)
+static constexpr uint16_t D01_TEAL_SEL   = 0x0945; // #0E282B focused row & card tint (Dark)
+static constexpr uint16_t D01_LIGHT_SEL  = 0xDF5D; // #DCF0EA focused row & card tint (Light)
+static constexpr uint16_t D01_DIM_DARK   = 0x7C95; // #7F93AA secondary label slate (Dark)
+static constexpr uint16_t D01_DIM_LIGHT  = 0x5B70; // #586B80 secondary label slate (Light)
 
 uint16_t uiUniversalColor();
 #define ORANGE uiUniversalColor()
@@ -28,34 +42,30 @@ uint16_t uiUniversalColor();
 #endif
 #define TFT_GREENYELLOW GREEN
 
-// MK SIGNAL "Ghost Fleet" palette. Dark mode intentionally starts at true
-// black rather than the former blue-grey. The extra shades are kept in the
-// runtime palette so every accent preset shares the same neutral 3-D skin.
-#define BG_Dark         0x0000  // #000000
-#define BG_Light        0xF7DF  // cool pearl #F6F8FA
-#define FG_Dark         0x2945  // plate #2B2B2B
-#define FG_Light        0xE75D  // plate #E4E8EB
-#define LINE_Dark       0x528A  // bevel #505050
-#define LINE_Light      0x8C91  // cool mid-grey
+// NÁVRH 01 ("Midnight Mint & Slate") surface tokens for Dark & Light themes.
+#define BG_Dark         0x0862  // #090E16 deep midnight slate
+#define BG_Light        0xEF9E  // #EEF3F7 cool silver-pearl
+#define FG_Dark         0x10E5  // #121B28 elevated slate card
+#define FG_Light        0xFFDF  // #F8FAFC crisp card surface
+#define LINE_Dark       0x2188  // #213044 subtle slate hairline
+#define LINE_Light      0xC69B  // #C5D2DF cool light hairline
 #define ICON_Dark       MK_SIGNAL_GREEN
-#define ICON_Light      MK_SIGNAL_GREEN
-#define TEXT_Dark       0xF79E  // #F1F3F3
-#define TEXT_Light      0x10C4  // #121820
-#define UI_ACCENT       MK_SIGNAL_GREEN
+#define ICON_Light      D01_MINT_LIGHT
+#define TEXT_Dark       0xEF7F  // #EDF3F8 crisp ice-white
+#define TEXT_Light      0x10E5  // #121E2D deep ink
 
-#define L_Dark          0x0861  // recessed status strip #090D0E
-#define L_Light         0xEF9E  // recessed status strip #EDF1F3
-#define HIGHLIGHT_Dark  0x528A
+#define L_Dark          0x0842  // #070B11 recessed status & nav bar
+#define L_Light         0xE73D  // #E3EBF2 recessed status & nav bar
+#define HIGHLIGHT_Dark  0x1947  // #19283A top card inner sheen
 #define HIGHLIGHT_Light 0xFFFF
-#define SHADOW_Dark     0x18C3
-#define SHADOW_Light    0xBE18
-#define MOTIF_Dark      0x09E4  // low-contrast radar / PCB trace green
-#define MOTIF_Light     0xCEBB  // pale blue-grey radar / PCB trace
+#define SHADOW_Dark     0x0821  // #05080D subtle depth
+#define SHADOW_Light    0xC69B
+#define MOTIF_Dark      0x08C4  // #0E1724 subtle sinusoidal wave contours
+#define MOTIF_Light     0xDF1D  // #DCE6EE subtle sinusoidal wave contours
 
-// Default background for feature screens (separate from main menu background).
-// Currently black, but you can change this one define to restyle all features.
+// Feature screens follow the active NÁVRH 01 theme background seamlessly.
 #ifndef FEATURE_BG
-#define FEATURE_BG BLACK
+#define FEATURE_BG UI_BG
 #endif
 
 #define SELECTED_ICON_COLOR UI_ICON
@@ -86,7 +96,7 @@ uint16_t uiUniversalColor();
 #define UI_WARN UI.warn
 #endif
 #ifndef UI_OK
-#define UI_OK GREEN
+#define UI_OK UI.ok
 #endif
 #ifndef UI_HIGHLIGHT
 #define UI_HIGHLIGHT UI.highlight
@@ -864,11 +874,22 @@ uint16_t uiUniversalColor();
 // Dim label text color (used for *text* only).
 // Keep UI_LABLE unchanged because it's also used for fills (e.g., status bar bg).
 static inline uint16_t uiDimTextColor() {
-  // In Dark theme, UI_LABLE (L_Dark) is intentionally very dark; brighten text a bit.
-  return (UI.bg == BG_Dark) ? GRAY : UI_LABLE;
+  return (UI.bg == BG_Dark) ? D01_DIM_DARK : D01_DIM_LIGHT;
+}
+static inline uint16_t uiFocusFillColor() {
+  return (UI.bg == BG_Dark) ? D01_TEAL_SEL : D01_LIGHT_SEL;
+}
+static inline uint16_t uiOnAccentTextColor() {
+  return (UI.bg == BG_Dark) ? BG_Dark : FG_Light;
 }
 #ifndef UI_DIM_TEXT
 #define UI_DIM_TEXT uiDimTextColor()
+#endif
+#ifndef UI_FOCUS_BG
+#define UI_FOCUS_BG uiFocusFillColor()
+#endif
+#ifndef UI_ON_ACCENT
+#define UI_ON_ACCENT uiOnAccentTextColor()
 #endif
 
 /*──────────────────── Global State Flags ────────────────────*/

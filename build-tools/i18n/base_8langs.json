@@ -1,0 +1,4052 @@
+{
+  "More": {
+    "en": "More",
+    "es": "Mas",
+    "ru": "Ещё",
+    "pt": "Mais",
+    "ja": "その他",
+    "th": "เพิ่มเติม",
+    "ko": "더보기",
+    "zh_cn": "更多"
+  },
+  "Settings": {
+    "en": "Settings",
+    "es": "Ajustes",
+    "ru": "Настройки",
+    "pt": "Configurações",
+    "ja": "設定",
+    "th": "การตั้งค่า",
+    "ko": "설정",
+    "zh_cn": "设置"
+  },
+  "Tools": {
+    "en": "Tools",
+    "es": "Herramientas",
+    "ru": "Инструменты",
+    "pt": "Ferramentas",
+    "ja": "ツール",
+    "th": "เครื่องมือ",
+    "ko": "도구",
+    "zh_cn": "工具"
+  },
+  "About": {
+    "en": "About",
+    "es": "Acerca de",
+    "ru": "О программе",
+    "pt": "Sobre",
+    "ja": "情報",
+    "th": "เกี่ยวกับ",
+    "ko": "정보",
+    "zh_cn": "关于"
+  },
+  "WiFi": {
+    "en": "WiFi",
+    "es": "WiFi",
+    "ru": "WiFi",
+    "pt": "WiFi",
+    "ja": "WiFi",
+    "th": "WiFi",
+    "ko": "WiFi",
+    "zh_cn": "无线网络"
+  },
+  "Bluetooth": {
+    "en": "Bluetooth",
+    "es": "Bluetooth",
+    "ru": "Bluetooth",
+    "pt": "Bluetooth",
+    "ja": "Bluetooth",
+    "th": "Bluetooth",
+    "ko": "Bluetooth",
+    "zh_cn": "蓝牙"
+  },
+  "2.4GHz": {
+    "en": "2.4GHz",
+    "es": "2.4GHz",
+    "ru": "2,4 ГГц",
+    "pt": "2,4 GHz",
+    "ja": "2.4GHz",
+    "th": "2.4GHz",
+    "ko": "2.4GHz",
+    "zh_cn": "2.4GHz"
+  },
+  "SubGHz": {
+    "en": "SubGHz",
+    "es": "SubGHz",
+    "ru": "SubGHz",
+    "pt": "SubGHz",
+    "ja": "SubGHz",
+    "th": "SubGHz",
+    "ko": "SubGHz",
+    "zh_cn": "SubGHz"
+  },
+  "RFID/NFC": {
+    "en": "RFID/NFC",
+    "es": "RFID/NFC",
+    "ru": "RFID/NFC",
+    "pt": "RFID/NFC",
+    "ja": "RFID/NFC",
+    "th": "RFID/NFC",
+    "ko": "RFID/NFC",
+    "zh_cn": "RFID/NFC"
+  },
+  "GPS": {
+    "en": "GPS",
+    "es": "GPS",
+    "ru": "GPS",
+    "pt": "GPS",
+    "ja": "GPS",
+    "th": "GPS",
+    "ko": "GPS",
+    "zh_cn": "GPS"
+  },
+  "Back": {
+    "en": "Back",
+    "es": "Volver",
+    "ru": "Назад",
+    "pt": "Voltar",
+    "ja": "戻る",
+    "th": "กลับ",
+    "ko": "뒤로",
+    "zh_cn": "返回"
+  },
+  "Save": {
+    "en": "Save",
+    "es": "Guardar",
+    "ru": "Сохранить",
+    "pt": "Salvar",
+    "ja": "保存",
+    "th": "บันทึก",
+    "ko": "저장",
+    "zh_cn": "保存"
+  },
+  "Saved": {
+    "en": "Saved",
+    "es": "Guardado",
+    "ru": "Сохранено",
+    "pt": "Salvo",
+    "ja": "保存されました",
+    "th": "บันทึกแล้ว",
+    "ko": "저장됨",
+    "zh_cn": "已保存"
+  },
+  "No changes": {
+    "en": "No changes",
+    "es": "Sin cambios",
+    "ru": "Никаких изменений",
+    "pt": "Sem alterações",
+    "ja": "変更なし",
+    "th": "ไม่มีการเปลี่ยนแปลง",
+    "ko": "변경사항 없음",
+    "zh_cn": "无更改"
+  },
+  "Save FAILED": {
+    "en": "Save FAILED",
+    "es": "Error al guardar",
+    "ru": "Сохранить не удалось",
+    "pt": "Salvar FALHA",
+    "ja": "保存に失敗しました",
+    "th": "บันทึกล้มเหลว",
+    "ko": "저장 실패",
+    "zh_cn": "保存失败"
+  },
+  "Exit": {
+    "en": "Exit",
+    "es": "Salir",
+    "ru": "Выход",
+    "pt": "Sair",
+    "ja": "終了",
+    "th": "ออก",
+    "ko": "종료",
+    "zh_cn": "退出"
+  },
+  "Start": {
+    "en": "Start",
+    "es": "Iniciar",
+    "ru": "Старт",
+    "pt": "Começar",
+    "ja": "スタート",
+    "th": "เริ่ม",
+    "ko": "시작",
+    "zh_cn": "开始"
+  },
+  "Stop": {
+    "en": "Stop",
+    "es": "Detener",
+    "ru": "Стоп",
+    "pt": "Pare",
+    "ja": "停止",
+    "th": "หยุด",
+    "ko": "중지",
+    "zh_cn": "停止"
+  },
+  "Enabled": {
+    "en": "Enabled",
+    "es": "Activado",
+    "ru": "Включено",
+    "pt": "Habilitado",
+    "ja": "有効",
+    "th": "เปิดใช้งานแล้ว",
+    "ko": "활성화됨",
+    "zh_cn": "已启用"
+  },
+  "Disabled": {
+    "en": "Disabled",
+    "es": "Desactivado",
+    "ru": "Отключено",
+    "pt": "Desativado",
+    "ja": "無効",
+    "th": "ปิดใช้งาน",
+    "ko": "비활성화",
+    "zh_cn": "已禁用"
+  },
+  "Toggle": {
+    "en": "Toggle",
+    "es": "Alternar",
+    "ru": "Переключить",
+    "pt": "Alternar",
+    "ja": "トグル",
+    "th": "สลับ",
+    "ko": "토글",
+    "zh_cn": "切换"
+  },
+  "Main Menu": {
+    "en": "Main Menu",
+    "es": "Menu principal",
+    "ru": "Главное меню",
+    "pt": "Menu Principal",
+    "ja": "メインメニュー",
+    "th": "เมนูหลัก",
+    "ko": "메인 메뉴",
+    "zh_cn": "主菜单"
+  },
+  "Back to Main Menu": {
+    "en": "Back to Main Menu",
+    "es": "Volver al menu",
+    "ru": "Вернуться в главное меню",
+    "pt": "Voltar ao menu principal",
+    "ja": "メインメニューに戻る",
+    "th": "กลับไปที่เมนูหลัก",
+    "ko": "메인 메뉴로 돌아가기",
+    "zh_cn": "返回主菜单"
+  },
+  "Next Page": {
+    "en": "Next Page",
+    "es": "Pagina sig.",
+    "ru": "Следующая страница",
+    "pt": "Próxima página",
+    "ja": "次のページ",
+    "th": "หน้าถัดไป",
+    "ko": "다음 페이지",
+    "zh_cn": "下一页"
+  },
+  "Prev Page": {
+    "en": "Prev Page",
+    "es": "Pagina ant.",
+    "ru": "Предыдущая страница",
+    "pt": "Página anterior",
+    "ja": "前のページ",
+    "th": "หน้าก่อนหน้า",
+    "ko": "이전 페이지",
+    "zh_cn": "上一页"
+  },
+  "Packet Monitor": {
+    "en": "Packet Monitor",
+    "es": "Monitor paquetes",
+    "ru": "Пакетный монитор",
+    "pt": "Monitor de pacotes",
+    "ja": "パケットモニター",
+    "th": "การตรวจสอบแพ็คเก็ต",
+    "ko": "패킷 모니터",
+    "zh_cn": "数据包监视器"
+  },
+  "Beacon Spammer": {
+    "en": "Beacon Spammer",
+    "es": "Spam de beacons",
+    "ru": "Beacon Spammer",
+    "pt": "Beacon Spammer",
+    "ja": "Beacon Spammer",
+    "th": "Beacon Spammer",
+    "ko": "Beacon Spammer",
+    "zh_cn": "信标垃圾邮件发送者"
+  },
+  "WiFi Deauther": {
+    "en": "WiFi Deauther",
+    "es": "Desautenticador WiFi",
+    "ru": "WiFi Deauther",
+    "pt": "WiFi Deauther",
+    "ja": "WiFi Deauther",
+    "th": "WiFi Deauther",
+    "ko": "WiFi Deauther",
+    "zh_cn": "无线网络断开"
+  },
+  "Probe Request Flood": {
+    "en": "Probe Request Flood",
+    "es": "Flood de sondas",
+    "ru": "Probe Request Flood",
+    "pt": "Probe Request Flood",
+    "ja": "Probe Request Flood",
+    "th": "Probe Request Flood",
+    "ko": "Probe Request Flood",
+    "zh_cn": "探测请求洪水"
+  },
+  "Deauth Detector": {
+    "en": "Deauth Detector",
+    "es": "Detector deauth",
+    "ru": "Детектор Deauth",
+    "pt": "Detector de Deauth",
+    "ja": "Deauth 検出",
+    "th": "ตัวตรวจจับ Deauth",
+    "ko": "Deauth 감지기",
+    "zh_cn": "断开检测器"
+  },
+  "WiFi Scanner": {
+    "en": "WiFi Scanner",
+    "es": "Escaner WiFi",
+    "ru": "Wi-Fi-сканер",
+    "pt": "Scanner Wi-Fi",
+    "ja": "WiFiスキャナー",
+    "th": "เครื่องสแกน WiFi",
+    "ko": "WiFi 스캐너",
+    "zh_cn": "WiFi 扫描器"
+  },
+  "Captive Portal": {
+    "en": "Captive Portal",
+    "es": "Portal cautivo",
+    "ru": "Портал авторизации",
+    "pt": "Portal cativo",
+    "ja": "キャプティブポータル",
+    "th": "แคปทีฟพอร์ทัล",
+    "ko": "캡티브 포털",
+    "zh_cn": "入网门户"
+  },
+  "Hidden SSID Revealer": {
+    "en": "Hidden SSID Revealer",
+    "es": "Revelar SSID oculto",
+    "ru": "Скрытое средство обнаружения SSID",
+    "pt": "Revelador SSID oculto",
+    "ja": "隠された SSID 暴露者",
+    "th": "ตัวเปิดเผย SSID ที่ซ่อนอยู่",
+    "ko": "숨겨진 SSID 공개자",
+    "zh_cn": "隐藏SSID显示器"
+  },
+  "WPS Scanner": {
+    "en": "WPS Scanner",
+    "es": "Escaner WPS",
+    "ru": "WPS-сканер",
+    "pt": "Scanner WPS",
+    "ja": "WPSスキャナー",
+    "th": "เครื่องสแกน WPS",
+    "ko": "WPS 스캐너",
+    "zh_cn": "WPS扫描仪"
+  },
+  "ARP Scanner": {
+    "en": "ARP Scanner",
+    "es": "Escaner ARP",
+    "ru": "ARP-сканер",
+    "pt": "Scanner ARP",
+    "ja": "ARPスキャナ",
+    "th": "เครื่องสแกน ARP",
+    "ko": "ARP 스캐너",
+    "zh_cn": "ARP扫描仪"
+  },
+  "Karma Attack": {
+    "en": "Karma Attack",
+    "es": "Ataque Karma",
+    "ru": "Karma Attack",
+    "pt": "Karma Attack",
+    "ja": "Karma Attack",
+    "th": "Karma Attack",
+    "ko": "Karma Attack",
+    "zh_cn": "业力攻击"
+  },
+  "BLE Jammer": {
+    "en": "BLE Jammer",
+    "es": "Interferencia BLE",
+    "ru": "BLE-глушитель",
+    "pt": "Bloqueador BLE",
+    "ja": "BLEジャマー",
+    "th": "BLE แจมเมอร์",
+    "ko": "BLE 방해기",
+    "zh_cn": "BLE干扰器"
+  },
+  "BLE Spoofer": {
+    "en": "BLE Spoofer",
+    "es": "Suplantador BLE",
+    "ru": "BLE Спуфер",
+    "pt": "Spoofer BLE",
+    "ja": "BLEスプーファー",
+    "th": "สปูเฟอร์ BLE",
+    "ko": "BLE 스푸퍼",
+    "zh_cn": "BLE欺骗器"
+  },
+  "Sour Apple": {
+    "en": "Sour Apple",
+    "es": "Sour Apple",
+    "ru": "Sour Apple",
+    "pt": "Sour Apple",
+    "ja": "Sour Apple",
+    "th": "Sour Apple",
+    "ko": "Sour Apple",
+    "zh_cn": "酸苹果"
+  },
+  "BLE Spam All": {
+    "en": "BLE Spam All",
+    "es": "Spam BLE total",
+    "ru": "BLE Спам Все",
+    "pt": "BLE Spam Tudo",
+    "ja": "BLE スパムすべて",
+    "th": "BLE สแปมทั้งหมด",
+    "ko": "BLE 스팸 모두",
+    "zh_cn": "BLE垃圾邮件"
+  },
+  "Apple Juice": {
+    "en": "Apple Juice",
+    "es": "Apple Juice",
+    "ru": "Apple Juice",
+    "pt": "Apple Juice",
+    "ja": "Apple Juice",
+    "th": "Apple Juice",
+    "ko": "Apple Juice",
+    "zh_cn": "苹果汁"
+  },
+  "AirTag Spoofer": {
+    "en": "AirTag Spoofer",
+    "es": "Suplantar AirTag",
+    "ru": "Спуфер AirTag",
+    "pt": "Falsificador AirTag",
+    "ja": "エアタグスプーファー",
+    "th": "ตัวปลอม AirTag",
+    "ko": "에어태그 스푸퍼",
+    "zh_cn": "AirTag欺骗器"
+  },
+  "AirTag Sniffer": {
+    "en": "AirTag Sniffer",
+    "es": "Analizar AirTag",
+    "ru": "AirTag Сниффер",
+    "pt": "Farejador de AirTag",
+    "ja": "エアタグスニファー",
+    "th": "AirTag สนิฟเฟอร์",
+    "ko": "에어태그 스니퍼",
+    "zh_cn": "AirTag嗅探器"
+  },
+  "FindMy Attacks": {
+    "en": "FindMy Attacks",
+    "es": "Ataques FindMy",
+    "ru": "Атаки FindMy",
+    "pt": "Ataques FindMy",
+    "ja": "FindMy 攻撃",
+    "th": "การโจมตี FindMy",
+    "ko": "FindMy 공격",
+    "zh_cn": "FindMy Attacks"
+  },
+  "Sniffer": {
+    "en": "Sniffer",
+    "es": "Analizador",
+    "ru": "Нюхач",
+    "pt": "Farejador",
+    "ja": "スニッファー",
+    "th": "ดมกลิ่น",
+    "ko": "스니퍼",
+    "zh_cn": "嗅探器"
+  },
+  "BLE Scanner": {
+    "en": "BLE Scanner",
+    "es": "Escaner BLE",
+    "ru": "BLE-сканер",
+    "pt": "Scanner BLE",
+    "ja": "BLEスキャナ",
+    "th": "เครื่องสแกน BLE",
+    "ko": "BLE 스캐너",
+    "zh_cn": "BLE 扫描器"
+  },
+  "BLE Rubber Ducky": {
+    "en": "BLE Rubber Ducky",
+    "es": "BLE Rubber Ducky",
+    "ru": "BLE Rubber Ducky",
+    "pt": "BLE Rubber Ducky",
+    "ja": "BLE Rubber Ducky",
+    "th": "BLE Rubber Ducky",
+    "ko": "BLE Rubber Ducky",
+    "zh_cn": "BLE Rubber Ducky"
+  },
+  "Skimmer Detect": {
+    "en": "Skimmer Detect",
+    "es": "Detectar skimmer",
+    "ru": "Обнаружение скиммера",
+    "pt": "Detecção de Skimmer",
+    "ja": "スキマー検出",
+    "th": "การตรวจจับสกิมเมอร์",
+    "ko": "스키머 감지",
+    "zh_cn": "Skimmer Detect"
+  },
+  "Scanner": {
+    "en": "Scanner",
+    "es": "Escaner",
+    "ru": "Сканер",
+    "pt": "Scanner",
+    "ja": "スキャナー",
+    "th": "เครื่องสแกน",
+    "ko": "스캐너",
+    "zh_cn": "扫描器"
+  },
+  "Proto Kill": {
+    "en": "Proto Kill",
+    "es": "Proto Kill",
+    "ru": "Proto Kill",
+    "pt": "Proto Kill",
+    "ja": "Proto Kill",
+    "th": "Proto Kill",
+    "ko": "Proto Kill",
+    "zh_cn": "Proto Kill"
+  },
+  "ESB Sniffer": {
+    "en": "ESB Sniffer",
+    "es": "Analizador ESB",
+    "ru": "ESB-сниффер",
+    "pt": "Farejador ESB",
+    "ja": "ESBスニファー",
+    "th": "อีเอสบี สนิฟเฟอร์",
+    "ko": "ESB 스니퍼",
+    "zh_cn": "ESB 嗅探器"
+  },
+  "ESB Replay": {
+    "en": "ESB Replay",
+    "es": "Replay ESB",
+    "ru": "ESB повтор",
+    "pt": "Repetição ESB",
+    "ja": "ESBリプレイ",
+    "th": "อีเอสบีรีเพลย์",
+    "ko": "ESB 재생",
+    "zh_cn": "ESB重播"
+  },
+  "MouseJack Scan": {
+    "en": "MouseJack Scan",
+    "es": "Escaner MouseJack",
+    "ru": "Сканирование MouseJack",
+    "pt": "Varredura MouseJack",
+    "ja": "MouseJack スキャン",
+    "th": "สแกน MouseJack",
+    "ko": "MouseJack 스캔",
+    "zh_cn": "MouseJack Scan"
+  },
+  "MouseJack Inject": {
+    "en": "MouseJack Inject",
+    "es": "Inyeccion MouseJack",
+    "ru": "Инъекция MouseJack",
+    "pt": "Injeção MouseJack",
+    "ja": "MouseJack インジェクト",
+    "th": "อินเจ็กต์ MouseJack",
+    "ko": "MouseJack 인젝션",
+    "zh_cn": "MouseJack Inject"
+  },
+  "Replay Attack": {
+    "en": "Replay Attack",
+    "es": "Ataque Replay",
+    "ru": "Повтор атаки",
+    "pt": "Ataque de repetição",
+    "ja": "リプレイアタック",
+    "th": "เล่นซ้ำการโจมตี",
+    "ko": "재생 공격",
+    "zh_cn": "重放攻击"
+  },
+  "De Bruijn / Brute": {
+    "en": "De Bruijn / Brute",
+    "es": "De Bruijn / Fuerza bruta",
+    "ru": "Де Брёйна / Перебор",
+    "pt": "De Bruijn / Força bruta",
+    "ja": "De Bruijn / 総当たり",
+    "th": "De Bruijn / บรูทฟอร์ซ",
+    "ko": "De Bruijn / 무차별 대입",
+    "zh_cn": "De Bruijn/Brute"
+  },
+  "SubGHz Jammer": {
+    "en": "SubGHz Jammer",
+    "es": "Interferencia SubGHz",
+    "ru": "Глушитель SubGHz",
+    "pt": "Bloqueador SubGHz",
+    "ja": "SubGHz ジャマー",
+    "th": "ตัวรบกวน SubGHz",
+    "ko": "SubGHz 재머",
+    "zh_cn": "SubGHz 干扰器"
+  },
+  "Jamming Detector": {
+    "en": "Jamming Detector",
+    "es": "Detector interferencias",
+    "ru": "Детектор помех",
+    "pt": "Detector de interferência",
+    "ja": "ジャミングディテクタ",
+    "th": "เครื่องตรวจจับการติดขัด",
+    "ko": "전파 방해 감지기",
+    "zh_cn": "干扰检测器"
+  },
+  "Saved Profile": {
+    "en": "Saved Profile",
+    "es": "Perfil guardado",
+    "ru": "Сохраненный профиль",
+    "pt": "Perfil salvo",
+    "ja": "保存されたプロファイル",
+    "th": "โปรไฟล์ที่บันทึกไว้",
+    "ko": "저장된 프로필",
+    "zh_cn": "已保存配置"
+  },
+  "Saved Profiles": {
+    "en": "Saved Profiles",
+    "es": "Perfiles guardados",
+    "ru": "Сохраненные профили",
+    "pt": "Perfis salvos",
+    "ja": "保存されたプロファイル",
+    "th": "โปรไฟล์ที่บันทึกไว้",
+    "ko": "저장된 프로필",
+    "zh_cn": "已保存配置"
+  },
+  "Serial Monitor": {
+    "en": "Serial Monitor",
+    "es": "Monitor serie",
+    "ru": "Серийный монитор",
+    "pt": "Monitor serial",
+    "ja": "シリアルモニター",
+    "th": "การตรวจสอบแบบอนุกรม",
+    "ko": "시리얼 모니터",
+    "zh_cn": "串行监视器"
+  },
+  "Touch Calibrate": {
+    "en": "Touch Calibrate",
+    "es": "Calibrar tactil",
+    "ru": "Калибровка экрана",
+    "pt": "Calibrar toque",
+    "ja": "タッチ調整",
+    "th": "ปรับเทียบสัมผัส",
+    "ko": "터치 보정",
+    "zh_cn": "触摸校准"
+  },
+  "SD File Manager": {
+    "en": "SD File Manager",
+    "es": "Gestor de SD",
+    "ru": "SD-файловый менеджер",
+    "pt": "Gerenciador de arquivos SD",
+    "ja": "SDファイルマネージャー",
+    "th": "ตัวจัดการไฟล์ SD",
+    "ko": "SD 파일 관리자",
+    "zh_cn": "SD 文件管理器"
+  },
+  "NRF Tuning": {
+    "en": "NRF Tuning",
+    "es": "Ajuste NRF",
+    "ru": "Настройка НРФ",
+    "pt": "Ajuste NRF",
+    "ja": "NRFチューニング",
+    "th": "การปรับแต่ง NRF",
+    "ko": "NRF 튜닝",
+    "zh_cn": "NRF调谐"
+  },
+  "PIN Device Lock": {
+    "en": "PIN Device Lock",
+    "es": "Bloqueo por PIN",
+    "ru": "Блокировка по PIN",
+    "pt": "Bloqueio por PIN",
+    "ja": "PINロック",
+    "th": "ล็อกด้วย PIN",
+    "ko": "PIN 잠금",
+    "zh_cn": "PIN设备锁"
+  },
+  "IR Remote": {
+    "en": "IR Remote",
+    "es": "Mando IR",
+    "ru": "ИК-пульт дистанционного управления",
+    "pt": "Controle remoto infravermelho",
+    "ja": "赤外線リモコン",
+    "th": "รีโมทอินฟราเรด",
+    "ko": "IR 리모트",
+    "zh_cn": "红外遥控"
+  },
+  "Games": {
+    "en": "Games",
+    "es": "Juegos",
+    "ru": "Игры",
+    "pt": "Jogos",
+    "ja": "ゲーム",
+    "th": "เกม",
+    "ko": "게임",
+    "zh_cn": "游戏"
+  },
+  "Snake": {
+    "en": "Snake",
+    "es": "Serpiente",
+    "ru": "Змея",
+    "pt": "Cobra",
+    "ja": "ヘビ",
+    "th": "งู",
+    "ko": "뱀",
+    "zh_cn": "蛇形"
+  },
+  "Pong": {
+    "en": "Pong",
+    "es": "Pong",
+    "ru": "Понг",
+    "pt": "Pong",
+    "ja": "ポン",
+    "th": "ปอง",
+    "ko": "퐁",
+    "zh_cn": "Pong"
+  },
+  "Tetris": {
+    "en": "Tetris",
+    "es": "Tetris",
+    "ru": "Тетрис",
+    "pt": "Tetris",
+    "ja": "テトリス",
+    "th": "เตตริส",
+    "ko": "테트리스",
+    "zh_cn": "Tetris"
+  },
+  "Breakout": {
+    "en": "Breakout",
+    "es": "Breakout",
+    "ru": "Арканоид",
+    "pt": "Breakout",
+    "ja": "ブロック崩し",
+    "th": "เบรกเอาต์",
+    "ko": "브레이크아웃",
+    "zh_cn": "Breakout"
+  },
+  "Space Invaders": {
+    "en": "Space Invaders",
+    "es": "Invasores del espacio",
+    "ru": "Космические захватчики",
+    "pt": "Invasores do espaço",
+    "ja": "スペースインベーダー",
+    "th": "สเปซอินเวเดอร์",
+    "ko": "스페이스 인베이더",
+    "zh_cn": "Space Invaders"
+  },
+  "Missile Command": {
+    "en": "Missile Command",
+    "es": "Comando de misiles",
+    "ru": "Ракетное командование",
+    "pt": "Comando de mísseis",
+    "ja": "ミサイルコマンド",
+    "th": "มิสไซล์คอมมานด์",
+    "ko": "미사일 커맨드",
+    "zh_cn": "导弹指挥"
+  },
+  "Connect Four": {
+    "en": "Connect Four",
+    "es": "Cuatro en linea",
+    "ru": "Четыре в ряд",
+    "pt": "Quatro em linha",
+    "ja": "四目並べ",
+    "th": "คอนเน็คโฟร์",
+    "ko": "사목",
+    "zh_cn": "连接四个"
+  },
+  "Blackjack": {
+    "en": "Blackjack",
+    "es": "Blackjack",
+    "ru": "Блэкджек",
+    "pt": "Blackjack",
+    "ja": "ブラックジャック",
+    "th": "แบล็คแจ็ค",
+    "ko": "블랙잭",
+    "zh_cn": "二十一点"
+  },
+  "Five Card Draw": {
+    "en": "Five Card Draw",
+    "es": "Poker de cinco cartas",
+    "ru": "Пятикарточный покер",
+    "pt": "Pôquer de cinco cartas",
+    "ja": "ファイブカードドロー",
+    "th": "ไฟว์การ์ดดรอว์",
+    "ko": "파이브 카드 드로우",
+    "zh_cn": "五张牌抽取"
+  },
+  "8 Ball Pool": {
+    "en": "8 Ball Pool",
+    "es": "Billar 8",
+    "ru": "Пул-8",
+    "pt": "Sinuca 8",
+    "ja": "エイトボール",
+    "th": "พูล 8 ลูก",
+    "ko": "8볼 풀",
+    "zh_cn": "8个球池"
+  },
+  "Score:": {
+    "en": "Score:",
+    "es": "Puntuacion:",
+    "ru": "Счёт:",
+    "pt": "Pontuação:",
+    "ja": "スコア:",
+    "th": "คะแนน:",
+    "ko": "점수:",
+    "zh_cn": "得分："
+  },
+  "GAME OVER": {
+    "en": "GAME OVER",
+    "es": "FIN DE PARTIDA",
+    "ru": "ИГРА ЗАКОНЧЕНА",
+    "pt": "FIM DO JOGO",
+    "ja": "ゲームオーバー",
+    "th": "จบเกม",
+    "ko": "게임 종료",
+    "zh_cn": "游戏结束"
+  },
+  "Card Reader": {
+    "en": "Card Reader",
+    "es": "Lector de tarjetas",
+    "ru": "Кардридер",
+    "pt": "Leitor de cartão",
+    "ja": "カードリーダー",
+    "th": "เครื่องอ่านการ์ด",
+    "ko": "카드 리더기",
+    "zh_cn": "读卡器"
+  },
+  "Card Clone": {
+    "en": "Card Clone",
+    "es": "Clonar tarjeta",
+    "ru": "Клон карты",
+    "pt": "Clone de cartão",
+    "ja": "カードクローン",
+    "th": "การ์ดโคลน",
+    "ko": "카드 복제",
+    "zh_cn": "卡片克隆"
+  },
+  "Erase": {
+    "en": "Erase",
+    "es": "Borrar",
+    "ru": "Стереть",
+    "pt": "Apagar",
+    "ja": "消去",
+    "th": "ลบ",
+    "ko": "지우기",
+    "zh_cn": "擦除"
+  },
+  "Dump": {
+    "en": "Dump",
+    "es": "Volcado",
+    "ru": "Дамп",
+    "pt": "Dump",
+    "ja": "ダンプ",
+    "th": "ดัมพ์",
+    "ko": "덤프",
+    "zh_cn": "转储"
+  },
+  "Decode Access": {
+    "en": "Decode Access",
+    "es": "Decodificar acceso",
+    "ru": "Доступ к декодированию",
+    "pt": "Acesso de decodificação",
+    "ja": "デコードアクセス",
+    "th": "ถอดรหัสการเข้าถึง",
+    "ko": "디코딩 액세스",
+    "zh_cn": "解码访问权限"
+  },
+  "Jam Reader": {
+    "en": "Jam Reader",
+    "es": "Interferir lector",
+    "ru": "Jam Reader",
+    "pt": "Jam Reader",
+    "ja": "Jam Reader",
+    "th": "Jam Reader",
+    "ko": "Jam Reader",
+    "zh_cn": "果酱读卡器"
+  },
+  "Tag Disrupt": {
+    "en": "Tag Disrupt",
+    "es": "Interferir etiqueta",
+    "ru": "Сбой тегов",
+    "pt": "Interrupção de tags",
+    "ja": "タグディスラプト",
+    "th": "แท็กรบกวน",
+    "ko": "태그 중단",
+    "zh_cn": "标签中断"
+  },
+  "Disrupt Emulate": {
+    "en": "Disrupt Emulate",
+    "es": "Emular interferencia",
+    "ru": "Нарушить эмуляцию",
+    "pt": "Interromper Emular",
+    "ja": "エミュレートを中断する",
+    "th": "ขัดขวางการเลียนแบบ",
+    "ko": "중단 에뮬레이트",
+    "zh_cn": "中断仿真"
+  },
+  "Wardriver": {
+    "en": "Wardriver",
+    "es": "Wardriver",
+    "ru": "Wardriver",
+    "pt": "Wardriver",
+    "ja": "Wardriver",
+    "th": "Wardriver",
+    "ko": "Wardriver",
+    "zh_cn": "Wardriver"
+  },
+  "Satellite Scanner": {
+    "en": "Satellite Scanner",
+    "es": "Escaner satelites",
+    "ru": "Спутниковый сканер",
+    "pt": "Scanner de satélite",
+    "ja": "衛星スキャナー",
+    "th": "เครื่องสแกนดาวเทียม",
+    "ko": "위성 스캐너",
+    "zh_cn": "卫星扫描仪"
+  },
+  "Record": {
+    "en": "Record",
+    "es": "Grabar",
+    "ru": "Запись",
+    "pt": "Gravar",
+    "ja": "記録",
+    "th": "บันทึก",
+    "ko": "기록",
+    "zh_cn": "录制"
+  },
+  "Universal Controller": {
+    "en": "Universal Controller",
+    "es": "Control universal",
+    "ru": "Универсальный пульт",
+    "pt": "Controle universal",
+    "ja": "ユニバーサルリモコン",
+    "th": "รีโมตอเนกประสงค์",
+    "ko": "통합 리모컨",
+    "zh_cn": "通用控制器"
+  },
+  "Brightness": {
+    "en": "Brightness",
+    "es": "Brillo",
+    "ru": "Яркость",
+    "pt": "Brilho",
+    "ja": "明るさ",
+    "th": "ความสว่าง",
+    "ko": "밝기",
+    "zh_cn": "亮度"
+  },
+  "Theme": {
+    "en": "Theme",
+    "es": "Tema",
+    "ru": "Тема",
+    "pt": "Tema",
+    "ja": "テーマ",
+    "th": "ธีม",
+    "ko": "테마",
+    "zh_cn": "主题"
+  },
+  "Accent": {
+    "en": "Accent",
+    "es": "Color",
+    "ru": "Акцент",
+    "pt": "Destaque",
+    "ja": "アクセントカラー",
+    "th": "สีเน้น",
+    "ko": "강조 색상",
+    "zh_cn": "口音"
+  },
+  "Auto Scan": {
+    "en": "Auto Scan",
+    "es": "Escaneo auto",
+    "ru": "Автоматическое сканирование",
+    "pt": "Verificação automática",
+    "ja": "自動スキャン",
+    "th": "สแกนอัตโนมัติ",
+    "ko": "자동 스캔",
+    "zh_cn": "自动扫描"
+  },
+  "Language": {
+    "en": "Language",
+    "es": "Idioma",
+    "ru": "Язык",
+    "pt": "Idioma",
+    "ja": "言語",
+    "th": "ภาษา",
+    "ko": "언어",
+    "zh_cn": "语言"
+  },
+  "English": {
+    "en": "English",
+    "es": "Ingles",
+    "ru": "английский",
+    "pt": "Inglês",
+    "ja": "英語",
+    "th": "อังกฤษ",
+    "ko": "영어",
+    "zh_cn": "英语"
+  },
+  "Spanish": {
+    "en": "Spanish",
+    "es": "Espanol",
+    "ru": "испанский",
+    "pt": "Espanhol",
+    "ja": "スペイン語",
+    "th": "สเปน",
+    "ko": "스페인어",
+    "zh_cn": "西班牙语"
+  },
+  "NFC Reader": {
+    "en": "NFC Reader",
+    "es": "Lector NFC",
+    "ru": "NFC-считыватель",
+    "pt": "Leitor NFC",
+    "ja": "NFCリーダー",
+    "th": "เครื่องอ่านเอ็นเอฟซี",
+    "ko": "NFC 리더",
+    "zh_cn": "NFC阅读器"
+  },
+  "NFC shared hardware": {
+    "en": "NFC shared hardware",
+    "es": "Hardware NFC compartido",
+    "ru": "Общее оборудование NFC",
+    "pt": "Hardware compartilhado NFC",
+    "ja": "NFC共有ハードウェア",
+    "th": "ฮาร์ดแวร์ที่ใช้ร่วมกันของ NFC",
+    "ko": "NFC 공유 하드웨어",
+    "zh_cn": "NFC共享硬件"
+  },
+  "Leaving NFC safely requires reading a tag. SELECT: Continue. LEFT: Cancel.": {
+    "en": "Leaving NFC safely requires reading a tag. SELECT: Continue. LEFT: Cancel.",
+    "es": "Para salir de NFC con seguridad hay que leer una etiqueta. SELECT: Continuar. IZQUIERDA: Cancelar.",
+    "ru": "Для безопасного выхода из NFC необходимо прочитать тег. ВЫБОР: Продолжить. СЛЕВА: Отмена.",
+    "pt": "Sair do NFC com segurança requer a leitura de uma etiqueta. SELECIONE: Continuar. ESQUERDA: Cancelar.",
+    "ja": "NFC を安全に終了するには、タグを読み取る必要があります。選択: 続行します。左: キャンセルします。",
+    "th": "การออกจาก NFC อย่างปลอดภัยจำเป็นต้องอ่านแท็ก เลือก: ดำเนินการต่อ ซ้าย: ยกเลิก",
+    "ko": "NFC를 안전하게 종료하려면 태그를 읽어야 합니다. 선택: 계속합니다. 왼쪽: 취소.",
+    "zh_cn": "安全离开NFC需要阅读标签。选择：继续。左：取消。"
+  },
+  "Continue": {
+    "en": "Continue",
+    "es": "Continuar",
+    "ru": "Продолжить",
+    "pt": "Continuar",
+    "ja": "続ける",
+    "th": "ดำเนินการต่อ",
+    "ko": "계속",
+    "zh_cn": "继续"
+  },
+  "Present a tag to the antenna. To leave, scan a tag or power off the device.": {
+    "en": "Present a tag to the antenna. To leave, scan a tag or power off the device.",
+    "es": "Acerca una etiqueta a la antena. Para salir, escanea una etiqueta o apaga el dispositivo.",
+    "ru": "Поднесите метку к антенне. Чтобы выйти, отсканируйте метку или выключите устройство.",
+    "pt": "Apresente uma etiqueta à antena. Para sair, escaneie uma etiqueta ou desligue o dispositivo.",
+    "ja": "アンテナにタグを提示します。終了するには、タグをスキャンするか、デバイスの電源をオフにします。",
+    "th": "นำเสนอแท็กที่เสาอากาศ หากต้องการออก ให้สแกนแท็กหรือปิดอุปกรณ์",
+    "ko": "안테나에 태그를 제시합니다. 나가려면 태그를 스캔하거나 기기의 전원을 끄세요.",
+    "zh_cn": "向天线出示标签。要离开，请扫描标签或关闭设备电源。"
+  },
+  "Tag required": {
+    "en": "Tag required",
+    "es": "Etiqueta necesaria",
+    "ru": "Требуется тег",
+    "pt": "Etiqueta obrigatória",
+    "ja": "タグが必要です",
+    "th": "จำเป็นต้องมีแท็ก",
+    "ko": "태그가 필요합니다",
+    "zh_cn": "需要标签"
+  },
+  "Present a tag to exit": {
+    "en": "Present a tag to exit",
+    "es": "Acerca una etiqueta para salir",
+    "ru": "Предъявите тег для выхода",
+    "pt": "Apresente uma tag para sair",
+    "ja": "終了するにはタグを提示してください",
+    "th": "นำเสนอแท็กเพื่อออก",
+    "ko": "종료하려면 태그를 제시하세요.",
+    "zh_cn": "出示标签以退出"
+  },
+  "NFC protected exit": {
+    "en": "NFC protected exit",
+    "es": "Salida NFC protegida",
+    "ru": "Выход с защитой NFC",
+    "pt": "Saída protegida por NFC",
+    "ja": "NFCで保護された出口",
+    "th": "ทางออกที่มีการป้องกัน NFC",
+    "ko": "NFC 보호 종료",
+    "zh_cn": "NFC保护的退出"
+  },
+  "Read tag": {
+    "en": "Read tag",
+    "es": "Leer etiqueta",
+    "ru": "Читать тег",
+    "pt": "Ler etiqueta",
+    "ja": "タグの読み取り",
+    "th": "อ่านแท็ก",
+    "ko": "태그 읽기",
+    "zh_cn": "读取标签"
+  },
+  "Exit blocked": {
+    "en": "Exit blocked",
+    "es": "Salida bloqueada",
+    "ru": "Выход заблокирован",
+    "pt": "Saída bloqueada",
+    "ja": "出口がブロックされている",
+    "th": "ทางออกถูกบล็อก",
+    "ko": "출구가 차단됨",
+    "zh_cn": "已阻止退出"
+  },
+  "Read tag or power off": {
+    "en": "Read tag or power off",
+    "es": "Lee etiqueta o apaga",
+    "ru": "Прочитайте тег или выключите питание",
+    "pt": "Leia a etiqueta ou desligue",
+    "ja": "タグを読み取るか電源をオフにする",
+    "th": "อ่านแท็กหรือปิดเครื่อง",
+    "ko": "태그 읽기 또는 전원 끄기",
+    "zh_cn": "读取标签或关闭电源"
+  },
+  "Reader unavailable — power off": {
+    "en": "Reader unavailable — power off",
+    "es": "Lector no disponible — apaga",
+    "ru": "Ридер недоступен — выключите питание",
+    "pt": "Leitor indisponível – desligado",
+    "ja": "リーダーが利用できません - 電源がオフです",
+    "th": "เครื่องอ่านไม่พร้อมใช้งาน — ปิดเครื่อง",
+    "ko": "리더를 사용할 수 없음 - 전원 꺼짐",
+    "zh_cn": "读取器不可用—关闭电源"
+  },
+  "Cancel cannot close this NFC session safely.": {
+    "en": "Cancel cannot close this NFC session safely.",
+    "es": "Cancelar no puede cerrar esta sesion NFC con seguridad.",
+    "ru": "Отмена не может безопасно закрыть этот сеанс NFC.",
+    "pt": "Cancelar não pode fechar esta sessão NFC com segurança.",
+    "ja": "キャンセルではこの NFC セッションを安全に閉じることができません。",
+    "th": "การยกเลิกไม่สามารถปิดเซสชัน NFC นี้ได้อย่างปลอดภัย",
+    "ko": "취소하면 이 NFC 세션을 안전하게 닫을 수 없습니다.",
+    "zh_cn": "取消无法安全关闭此NFC会话。"
+  },
+  "Present an ISO14443A tag to exit.": {
+    "en": "Present an ISO14443A tag to exit.",
+    "es": "Acerca una etiqueta ISO14443A para salir.",
+    "ru": "Для выхода предъявите тег ISO14443A.",
+    "pt": "Apresente uma etiqueta ISO14443A para sair.",
+    "ja": "ISO14443A タグを提示して終了します。",
+    "th": "แสดงแท็ก ISO14443A เพื่อออก",
+    "ko": "종료하려면 ISO14443A 태그를 제시하세요.",
+    "zh_cn": "出示ISO14443A标签以退出。"
+  },
+  "To exit, scan a tag. Otherwise power off the device.": {
+    "en": "To exit, scan a tag. Otherwise power off the device.",
+    "es": "Para salir, escanea una etiqueta. Si no, apaga el dispositivo.",
+    "ru": "Чтобы выйти, отсканируйте тег. В противном случае выключите устройство.",
+    "pt": "Para sair, digitalize uma tag. Caso contrário, desligue o dispositivo.",
+    "ja": "終了するには、タグをスキャンします。それ以外の場合は、デバイスの電源をオフにします。",
+    "th": "หากต้องการออก ให้สแกนแท็ก มิฉะนั้นให้ปิดอุปกรณ์",
+    "ko": "종료하려면 태그를 스캔하세요. 그렇지 않으면 장치의 전원을 끄십시오.",
+    "zh_cn": "要退出，请扫描标签。否则，请关闭设备电源。"
+  },
+  "Present a tag to continue. Power off the device to leave.": {
+    "en": "Present a tag to continue. Power off the device to leave.",
+    "es": "Acerca una etiqueta para continuar. Apaga el dispositivo para salir.",
+    "ru": "Предъявите тег, чтобы продолжить. Выключите устройство, чтобы уйти.",
+    "pt": "Apresente uma tag para continuar. Desligue o dispositivo para sair.",
+    "ja": "続行するにはタグを提示してください。終了するにはデバイスの電源をオフにします。",
+    "th": "นำเสนอแท็กเพื่อดำเนินการต่อ ปิดเครื่องเพื่อออก",
+    "ko": "계속하려면 태그를 제시하세요. 떠나려면 장치의 전원을 끄십시오.",
+    "zh_cn": "请出示标签以继续。关闭设备电源以离开。"
+  },
+  "Reader unavailable": {
+    "en": "Reader unavailable",
+    "es": "Lector no disponible",
+    "ru": "Читалка недоступна",
+    "pt": "Leitor indisponível",
+    "ja": "リーダーが使用できません",
+    "th": "เครื่องอ่านไม่พร้อมใช้งาน",
+    "ko": "리더를 사용할 수 없음",
+    "zh_cn": "阅读器不可用"
+  },
+  "Present a tag to continue": {
+    "en": "Present a tag to continue",
+    "es": "Acerca una etiqueta para continuar",
+    "ru": "Покажите тег, чтобы продолжить",
+    "pt": "Apresente uma tag para continuar",
+    "ja": "続行するにはタグを提示してください",
+    "th": "นำเสนอแท็กเพื่อดำเนินการต่อ",
+    "ko": "계속하려면 태그를 제시하세요.",
+    "zh_cn": "显示标签以继续"
+  },
+  "Waiting for the NFC reader...": {
+    "en": "Waiting for the NFC reader...",
+    "es": "Esperando al lector NFC...",
+    "ru": "Ждем NFC-ридер...",
+    "pt": "Esperando pelo leitor NFC...",
+    "ja": "NFC リーダーを待っています...",
+    "th": "กำลังรอเครื่องอ่าน NFC...",
+    "ko": "NFC 리더를 기다리는 중...",
+    "zh_cn": "等待NFC阅读器..."
+  },
+  "Waiting for an ISO14443A tag...": {
+    "en": "Waiting for an ISO14443A tag...",
+    "es": "Esperando una etiqueta ISO14443A...",
+    "ru": "Ожидание тега ISO14443A...",
+    "pt": "Aguardando uma etiqueta ISO14443A...",
+    "ja": "ISO14443A タグを待っています...",
+    "th": "กำลังรอแท็ก ISO14443A...",
+    "ko": "ISO14443A 태그를 기다리는 중...",
+    "zh_cn": "等待ISO14443A标签..."
+  },
+  "Present ISO14443A tag": {
+    "en": "Present ISO14443A tag",
+    "es": "Acerca una etiqueta ISO14443A",
+    "ru": "Наличие тега ISO14443A",
+    "pt": "Apresentar etiqueta ISO14443A",
+    "ja": "ISO14443Aタグの存在",
+    "th": "แสดงแท็ก ISO14443A",
+    "ko": "ISO14443A 태그 제시",
+    "zh_cn": "显示ISO14443A标签"
+  },
+  "Tag detected": {
+    "en": "Tag detected",
+    "es": "Etiqueta detectada",
+    "ru": "Тег обнаружен",
+    "pt": "Etiqueta detectada",
+    "ja": "タグが検出されました",
+    "th": "ตรวจพบแท็ก",
+    "ko": "태그가 감지되었습니다.",
+    "zh_cn": "检测到标签"
+  },
+  "Scan": {
+    "en": "Scan",
+    "es": "Escanear",
+    "ru": "Сканировать",
+    "pt": "Digitalizar",
+    "ja": "スキャン",
+    "th": "สแกน",
+    "ko": "스캔",
+    "zh_cn": "扫描"
+  },
+  "Dark": {
+    "en": "Dark",
+    "es": "Oscuro",
+    "ru": "Темный",
+    "pt": "Escuro",
+    "ja": "暗い",
+    "th": "มืด",
+    "ko": "어둠",
+    "zh_cn": "暗"
+  },
+  "Light": {
+    "en": "Light",
+    "es": "Claro",
+    "ru": "Свет",
+    "pt": "Luz",
+    "ja": "ライト",
+    "th": "เบา",
+    "ko": "빛",
+    "zh_cn": "亮"
+  },
+  "[Dark]": {
+    "en": "[Dark]",
+    "es": "[Oscuro]",
+    "ru": "[Темно]",
+    "pt": "[Escuro]",
+    "ja": "【ダーク】",
+    "th": "[มืด]",
+    "ko": "[다크]",
+    "zh_cn": "[暗]"
+  },
+  "[Light]": {
+    "en": "[Light]",
+    "es": "[Claro]",
+    "ru": "[Свет]",
+    "pt": "[Luz]",
+    "ja": "【光】",
+    "th": "[แสง]",
+    "ko": "[라이트]",
+    "zh_cn": "[亮]"
+  },
+  "Orange": {
+    "en": "Orange",
+    "es": "Naranja",
+    "ru": "Оранжевый",
+    "pt": "Laranja",
+    "ja": "オレンジ",
+    "th": "ส้ม",
+    "ko": "오렌지",
+    "zh_cn": "橙色"
+  },
+  "Green": {
+    "en": "Green",
+    "es": "Verde",
+    "ru": "Зеленый",
+    "pt": "Verde",
+    "ja": "緑",
+    "th": "สีเขียว",
+    "ko": "녹색",
+    "zh_cn": "绿色"
+  },
+  "MK Green": {
+    "en": "MK Green",
+    "es": "Verde MK",
+    "ru": "МК Грин",
+    "pt": "MK Verde",
+    "ja": "MKグリーン",
+    "th": "เอ็มเค กรีน",
+    "ko": "엠케이그린",
+    "zh_cn": "MK绿色"
+  },
+  "Red": {
+    "en": "Red",
+    "es": "Rojo",
+    "ru": "Красный",
+    "pt": "Vermelho",
+    "ja": "赤",
+    "th": "สีแดง",
+    "ko": "빨간색",
+    "zh_cn": "红色"
+  },
+  "Cyan": {
+    "en": "Cyan",
+    "es": "Cian",
+    "ru": "Голубой",
+    "pt": "Ciano",
+    "ja": "シアン",
+    "th": "สีฟ้า",
+    "ko": "청록색",
+    "zh_cn": "青色"
+  },
+  "Purple": {
+    "en": "Purple",
+    "es": "Morado",
+    "ru": "Фиолетовый",
+    "pt": "Roxo",
+    "ja": "紫",
+    "th": "สีม่วง",
+    "ko": "보라색",
+    "zh_cn": "紫色"
+  },
+  "Yellow": {
+    "en": "Yellow",
+    "es": "Amarillo",
+    "ru": "Желтый",
+    "pt": "Amarelo",
+    "ja": "黄色",
+    "th": "สีเหลือง",
+    "ko": "노란색",
+    "zh_cn": "黄色"
+  },
+  "White": {
+    "en": "White",
+    "es": "Blanco",
+    "ru": "Белый",
+    "pt": "Branco",
+    "ja": "ホワイト",
+    "th": "ขาว",
+    "ko": "화이트",
+    "zh_cn": "白色"
+  },
+  "Board": {
+    "en": "Board",
+    "es": "Placa",
+    "ru": "Плата",
+    "pt": "Placa",
+    "ja": "ボード",
+    "th": "บอร์ด",
+    "ko": "보드",
+    "zh_cn": "棋盘"
+  },
+  "Build": {
+    "en": "Build",
+    "es": "Compilacion",
+    "ru": "Сборка",
+    "pt": "Compilação",
+    "ja": "ビルド",
+    "th": "บิลด์",
+    "ko": "빌드",
+    "zh_cn": "构建"
+  },
+  "Credits": {
+    "en": "Credits",
+    "es": "Creditos",
+    "ru": "Кредиты",
+    "pt": "Créditos",
+    "ja": "クレジット",
+    "th": "เครดิต",
+    "ko": "크레딧",
+    "zh_cn": "旅行基金"
+  },
+  "SELECT / tap to go back": {
+    "en": "SELECT / tap to go back",
+    "es": "SELECT / toque para volver",
+    "ru": "ВЫБЕРИТЕ/нажмите, чтобы вернуться назад",
+    "pt": "SELECIONE / toque para voltar",
+    "ja": "選択 / タップして戻ります",
+    "th": "เลือก / แตะเพื่อย้อนกลับ",
+    "ko": "선택/탭하여 뒤로 돌아가기",
+    "zh_cn": "选择/轻触返回"
+  },
+  "GNSS Satellites": {
+    "en": "GNSS Satellites",
+    "es": "Satelites GNSS",
+    "ru": "ГНСС-спутники",
+    "pt": "Satélites GNSS",
+    "ja": "GNSS衛星",
+    "th": "ดาวเทียม GNSS",
+    "ko": "GNSS 위성",
+    "zh_cn": "GNSS卫星"
+  },
+  "Split": {
+    "en": "Split",
+    "es": "Mixto",
+    "ru": "Сплит",
+    "pt": "Dividir",
+    "ja": "スプリット",
+    "th": "แยก",
+    "ko": "분할",
+    "zh_cn": "拆分"
+  },
+  "Sky": {
+    "en": "Sky",
+    "es": "Cielo",
+    "ru": "Небо",
+    "pt": "Céu",
+    "ja": "空",
+    "th": "ท้องฟ้า",
+    "ko": "하늘",
+    "zh_cn": "天空"
+  },
+  "Signals": {
+    "en": "Signals",
+    "es": "Senales",
+    "ru": "Сигналы",
+    "pt": "Sinais",
+    "ja": "信号",
+    "th": "สัญญาณ",
+    "ko": "신호",
+    "zh_cn": "信号"
+  },
+  "Strongest signals": {
+    "en": "Strongest signals",
+    "es": "Senales mas fuertes",
+    "ru": "Сильнейшие сигналы",
+    "pt": "Sinais mais fortes",
+    "ja": "最も強い信号",
+    "th": "สัญญาณที่แรงที่สุด",
+    "ko": "가장 강한 신호",
+    "zh_cn": "最强信号"
+  },
+  "Waiting for position / GGA": {
+    "en": "Waiting for position / GGA",
+    "es": "Esperando posicion / GGA",
+    "ru": "Ожидание позиции / GGA",
+    "pt": "Aguardando posição / GGA",
+    "ja": "ポジション待ち/GGA",
+    "th": "รอตำแหน่ง/GGA",
+    "ko": "위치를 기다리는 중 / GGA",
+    "zh_cn": "等待位置/GGA"
+  },
+  "Center=overhead  Edge=horizon": {
+    "en": "Center=overhead  Edge=horizon",
+    "es": "Centro=cenit  Borde=horizonte",
+    "ru": "Центр=верхняя часть Край=горизонт",
+    "pt": "Centro=borda aérea=horizonte",
+    "ja": "中心=頭上 端=水平線",
+    "th": "ศูนย์กลาง=ขอบเหนือศีรษะ=ขอบฟ้า",
+    "ko": "중심=머리 위 가장자리=수평",
+    "zh_cn": "中心=开销边缘=地平线"
+  },
+  "Display buffer failed": {
+    "en": "Display buffer failed",
+    "es": "Error de buffer de pantalla",
+    "ru": "Буфер отображения не выполнен",
+    "pt": "Falha no buffer de exibição",
+    "ja": "表示バッファに失敗しました",
+    "th": "บัฟเฟอร์การแสดงผลล้มเหลว",
+    "ko": "디스플레이 버퍼 실패",
+    "zh_cn": "显示缓冲区失败"
+  },
+  "Freq:": {
+    "en": "Freq:",
+    "es": "Frec:",
+    "ru": "Частота:",
+    "pt": "Frequência:",
+    "ja": "周波数:",
+    "th": "ความถี่:",
+    "ko": "빈도:",
+    "zh_cn": "频率："
+  },
+  "Bit:": {
+    "en": "Bit:",
+    "es": "Bits:",
+    "ru": "Бит:",
+    "pt": "Pouco:",
+    "ja": "ビット:",
+    "th": "บิต:",
+    "ko": "비트:",
+    "zh_cn": "位："
+  },
+  "Data:": {
+    "en": "Data:",
+    "es": "Datos:",
+    "ru": "Данные:",
+    "pt": "Dados:",
+    "ja": "データ:",
+    "th": "ข้อมูล:",
+    "ko": "데이터:",
+    "zh_cn": "数据："
+  },
+  "Mode:": {
+    "en": "Mode:",
+    "es": "Modo:",
+    "ru": "Режим:",
+    "pt": "Modo:",
+    "ja": "モード:",
+    "th": "โหมด:",
+    "ko": "모드:",
+    "zh_cn": "模式："
+  },
+  "Status:": {
+    "en": "Status:",
+    "es": "Estado:",
+    "ru": "Статус:",
+    "pt": "Estado:",
+    "ja": "ステータス:",
+    "th": "สถานะ:",
+    "ko": "상태:",
+    "zh_cn": "状态："
+  },
+  "Sending...": {
+    "en": "Sending...",
+    "es": "Enviando...",
+    "ru": "Отправка...",
+    "pt": "Enviando...",
+    "ja": "送信中...",
+    "th": "กำลังส่ง...",
+    "ko": "보내는 중...",
+    "zh_cn": "正在发送..."
+  },
+  "Done!": {
+    "en": "Done!",
+    "es": "Hecho",
+    "ru": "Готово!",
+    "pt": "Pronto!",
+    "ja": "完了！",
+    "th": "เสร็จแล้ว!",
+    "ko": "완료!",
+    "zh_cn": "完成！"
+  },
+  "TX blocked": {
+    "en": "TX blocked",
+    "es": "TX bloqueada",
+    "ru": "TX заблокирована",
+    "pt": "TX bloqueado",
+    "ja": "送信がブロックされました",
+    "th": "TX ถูกบล็อก",
+    "ko": "TX가 차단되었습니다.",
+    "zh_cn": "TX被阻止"
+  },
+  "No valid capture yet": {
+    "en": "No valid capture yet",
+    "es": "Sin captura valida",
+    "ru": "Пока нет действительного захвата",
+    "pt": "Nenhuma captura válida ainda",
+    "ja": "まだ有効なキャプチャがありません",
+    "th": "ยังไม่มีการจับที่ถูกต้อง",
+    "ko": "아직 유효한 캡처가 없습니다.",
+    "zh_cn": "还没有有效的捕获"
+  },
+  "Profile saved to EEPROM!": {
+    "en": "Profile saved to EEPROM!",
+    "es": "Perfil guardado en EEPROM",
+    "ru": "Профиль сохранен в EEPROM!",
+    "pt": "Perfil salvo na EEPROM!",
+    "ja": "プロファイルが EEPROM に保存されました!",
+    "th": "บันทึกโปรไฟล์ไปยัง EEPROM แล้ว!",
+    "ko": "프로필이 EEPROM에 저장되었습니다!",
+    "zh_cn": "配置文件已保存到EEPROM ！"
+  },
+  "Save failed: storage full": {
+    "en": "Save failed: storage full",
+    "es": "Error: almacenamiento lleno",
+    "ru": "Не удалось сохранить: хранилище заполнено",
+    "pt": "Falha ao salvar: armazenamento cheio",
+    "ja": "保存に失敗しました: ストレージがいっぱいです",
+    "th": "บันทึกล้มเหลว: พื้นที่เก็บข้อมูลเต็ม",
+    "ko": "저장 실패: 저장용량이 가득 참",
+    "zh_cn": "保存失败：存储空间已满"
+  },
+  "Delete a Saved Profile": {
+    "en": "Delete a Saved Profile",
+    "es": "Borre un perfil guardado",
+    "ru": "Удалить сохраненный профиль",
+    "pt": "Excluir um perfil salvo",
+    "ja": "保存したプロファイルを削除する",
+    "th": "ลบโปรไฟล์ที่บันทึกไว้",
+    "ko": "저장된 프로필 삭제",
+    "zh_cn": "删除保存的个人资料"
+  },
+  "[!] Press [UP] to start": {
+    "en": "[!] Press [UP] to start",
+    "es": "[!] Pulse [ARRIBA] para iniciar",
+    "ru": "[!] Нажмите [ВВЕРХ], чтобы начать",
+    "pt": "[!] Pressione [PARA CIMA] para iniciar",
+    "ja": "[!] [UP]を押して開始します",
+    "th": "[!] กด [UP] เพื่อเริ่มต้น",
+    "ko": "[!] 시작하려면 [UP]을 누르세요.",
+    "zh_cn": "[!]按[向上]开始"
+  },
+  "[!] Preparing": {
+    "en": "[!] Preparing",
+    "es": "[!] Preparando",
+    "ru": "[!] Готовимся",
+    "pt": "[!] Preparando",
+    "ja": "[!]準備中",
+    "th": "[!] กำลังเตรียมตัว",
+    "ko": "[!] 준비 중",
+    "zh_cn": "[!]准备"
+  },
+  "[*] Configuring channel to (": {
+    "en": "[*] Configuring channel to (",
+    "es": "[*] Configurando canal (",
+    "ru": "[*] Настройка канала на (",
+    "pt": "[*] Configurando canal para (",
+    "ja": "[*] チャネルを (",
+    "th": "[*] การกำหนดค่าช่องเป็น (",
+    "ko": "[*] 채널을 다음으로 구성(",
+    "zh_cn": "[*]将频道配置为("
+  },
+  "[!] SSID list ready": {
+    "en": "[!] SSID list ready",
+    "es": "[!] Lista SSID preparada",
+    "ru": "[!] Готов список SSID",
+    "pt": "[!] Lista SSID pronta",
+    "ja": "[!] SSIDリストが準備されました",
+    "th": "[!] รายการ SSID พร้อมแล้ว",
+    "ko": "[!] SSID 목록 준비됨",
+    "zh_cn": "[!] SSID列表就绪"
+  },
+  "[!] Cycling all SSIDs": {
+    "en": "[!] Cycling all SSIDs",
+    "es": "[!] Recorriendo todos los SSID",
+    "ru": "[!] Циклическое переключение всех SSID",
+    "pt": "[!] Ciclo de todos os SSIDs",
+    "ja": "[!] すべての SSID を循環させる",
+    "th": "[!] วน SSID ทั้งหมด",
+    "ko": "[!] 모든 SSID 순환",
+    "zh_cn": "[!]循环所有SSID"
+  },
+  "[*] Starting broadcast": {
+    "en": "[*] Starting broadcast",
+    "es": "[*] Iniciando emision",
+    "ru": "[*] Начинаем трансляцию",
+    "pt": "[*] Iniciando transmissão",
+    "ja": "【※】放送開始",
+    "th": "[*] กำลังเริ่มออกอากาศ",
+    "ko": "[*] 방송 시작",
+    "zh_cn": "[*]开始广播"
+  },
+  "[!!] Random flood mode": {
+    "en": "[!!] Random flood mode",
+    "es": "[!!] Modo flood aleatorio",
+    "ru": "[!!] Режим случайного флуда",
+    "pt": "[!!] Modo de inundação aleatório",
+    "ja": "[!!] ランダムフラッドモード",
+    "th": "[!!] โหมดสุ่มน้ำท่วม",
+    "ko": "[!!] 랜덤 플러드 모드",
+    "zh_cn": "[!!]随机洪水模式"
+  },
+  "[!!] Press [Select] to exit": {
+    "en": "[!!] Press [Select] to exit",
+    "es": "[!!] Pulse [Select] para salir",
+    "ru": "[!!] Нажмите [Выбрать] для выхода.",
+    "pt": "[!!] Pressione [Selecionar] para sair",
+    "ja": "[!!] [選択] を押して終了します",
+    "th": "[!!] กด [Select] เพื่อออก",
+    "ko": "[!!] [선택]을 눌러 종료하세요.",
+    "zh_cn": "[!!]按[选择]退出"
+  },
+  "NRF Radios": {
+    "en": "NRF Radios",
+    "es": "Radios NRF",
+    "ru": "Радиостанции НРФ",
+    "pt": "Rádios NRF",
+    "ja": "NRF無線",
+    "th": "วิทยุ NRF",
+    "ko": "NRF 라디오",
+    "zh_cn": "NRF收音机"
+  },
+  "2: always use NRF1 + NRF2": {
+    "en": "2: always use NRF1 + NRF2",
+    "es": "2: usar siempre NRF1 + NRF2",
+    "ru": "2: всегда используйте NRF1 + NRF2.",
+    "pt": "2: use sempre NRF1 + NRF2",
+    "ja": "2: 常に NRF1 + NRF2 を使用する",
+    "th": "2: ใช้ NRF1 + NRF2 เสมอ",
+    "ko": "2: 항상 NRF1 + NRF2를 사용하십시오.",
+    "zh_cn": "2 ：始终使用NRF1 + NRF2"
+  },
+  "ALL: use every available NRF": {
+    "en": "ALL: use every available NRF",
+    "es": "ALL: usar todos los NRF disponibles",
+    "ru": "ВСЕ: используйте все доступные NRF.",
+    "pt": "TODOS: use todos os NRF disponíveis",
+    "ja": "ALL: 利用可能なすべての NRF を使用します",
+    "th": "ทั้งหมด: ใช้ NRF ทุกอันที่มีอยู่",
+    "ko": "ALL: 사용 가능한 모든 NRF를 사용합니다.",
+    "zh_cn": "全部：使用所有可用的NRF"
+  },
+  "Saving...": {
+    "en": "Saving...",
+    "es": "Guardando...",
+    "ru": "Сохранение...",
+    "pt": "Salvando...",
+    "ja": "保存中...",
+    "th": "กำลังบันทึก...",
+    "ko": "저장 중...",
+    "zh_cn": "保存..."
+  },
+  "Saved to SD": {
+    "en": "Saved to SD",
+    "es": "Guardado en SD",
+    "ru": "Сохранено на SD-карте.",
+    "pt": "Salvo em SD",
+    "ja": "SDに保存されました",
+    "th": "บันทึกไว้ใน SD",
+    "ko": "SD에 저장됨",
+    "zh_cn": "保存到SD"
+  },
+  "Import": {
+    "en": "Import",
+    "es": "Importar",
+    "ru": "Импорт",
+    "pt": "Importar",
+    "ja": "インポート",
+    "th": "นำเข้า",
+    "ko": "가져오기",
+    "zh_cn": "导入"
+  },
+  "Rescan": {
+    "en": "Rescan",
+    "es": "Reescanear",
+    "ru": "Повторное сканирование",
+    "pt": "Digitalizar novamente",
+    "ja": "再スキャン",
+    "th": "สแกนอีกครั้ง",
+    "ko": "다시 스캔",
+    "zh_cn": "重新扫描"
+  },
+  "Prev": {
+    "en": "Prev",
+    "es": "Anterior",
+    "ru": "Предыдущий",
+    "pt": "Anterior",
+    "ja": "前へ",
+    "th": "ก่อนหน้า",
+    "ko": "이전",
+    "zh_cn": "上一个"
+  },
+  "Next": {
+    "en": "Next",
+    "es": "Siguiente",
+    "ru": "Далее",
+    "pt": "Próximo",
+    "ja": "次へ",
+    "th": "ถัดไป",
+    "ko": "다음",
+    "zh_cn": "下一步"
+  },
+  "Reset": {
+    "en": "Reset",
+    "es": "Reiniciar",
+    "ru": "Сброс",
+    "pt": "Redefinir",
+    "ja": "リセット",
+    "th": "รีเซ็ต",
+    "ko": "재설정",
+    "zh_cn": "重置"
+  },
+  "Flood": {
+    "en": "Flood",
+    "es": "Flood",
+    "ru": "Наводнение",
+    "pt": "Inundação",
+    "ja": "洪水",
+    "th": "น้ำท่วม",
+    "ko": "홍수",
+    "zh_cn": "洪水"
+  },
+  "Shuffle": {
+    "en": "Shuffle",
+    "es": "Mezclar",
+    "ru": "Перетасовать",
+    "pt": "Embaralhar",
+    "ja": "シャッフル",
+    "th": "สับเปลี่ยน",
+    "ko": "셔플",
+    "zh_cn": "洗牌"
+  },
+  "NFC DEVICE LOCK": {
+    "en": "NFC DEVICE LOCK",
+    "es": "BLOQUEO NFC DEL DISPOSITIVO",
+    "ru": "БЛОКИРОВКА УСТРОЙСТВА NFC",
+    "pt": "BLOQUEIO DE DISPOSITIVO NFC",
+    "ja": "NFCデバイスロック",
+    "th": "ล็อคอุปกรณ์ NFC",
+    "ko": "NFC 장치 잠금",
+    "zh_cn": "NFC设备锁定"
+  },
+  "Scan enrolled NFC card": {
+    "en": "Scan enrolled NFC card",
+    "es": "Escanea la tarjeta NFC registrada",
+    "ru": "Сканировать зарегистрированную карту NFC",
+    "pt": "Digitalize o cartão NFC registrado",
+    "ja": "登録された NFC カードをスキャンします",
+    "th": "สแกนการ์ด NFC ที่ลงทะเบียนไว้",
+    "ko": "등록된 NFC 카드 스캔",
+    "zh_cn": "扫描已注册的NFC卡"
+  },
+  "NFC READER ERROR": {
+    "en": "NFC READER ERROR",
+    "es": "ERROR DEL LECTOR NFC",
+    "ru": "ОШИБКА СЧИТЫВАТЕЛЯ NFC",
+    "pt": "ERRO DO LEITOR NFC",
+    "ja": "NFCリーダーエラー",
+    "th": "ข้อผิดพลาดของผู้อ่าน NFC",
+    "ko": "NFC 리더 오류",
+    "zh_cn": "NFC读卡器错误"
+  },
+  "Retrying - no bypass": {
+    "en": "Retrying - no bypass",
+    "es": "Reintentando - sin omision",
+    "ru": "Повторная попытка – обхода нет.",
+    "pt": "Tentando novamente - sem desvio",
+    "ja": "再試行中 - バイパスなし",
+    "th": "กำลังลองอีกครั้ง - ไม่มีการบายพาส",
+    "ko": "재시도 중 - 우회 없음",
+    "zh_cn": "重试-无旁路"
+  },
+  "ACCESS DENIED": {
+    "en": "ACCESS DENIED",
+    "es": "ACCESO DENEGADO",
+    "ru": "ДОСТУП ЗАПРЕЩЕН",
+    "pt": "ACESSO NEGADO",
+    "ja": "アクセスが拒否されました",
+    "th": "การเข้าถึงถูกปฏิเสธ",
+    "ko": "액세스가 거부되었습니다.",
+    "zh_cn": "访问被拒绝"
+  },
+  "Unknown NFC card": {
+    "en": "Unknown NFC card",
+    "es": "Tarjeta NFC desconocida",
+    "ru": "Неизвестная NFC-карта",
+    "pt": "Cartão NFC desconhecido",
+    "ja": "不明なNFCカード",
+    "th": "การ์ด NFC ที่ไม่รู้จัก",
+    "ko": "알 수 없는 NFC 카드",
+    "zh_cn": "未知的NFC卡"
+  },
+  "DEVICE UNLOCKED": {
+    "en": "DEVICE UNLOCKED",
+    "es": "DISPOSITIVO DESBLOQUEADO",
+    "ru": "УСТРОЙСТВО РАЗБЛОКИРОВАНО",
+    "pt": "DISPOSITIVO DESBLOQUEADO",
+    "ja": "デバイスのロックが解除されました",
+    "th": "ปลดล็อคอุปกรณ์แล้ว",
+    "ko": "장치 잠금 해제됨",
+    "zh_cn": "设备已解锁"
+  },
+  "Access granted": {
+    "en": "Access granted",
+    "es": "Acceso concedido",
+    "ru": "Доступ предоставлен",
+    "pt": "Acesso concedido",
+    "ja": "アクセスが許可されました",
+    "th": "ให้สิทธิ์การเข้าถึงแล้ว",
+    "ko": "액세스 권한이 부여됨",
+    "zh_cn": "已授予访问权限"
+  },
+  "Enable": {
+    "en": "Enable",
+    "es": "Habilitar",
+    "ru": "Включить",
+    "pt": "Habilitar",
+    "ja": "有効にする",
+    "th": "เปิดใช้งาน",
+    "ko": "활성화",
+    "zh_cn": "启用"
+  },
+  "Disable": {
+    "en": "Disable",
+    "es": "Deshabilitar",
+    "ru": "Отключить",
+    "pt": "Desativar",
+    "ja": "無効にする",
+    "th": "ปิดการใช้งาน",
+    "ko": "비활성화",
+    "zh_cn": "禁用"
+  },
+  "Lock is enabled": {
+    "en": "Lock is enabled",
+    "es": "El bloqueo esta habilitado",
+    "ru": "Блокировка включена",
+    "pt": "O bloqueio está ativado",
+    "ja": "ロックが有効になっています",
+    "th": "เปิดใช้งานการล็อคแล้ว",
+    "ko": "잠금이 활성화되었습니다.",
+    "zh_cn": "锁定已启用"
+  },
+  "Lock is disabled": {
+    "en": "Lock is disabled",
+    "es": "El bloqueo esta deshabilitado",
+    "ru": "Блокировка отключена",
+    "pt": "O bloqueio está desativado",
+    "ja": "ロックが無効になっています",
+    "th": "ล็อคถูกปิดใช้งาน",
+    "ko": "잠금이 비활성화되었습니다.",
+    "zh_cn": "锁定已禁用"
+  },
+  "Scan a card to enable": {
+    "en": "Scan a card to enable",
+    "es": "Escanea una tarjeta para habilitar",
+    "ru": "Сканируйте карту, чтобы включить",
+    "pt": "Digitalize um cartão para ativar",
+    "ja": "カードをスキャンして有効にします",
+    "th": "สแกนการ์ดเพื่อเปิดใช้งาน",
+    "ko": "활성화하려면 카드를 스캔하세요.",
+    "zh_cn": "扫描卡以启用"
+  },
+  "NFC UNLOCK DISABLED": {
+    "en": "NFC UNLOCK DISABLED",
+    "es": "DESBLOQUEO NFC DESHABILITADO",
+    "ru": "РАЗБЛОКИРОВКА NFC ОТКЛЮЧЕНА",
+    "pt": "DESBLOQUEIO NFC DESATIVADO",
+    "ja": "NFC ロック解除が無効です",
+    "th": "ปิดใช้งานการปลดล็อก NFC แล้ว",
+    "ko": "NFC 잠금 해제 비활성화됨",
+    "zh_cn": "NFC解锁已禁用"
+  },
+  "NFC UNLOCK CONFIGURED": {
+    "en": "NFC UNLOCK CONFIGURED",
+    "es": "DESBLOQUEO NFC CONFIGURADO",
+    "ru": "РАЗБЛОКИРОВКА NFC НАСТРОЕНА",
+    "pt": "DESBLOQUEIO NFC CONFIGURADO",
+    "ja": "NFCロック解除が設定されました",
+    "th": "กำหนดค่าการปลดล็อค NFC แล้ว",
+    "ko": "NFC 잠금 해제가 구성됨",
+    "zh_cn": "NFC解锁已配置"
+  },
+  "NVS ERROR": {
+    "en": "NVS ERROR",
+    "es": "ERROR DE NVS",
+    "ru": "ОШИБКА НВС",
+    "pt": "ERRO NVS",
+    "ja": "NVSエラー",
+    "th": "ข้อผิดพลาด NVS",
+    "ko": "NVS 오류",
+    "zh_cn": "NVS错误"
+  },
+  "Stored UID erased": {
+    "en": "Stored UID erased",
+    "es": "UID guardado borrado",
+    "ru": "Сохраненный UID удален.",
+    "pt": "UID armazenado apagado",
+    "ja": "保存されたUIDが消去されました",
+    "th": "ลบ UID ที่เก็บไว้แล้ว",
+    "ko": "저장된 UID가 지워졌습니다.",
+    "zh_cn": "已清除存储的UID"
+  },
+  "UID could not be erased": {
+    "en": "UID could not be erased",
+    "es": "No se pudo borrar el UID",
+    "ru": "UID не удалось удалить",
+    "pt": "Não foi possível apagar o UID",
+    "ja": "UIDを消去できませんでした",
+    "th": "UID ไม่สามารถลบได้",
+    "ko": "UID를 지울 수 없습니다.",
+    "zh_cn": "无法清除UID"
+  },
+  "UID could not be stored": {
+    "en": "UID could not be stored",
+    "es": "No se pudo guardar el UID",
+    "ru": "UID не удалось сохранить",
+    "pt": "Não foi possível armazenar o UID",
+    "ja": "UIDを保存できませんでした",
+    "th": "ไม่สามารถจัดเก็บ UID ได้",
+    "ko": "UID를 저장할 수 없습니다.",
+    "zh_cn": "无法存储UID"
+  },
+  "PN532 unavailable": {
+    "en": "PN532 unavailable",
+    "es": "PN532 no disponible",
+    "ru": "PN532 недоступен",
+    "pt": "PN532 indisponível",
+    "ja": "PN532は利用不可",
+    "th": "PN532 ไม่พร้อมใช้งาน",
+    "ko": "PN532를 사용할 수 없음",
+    "zh_cn": "PN532不可用"
+  },
+  "Card stored - lock active on reboot": {
+    "en": "Card stored - lock active on reboot",
+    "es": "Tarjeta guardada - bloqueo activo al reiniciar",
+    "ru": "Карта сохранена – блокировка активна при перезагрузке",
+    "pt": "Cartão armazenado - bloqueio ativo na reinicialização",
+    "ja": "カードが保存されています - 再起動時にロックがアクティブになります",
+    "th": "การ์ดที่เก็บไว้ - ล็อคการใช้งานเมื่อรีบูต",
+    "ko": "카드 저장됨 - 재부팅 시 잠금 활성화",
+    "zh_cn": "存储卡-重启时锁定有效"
+  },
+  "PIN DEVICE LOCK": {
+    "en": "PIN DEVICE LOCK",
+    "es": "BLOQUEO DEL DISPOSITIVO",
+    "ru": "БЛОКИРОВКА ПО PIN",
+    "pt": "BLOQUEIO POR PIN",
+    "ja": "PINロック",
+    "th": "ล็อกอุปกรณ์ด้วย PIN",
+    "ko": "PIN 장치 잠금",
+    "zh_cn": "PIN设备锁"
+  },
+  "Enter PIN": {
+    "en": "Enter PIN",
+    "es": "Introduce el PIN",
+    "ru": "Введите PIN",
+    "pt": "Digite o PIN",
+    "ja": "PINを入力",
+    "th": "ป้อน PIN",
+    "ko": "PIN 입력",
+    "zh_cn": "输入PIN"
+  },
+  "Incorrect PIN": {
+    "en": "Incorrect PIN",
+    "es": "PIN incorrecto",
+    "ru": "Неверный PIN",
+    "pt": "PIN incorreto",
+    "ja": "PINが違います",
+    "th": "PIN ไม่ถูกต้อง",
+    "ko": "잘못된 PIN",
+    "zh_cn": "PIN错误"
+  },
+  "PIN must contain 4-8 digits": {
+    "en": "PIN must contain 4-8 digits",
+    "es": "El PIN debe tener 4-8 digitos",
+    "ru": "PIN должен содержать 4-8 цифр",
+    "pt": "O PIN deve ter 4-8 dígitos",
+    "ja": "PINは4～8桁",
+    "th": "PIN ต้องมี 4-8 หลัก",
+    "ko": "PIN은 4-8자리여야 함",
+    "zh_cn": "PIN须为4至8位数字"
+  },
+  "SET NEW PIN": {
+    "en": "SET NEW PIN",
+    "es": "CONFIGURAR NUEVO PIN",
+    "ru": "ЗАДАТЬ НОВЫЙ PIN",
+    "pt": "DEFINIR NOVO PIN",
+    "ja": "新しいPINを設定",
+    "th": "ตั้ง PIN ใหม่",
+    "ko": "새 PIN 설정",
+    "zh_cn": "设置新PIN"
+  },
+  "CONFIRM PIN": {
+    "en": "CONFIRM PIN",
+    "es": "CONFIRMAR PIN",
+    "ru": "ПОДТВЕРДИТЕ PIN",
+    "pt": "CONFIRMAR PIN",
+    "ja": "PINを確認",
+    "th": "ยืนยัน PIN",
+    "ko": "PIN 확인",
+    "zh_cn": "确认PIN"
+  },
+  "Enter PIN again": {
+    "en": "Enter PIN again",
+    "es": "Introduce el PIN de nuevo",
+    "ru": "Введите PIN ещё раз",
+    "pt": "Digite o PIN novamente",
+    "ja": "PINを再入力",
+    "th": "ป้อน PIN อีกครั้ง",
+    "ko": "PIN 다시 입력",
+    "zh_cn": "再次输入PIN"
+  },
+  "PIN MISMATCH": {
+    "en": "PIN MISMATCH",
+    "es": "LOS PIN NO COINCIDEN",
+    "ru": "PIN НЕ СОВПАДАЮТ",
+    "pt": "PIN NÃO COINCIDE",
+    "ja": "PINが一致しません",
+    "th": "PIN ไม่ตรงกัน",
+    "ko": "PIN 불일치",
+    "zh_cn": "PIN不匹配"
+  },
+  "PINs do not match - try again": {
+    "en": "PINs do not match - try again",
+    "es": "Los PIN no coinciden - repite",
+    "ru": "PIN не совпадают — повторите",
+    "pt": "Os PINs não coincidem - tente novamente",
+    "ja": "PINが一致しません。再試行",
+    "th": "PIN ไม่ตรงกัน - ลองอีกครั้ง",
+    "ko": "PIN이 다릅니다 - 다시 시도",
+    "zh_cn": "PIN不匹配，请重试"
+  },
+  "PIN UNLOCK DISABLED": {
+    "en": "PIN UNLOCK DISABLED",
+    "es": "DESBLOQUEO PIN DESACTIVADO",
+    "ru": "PIN-БЛОКИРОВКА ОТКЛЮЧЕНА",
+    "pt": "DESBLOQUEIO PIN DESATIVADO",
+    "ja": "PINロックを無効化",
+    "th": "ปิดล็อก PIN แล้ว",
+    "ko": "PIN 잠금 비활성화",
+    "zh_cn": "PIN解锁已禁用"
+  },
+  "Stored PIN erased": {
+    "en": "Stored PIN erased",
+    "es": "PIN guardado borrado",
+    "ru": "Сохранённый PIN удалён",
+    "pt": "PIN armazenado apagado",
+    "ja": "保存PINを削除",
+    "th": "ลบ PIN ที่บันทึกแล้ว",
+    "ko": "저장된 PIN 삭제됨",
+    "zh_cn": "已删除保存的PIN"
+  },
+  "PIN could not be erased": {
+    "en": "PIN could not be erased",
+    "es": "No se pudo borrar el PIN",
+    "ru": "Не удалось удалить PIN",
+    "pt": "Não foi possível apagar o PIN",
+    "ja": "PINを削除できません",
+    "th": "ไม่สามารถลบ PIN",
+    "ko": "PIN을 삭제할 수 없음",
+    "zh_cn": "无法删除PIN"
+  },
+  "PIN UNLOCK CONFIGURED": {
+    "en": "PIN UNLOCK CONFIGURED",
+    "es": "DESBLOQUEO PIN CONFIGURADO",
+    "ru": "PIN-БЛОКИРОВКА НАСТРОЕНА",
+    "pt": "DESBLOQUEIO PIN CONFIGURADO",
+    "ja": "PINロックを設定",
+    "th": "ตั้งค่าล็อก PIN แล้ว",
+    "ko": "PIN 잠금 설정됨",
+    "zh_cn": "PIN解锁已配置"
+  },
+  "PIN lock active on reboot": {
+    "en": "PIN lock active on reboot",
+    "es": "Bloqueo PIN activo al reiniciar",
+    "ru": "PIN активен после перезапуска",
+    "pt": "Bloqueio PIN ativo ao reiniciar",
+    "ja": "再起動後にPINロック有効",
+    "th": "ล็อก PIN ทำงานหลังรีบูต",
+    "ko": "재부팅 시 PIN 잠금 활성",
+    "zh_cn": "重启后启用PIN锁"
+  },
+  "PIN could not be stored": {
+    "en": "PIN could not be stored",
+    "es": "No se pudo guardar el PIN",
+    "ru": "Не удалось сохранить PIN",
+    "pt": "Não foi possível salvar o PIN",
+    "ja": "PINを保存できません",
+    "th": "ไม่สามารถบันทึก PIN",
+    "ko": "PIN을 저장할 수 없음",
+    "zh_cn": "无法保存PIN"
+  },
+  "Russian": {
+    "en": "Russian",
+    "es": "Ruso",
+    "ru": "Русский",
+    "pt": "Russo",
+    "ja": "ロシア語",
+    "th": "รัสเซีย",
+    "ko": "러시아어",
+    "zh_cn": "俄语"
+  },
+  "Portuguese": {
+    "en": "Portuguese",
+    "es": "Portugues",
+    "ru": "Португальский",
+    "pt": "Português",
+    "ja": "ポルトガル語",
+    "th": "โปรตุเกส",
+    "ko": "포르투갈어",
+    "zh_cn": "葡萄牙语"
+  },
+  "Japanese": {
+    "en": "Japanese",
+    "es": "Japones",
+    "ru": "Японский",
+    "pt": "Japonês",
+    "ja": "日本語",
+    "th": "ญี่ปุ่น",
+    "ko": "일본어",
+    "zh_cn": "日语"
+  },
+  "Thai": {
+    "en": "Thai",
+    "es": "Tailandes",
+    "ru": "Тайский",
+    "pt": "Tailandês",
+    "ja": "タイ語",
+    "th": "ไทย",
+    "ko": "태국어",
+    "zh_cn": "泰语"
+  },
+  "Korean": {
+    "en": "Korean",
+    "es": "Coreano",
+    "ru": "Корейский",
+    "pt": "Coreano",
+    "ja": "韓国語",
+    "th": "เกาหลี",
+    "ko": "한국어",
+    "zh_cn": "韩语"
+  },
+  "Chinese": {
+    "en": "Chinese",
+    "es": "Chino",
+    "ru": "Китайский",
+    "pt": "Chinês",
+    "ja": "中国語",
+    "th": "ภาษาจีน",
+    "ko": "중국어",
+    "zh_cn": "简体中文"
+  },
+  "Ch:": {
+    "en": "Ch:",
+    "es": "Canal:",
+    "ru": "Канал:",
+    "pt": "Canal:",
+    "ja": "Ch:",
+    "th": "ช่อง:",
+    "ko": "채널:",
+    "zh_cn": "频道:"
+  },
+  "IR Record": {
+    "en": "IR Record",
+    "es": "Grabar IR",
+    "ru": "Запись ИК",
+    "pt": "Gravar IR",
+    "ja": "IR記録",
+    "th": "บันทึก IR",
+    "ko": "IR 기록",
+    "zh_cn": "记录红外"
+  },
+  "Live IR Scope": {
+    "en": "Live IR Scope",
+    "es": "Señal IR en vivo",
+    "ru": "ИК-сигнал",
+    "pt": "Sinal IR ao vivo",
+    "ja": "IR信号",
+    "th": "สัญญาณ IR สด",
+    "ko": "실시간 IR 신호",
+    "zh_cn": "实时红外信号"
+  },
+  "Signal Status": {
+    "en": "Signal Status",
+    "es": "Estado de señal",
+    "ru": "Состояние сигнала",
+    "pt": "Estado do sinal",
+    "ja": "信号状態",
+    "th": "สถานะสัญญาณ",
+    "ko": "신호 상태",
+    "zh_cn": "信号状态"
+  },
+  "State: Captured": {
+    "en": "State: Captured",
+    "es": "Estado: capturada",
+    "ru": "Состояние: захвачено",
+    "pt": "Estado: capturado",
+    "ja": "状態: 取得済み",
+    "th": "สถานะ: จับแล้ว",
+    "ko": "상태: 캡처됨",
+    "zh_cn": "状态: 已捕获"
+  },
+  "State: Sending": {
+    "en": "State: Sending",
+    "es": "Estado: enviando",
+    "ru": "Состояние: отправка",
+    "pt": "Estado: enviando",
+    "ja": "状態: 送信中",
+    "th": "สถานะ: กำลังส่ง",
+    "ko": "상태: 전송 중",
+    "zh_cn": "状态: 发送中"
+  },
+  "State: Listening": {
+    "en": "State: Listening",
+    "es": "Estado: escuchando",
+    "ru": "Состояние: приём",
+    "pt": "Estado: escutando",
+    "ja": "状態: 受信中",
+    "th": "สถานะ: กำลังฟัง",
+    "ko": "상태: 수신 중",
+    "zh_cn": "状态: 接收中"
+  },
+  "State: Capture too long": {
+    "en": "State: Capture too long",
+    "es": "Estado: captura muy larga",
+    "ru": "Состояние: сигнал длинный",
+    "pt": "Estado: captura longa",
+    "ja": "状態: 信号が長すぎます",
+    "th": "สถานะ: สัญญาณยาวเกินไป",
+    "ko": "상태: 신호가 너무 김",
+    "zh_cn": "状态: 信号过长"
+  },
+  "[!] IR capture overflow": {
+    "en": "[!] IR capture overflow",
+    "es": "[!] Captura IR desbordada",
+    "ru": "[!] Переполнение ИК",
+    "pt": "[!] Captura IR excedida",
+    "ja": "[!] IR信号が長すぎます",
+    "th": "[!] สัญญาณ IR ยาวเกินไป",
+    "ko": "[!] IR 신호 초과",
+    "zh_cn": "[!] 红外信号过长"
+  },
+  "Type:": {
+    "en": "Type:",
+    "es": "Tipo:",
+    "ru": "Тип:",
+    "pt": "Tipo:",
+    "ja": "種類:",
+    "th": "ชนิด:",
+    "ko": "유형:",
+    "zh_cn": "类型:"
+  },
+  "Bits:": {
+    "en": "Bits:",
+    "es": "Bits:",
+    "ru": "Биты:",
+    "pt": "Bits:",
+    "ja": "ビット:",
+    "th": "บิต:",
+    "ko": "비트:",
+    "zh_cn": "位数:"
+  },
+  "Raw:": {
+    "en": "Raw:",
+    "es": "Crudo:",
+    "ru": "Сырой:",
+    "pt": "Bruto:",
+    "ja": "RAW:",
+    "th": "ดิบ:",
+    "ko": "원시:",
+    "zh_cn": "原始:"
+  },
+  "kHz:": {
+    "en": "kHz:",
+    "es": "kHz:",
+    "ru": "кГц:",
+    "pt": "kHz:",
+    "ja": "kHz:",
+    "th": "kHz:",
+    "ko": "kHz:",
+    "zh_cn": "kHz:"
+  },
+  "Name:": {
+    "en": "Name:",
+    "es": "Nombre:",
+    "ru": "Имя:",
+    "pt": "Nome:",
+    "ja": "名前:",
+    "th": "ชื่อ:",
+    "ko": "이름:",
+    "zh_cn": "名称:"
+  },
+  "Val:": {
+    "en": "Val:",
+    "es": "Valor:",
+    "ru": "Знач:",
+    "pt": "Valor:",
+    "ja": "値:",
+    "th": "ค่า:",
+    "ko": "값:",
+    "zh_cn": "值:"
+  },
+  "Activity": {
+    "en": "Activity",
+    "es": "Actividad",
+    "ru": "Активность",
+    "pt": "Atividade",
+    "ja": "動作",
+    "th": "กิจกรรม",
+    "ko": "활동",
+    "zh_cn": "活动"
+  },
+  "Ready": {
+    "en": "Ready",
+    "es": "Listo",
+    "ru": "Готово",
+    "pt": "Pronto",
+    "ja": "準備完了",
+    "th": "พร้อม",
+    "ko": "준비됨",
+    "zh_cn": "就绪"
+  },
+  "Pause": {
+    "en": "Pause",
+    "es": "Pausa",
+    "ru": "Пауза",
+    "pt": "Pausa",
+    "ja": "一時停止",
+    "th": "หยุดชั่วคราว",
+    "ko": "일시정지",
+    "zh_cn": "暂停"
+  },
+  "Clear": {
+    "en": "Clear",
+    "es": "Limpiar",
+    "ru": "Очистить",
+    "pt": "Limpar",
+    "ja": "消去",
+    "th": "ล้าง",
+    "ko": "지우기",
+    "zh_cn": "清除"
+  },
+  "Select": {
+    "en": "Select",
+    "es": "Seleccionar",
+    "ru": "Выбрать",
+    "pt": "Selecionar",
+    "ja": "選択",
+    "th": "เลือก",
+    "ko": "선택",
+    "zh_cn": "选择"
+  },
+  "Send": {
+    "en": "Send",
+    "es": "Enviar",
+    "ru": "Отправить",
+    "pt": "Enviar",
+    "ja": "送信",
+    "th": "ส่ง",
+    "ko": "전송",
+    "zh_cn": "发送"
+  },
+  "Capture": {
+    "en": "Capture",
+    "es": "Capturar",
+    "ru": "Захват",
+    "pt": "Capturar",
+    "ja": "取得",
+    "th": "จับสัญญาณ",
+    "ko": "캡처",
+    "zh_cn": "捕获"
+  },
+  "Reload": {
+    "en": "Reload",
+    "es": "Recargar",
+    "ru": "Обновить",
+    "pt": "Recarregar",
+    "ja": "再読込",
+    "th": "โหลดใหม่",
+    "ko": "다시 불러오기",
+    "zh_cn": "重新加载"
+  },
+  "Browse": {
+    "en": "Browse",
+    "es": "Explorar",
+    "ru": "Обзор",
+    "pt": "Explorar",
+    "ja": "参照",
+    "th": "เรียกดู",
+    "ko": "찾아보기",
+    "zh_cn": "浏览"
+  },
+  "Channel:": {
+    "en": "Channel:",
+    "es": "Canal:",
+    "ru": "Канал:",
+    "pt": "Canal:",
+    "ja": "チャンネル:",
+    "th": "ช่อง:",
+    "ko": "채널:",
+    "zh_cn": "频道:"
+  },
+  "Scanning...": {
+    "en": "Scanning...",
+    "es": "Escaneando...",
+    "ru": "Сканирование...",
+    "pt": "Verificando...",
+    "ja": "スキャン中...",
+    "th": "กำลังสแกน...",
+    "ko": "스캔 중...",
+    "zh_cn": "正在扫描..."
+  },
+  "No devices found.": {
+    "en": "No devices found.",
+    "es": "No se encontraron dispositivos.",
+    "ru": "Устройства не найдены.",
+    "pt": "Nenhum dispositivo encontrado.",
+    "ja": "デバイスなし",
+    "th": "ไม่พบอุปกรณ์",
+    "ko": "기기를 찾지 못함",
+    "zh_cn": "未找到设备。"
+  },
+  "Frame buffer error": {
+    "en": "Frame buffer error",
+    "es": "Error de búfer gráfico",
+    "ru": "Ошибка видеобуфера",
+    "pt": "Erro no buffer gráfico",
+    "ja": "画面バッファエラー",
+    "th": "บัฟเฟอร์หน้าจอผิดพลาด",
+    "ko": "화면 버퍼 오류",
+    "zh_cn": "显示缓冲区错误"
+  },
+  "SD not available": {
+    "en": "SD not available",
+    "es": "SD no disponible",
+    "ru": "SD недоступна",
+    "pt": "SD indisponível",
+    "ja": "SD使用不可",
+    "th": "SD ไม่พร้อมใช้",
+    "ko": "SD 사용 불가",
+    "zh_cn": "SD不可用"
+  },
+  "SD not mounted": {
+    "en": "SD not mounted",
+    "es": "SD no montada",
+    "ru": "SD не подключена",
+    "pt": "SD não montado",
+    "ja": "SD未マウント",
+    "th": "ไม่ได้เมานต์ SD",
+    "ko": "SD 마운트 안 됨",
+    "zh_cn": "SD未挂载"
+  },
+  "SD card not detected": {
+    "en": "SD card not detected",
+    "es": "Tarjeta SD no detectada",
+    "ru": "SD-карта не найдена",
+    "pt": "Cartão SD não detectado",
+    "ja": "SDカード未検出",
+    "th": "ไม่พบการ์ด SD",
+    "ko": "SD 카드 미감지",
+    "zh_cn": "未检测到SD卡"
+  },
+  "SD busy. Try again.": {
+    "en": "SD busy. Try again.",
+    "es": "SD ocupada. Reintenta.",
+    "ru": "SD занята. Повторите.",
+    "pt": "SD ocupada. Tente novamente.",
+    "ja": "SD使用中。再試行してください。",
+    "th": "SD ไม่ว่าง ลองอีกครั้ง",
+    "ko": "SD 사용 중. 다시 시도",
+    "zh_cn": "SD忙，请重试。"
+  },
+  "Open file failed": {
+    "en": "Open file failed",
+    "es": "Error al abrir archivo",
+    "ru": "Не удалось открыть файл",
+    "pt": "Falha ao abrir arquivo",
+    "ja": "ファイルを開けません",
+    "th": "เปิดไฟล์ไม่สำเร็จ",
+    "ko": "파일 열기 실패",
+    "zh_cn": "打开文件失败"
+  },
+  "Write failed": {
+    "en": "Write failed",
+    "es": "Error de escritura",
+    "ru": "Ошибка записи",
+    "pt": "Falha na gravação",
+    "ja": "書き込み失敗",
+    "th": "เขียนไม่สำเร็จ",
+    "ko": "쓰기 실패",
+    "zh_cn": "写入失败"
+  },
+  "Read failed": {
+    "en": "Read failed",
+    "es": "Error de lectura",
+    "ru": "Ошибка чтения",
+    "pt": "Falha na leitura",
+    "ja": "読み取り失敗",
+    "th": "อ่านไม่สำเร็จ",
+    "ko": "읽기 실패",
+    "zh_cn": "读取失败"
+  },
+  "Delete": {
+    "en": "Delete",
+    "es": "Eliminar",
+    "ru": "Удалить",
+    "pt": "Excluir",
+    "ja": "削除",
+    "th": "ลบ",
+    "ko": "삭제",
+    "zh_cn": "删除"
+  },
+  "Details": {
+    "en": "Details",
+    "es": "Detalles",
+    "ru": "Сведения",
+    "pt": "Detalhes",
+    "ja": "詳細",
+    "th": "รายละเอียด",
+    "ko": "세부정보",
+    "zh_cn": "详情"
+  },
+  "Devices": {
+    "en": "Devices",
+    "es": "Dispositivos",
+    "ru": "Устройства",
+    "pt": "Dispositivos",
+    "ja": "デバイス",
+    "th": "อุปกรณ์",
+    "ko": "기기",
+    "zh_cn": "设备"
+  },
+  "Networks": {
+    "en": "Networks",
+    "es": "Redes",
+    "ru": "Сети",
+    "pt": "Redes",
+    "ja": "ネットワーク",
+    "th": "เครือข่าย",
+    "ko": "네트워크",
+    "zh_cn": "网络"
+  },
+  "Auto": {
+    "en": "Auto",
+    "es": "Auto",
+    "ru": "Авто",
+    "pt": "Auto",
+    "ja": "自動",
+    "th": "อัตโนมัติ",
+    "ko": "자동",
+    "zh_cn": "自动"
+  },
+  "Listen": {
+    "en": "Listen",
+    "es": "Escuchar",
+    "ru": "Слушать",
+    "pt": "Escutar",
+    "ja": "受信",
+    "th": "ฟัง",
+    "ko": "수신",
+    "zh_cn": "监听"
+  },
+  "Log": {
+    "en": "Log",
+    "es": "Registro",
+    "ru": "Журнал",
+    "pt": "Registro",
+    "ja": "ログ",
+    "th": "บันทึก",
+    "ko": "로그",
+    "zh_cn": "日志"
+  },
+  "Setup": {
+    "en": "Setup",
+    "es": "Configurar",
+    "ru": "Настроить",
+    "pt": "Configurar",
+    "ja": "設定",
+    "th": "ตั้งค่า",
+    "ko": "설정",
+    "zh_cn": "设置"
+  },
+  "View": {
+    "en": "View",
+    "es": "Ver",
+    "ru": "Просмотр",
+    "pt": "Ver",
+    "ja": "表示",
+    "th": "ดู",
+    "ko": "보기",
+    "zh_cn": "查看"
+  },
+  "Play": {
+    "en": "Play",
+    "es": "Reproducir",
+    "ru": "Запуск",
+    "pt": "Executar",
+    "ja": "再生",
+    "th": "เล่น",
+    "ko": "재생",
+    "zh_cn": "播放"
+  },
+  "Run": {
+    "en": "Run",
+    "es": "Ejecutar",
+    "ru": "Запуск",
+    "pt": "Executar",
+    "ja": "実行",
+    "th": "เรียกใช้",
+    "ko": "실행",
+    "zh_cn": "运行"
+  },
+  "OK": {
+    "en": "OK",
+    "es": "Aceptar",
+    "ru": "ОК",
+    "pt": "OK",
+    "ja": "OK",
+    "th": "ตกลง",
+    "ko": "확인",
+    "zh_cn": "确定"
+  },
+  "Active": {
+    "en": "Active",
+    "es": "Activo",
+    "ru": "Активно",
+    "pt": "Ativo",
+    "ja": "有効",
+    "th": "ทำงาน",
+    "ko": "활성",
+    "zh_cn": "活动"
+  },
+  "Add": {
+    "en": "Add",
+    "es": "Añadir",
+    "ru": "Добавить",
+    "pt": "Adicionar",
+    "ja": "追加",
+    "th": "เพิ่ม",
+    "ko": "추가",
+    "zh_cn": "添加"
+  },
+  "Already stored on SD": {
+    "en": "Already stored on SD",
+    "es": "Ya guardado en SD",
+    "ru": "Уже сохранено на SD",
+    "pt": "Já salvo no SD",
+    "ja": "SDに保存済み",
+    "th": "บันทึกใน SD แล้ว",
+    "ko": "SD에 이미 저장됨",
+    "zh_cn": "已保存到SD"
+  },
+  "BLE: low memory": {
+    "en": "BLE: low memory",
+    "es": "BLE: memoria baja",
+    "ru": "BLE: мало памяти",
+    "pt": "BLE: pouca memória",
+    "ja": "BLE: メモリ不足",
+    "th": "BLE: หน่วยความจำต่ำ",
+    "ko": "BLE: 메모리 부족",
+    "zh_cn": "BLE: 内存不足"
+  },
+  "Cannot create /ir": {
+    "en": "Cannot create /ir",
+    "es": "No se puede crear /ir",
+    "ru": "Не удалось создать /ir",
+    "pt": "Não foi possível criar /ir",
+    "ja": "/irを作成できません",
+    "th": "สร้าง /ir ไม่ได้",
+    "ko": "/ir 생성 실패",
+    "zh_cn": "无法创建/ir"
+  },
+  "Capture a signal first": {
+    "en": "Capture a signal first",
+    "es": "Captura primero una señal",
+    "ru": "Сначала захватите сигнал",
+    "pt": "Capture um sinal primeiro",
+    "ja": "先に信号を取得してください",
+    "th": "จับสัญญาณก่อน",
+    "ko": "먼저 신호를 캡처하세요",
+    "zh_cn": "请先捕获信号"
+  },
+  "Capture/import it again": {
+    "en": "Capture/import it again",
+    "es": "Captura o importa de nuevo",
+    "ru": "Захватите или импортируйте снова",
+    "pt": "Capture ou importe novamente",
+    "ja": "再取得または再読込してください",
+    "th": "จับหรือนำเข้าใหม่",
+    "ko": "다시 캡처하거나 가져오세요",
+    "zh_cn": "请重新捕获或导入"
+  },
+  "Connecting Wi-Fi": {
+    "en": "Connecting Wi-Fi",
+    "es": "Conectando Wi-Fi",
+    "ru": "Подключение Wi-Fi",
+    "pt": "Conectando ao Wi-Fi",
+    "ja": "Wi-Fi接続中",
+    "th": "กำลังเชื่อมต่อ Wi-Fi",
+    "ko": "Wi-Fi 연결 중",
+    "zh_cn": "正在连接Wi-Fi"
+  },
+  "Delete FAILED": {
+    "en": "Delete FAILED",
+    "es": "Error al eliminar",
+    "ru": "Ошибка удаления",
+    "pt": "Falha ao excluir",
+    "ja": "削除失敗",
+    "th": "ลบไม่สำเร็จ",
+    "ko": "삭제 실패",
+    "zh_cn": "删除失败"
+  },
+  "Delete selected item?": {
+    "en": "Delete selected item?",
+    "es": "¿Eliminar elemento?",
+    "ru": "Удалить выбранное?",
+    "pt": "Excluir item selecionado?",
+    "ja": "選択項目を削除しますか？",
+    "th": "ลบรายการที่เลือกหรือไม่",
+    "ko": "선택 항목을 삭제할까요?",
+    "zh_cn": "删除所选项目？"
+  },
+  "Delete this script?": {
+    "en": "Delete this script?",
+    "es": "¿Eliminar este script?",
+    "ru": "Удалить этот скрипт?",
+    "pt": "Excluir este script?",
+    "ja": "このスクリプトを削除しますか？",
+    "th": "ลบสคริปต์นี้หรือไม่",
+    "ko": "이 스크립트를 삭제할까요?",
+    "zh_cn": "删除此脚本？"
+  },
+  "Description:": {
+    "en": "Description:",
+    "es": "Descripción:",
+    "ru": "Описание:",
+    "pt": "Descrição:",
+    "ja": "説明:",
+    "th": "คำอธิบาย:",
+    "ko": "설명:",
+    "zh_cn": "说明:"
+  },
+  "Empty folder": {
+    "en": "Empty folder",
+    "es": "Carpeta vacía",
+    "ru": "Пустая папка",
+    "pt": "Pasta vazia",
+    "ja": "空のフォルダー",
+    "th": "โฟลเดอร์ว่าง",
+    "ko": "빈 폴더",
+    "zh_cn": "空文件夹"
+  },
+  "Exit and try again": {
+    "en": "Exit and try again",
+    "es": "Sal y vuelve a intentar",
+    "ru": "Выйдите и повторите",
+    "pt": "Saia e tente novamente",
+    "ja": "終了して再試行してください",
+    "th": "ออกแล้วลองใหม่",
+    "ko": "나간 뒤 다시 시도하세요",
+    "zh_cn": "退出并重试"
+  },
+  "Finding hidden SSIDs.": {
+    "en": "Finding hidden SSIDs.",
+    "es": "Buscando SSID ocultos.",
+    "ru": "Поиск скрытых SSID.",
+    "pt": "Procurando SSIDs ocultos.",
+    "ja": "隠しSSIDを検索中。",
+    "th": "กำลังค้นหา SSID ที่ซ่อน",
+    "ko": "숨겨진 SSID 검색 중",
+    "zh_cn": "正在查找隐藏SSID。"
+  },
+  "Force": {
+    "en": "Force",
+    "es": "Forzar",
+    "ru": "Принудительно",
+    "pt": "Forçar",
+    "ja": "強制",
+    "th": "บังคับ",
+    "ko": "강제",
+    "zh_cn": "强制"
+  },
+  "Initializing SD...": {
+    "en": "Initializing SD...",
+    "es": "Iniciando SD...",
+    "ru": "Инициализация SD...",
+    "pt": "Iniciando SD...",
+    "ja": "SD初期化中...",
+    "th": "กำลังเริ่ม SD...",
+    "ko": "SD 초기화 중...",
+    "zh_cn": "正在初始化SD..."
+  },
+  "Initializing [do not exit]": {
+    "en": "Initializing [do not exit]",
+    "es": "Iniciando [no salir]",
+    "ru": "Инициализация [не выходить]",
+    "pt": "Iniciando [não saia]",
+    "ja": "初期化中[終了禁止]",
+    "th": "กำลังเริ่ม [ห้ามออก]",
+    "ko": "초기화 중 [나가지 마세요]",
+    "zh_cn": "正在初始化[请勿退出]"
+  },
+  "Initializing...": {
+    "en": "Initializing...",
+    "es": "Iniciando...",
+    "ru": "Инициализация...",
+    "pt": "Iniciando...",
+    "ja": "初期化中...",
+    "th": "กำลังเริ่ม...",
+    "ko": "초기화 중...",
+    "zh_cn": "正在初始化..."
+  },
+  "Insert SD card with": {
+    "en": "Insert SD card with",
+    "es": "Inserta una SD con",
+    "ru": "Вставьте SD-карту с",
+    "pt": "Insira um cartão SD com",
+    "ja": "次を含むSDカードを挿入",
+    "th": "ใส่การ์ด SD ที่มี",
+    "ko": "다음이 든 SD 카드를 넣으세요",
+    "zh_cn": "请插入包含以下内容的SD卡"
+  },
+  "Invalid calibration": {
+    "en": "Invalid calibration",
+    "es": "Calibración no válida",
+    "ru": "Неверная калибровка",
+    "pt": "Calibração inválida",
+    "ja": "無効な調整値",
+    "th": "การปรับเทียบไม่ถูกต้อง",
+    "ko": "잘못된 보정",
+    "zh_cn": "校准无效"
+  },
+  "Invalid capture": {
+    "en": "Invalid capture",
+    "es": "Captura no válida",
+    "ru": "Неверный захват",
+    "pt": "Captura inválida",
+    "ja": "無効なキャプチャ",
+    "th": "ข้อมูลที่จับไม่ถูกต้อง",
+    "ko": "잘못된 캡처",
+    "zh_cn": "捕获无效"
+  },
+  "Keeping factory profile": {
+    "en": "Keeping factory profile",
+    "es": "Se conserva el perfil de fábrica",
+    "ru": "Заводской профиль сохранён",
+    "pt": "Mantendo perfil de fábrica",
+    "ja": "工場設定を維持します",
+    "th": "ใช้โปรไฟล์โรงงาน",
+    "ko": "공장 프로필 유지",
+    "zh_cn": "保留出厂配置"
+  },
+  "Key not available in this profile": {
+    "en": "Key not available in this profile",
+    "es": "Tecla no disponible en este perfil",
+    "ru": "Кнопка недоступна в профиле",
+    "pt": "Tecla indisponível neste perfil",
+    "ja": "このプロファイルにキーがありません",
+    "th": "ไม่มีปุ่มนี้ในโปรไฟล์",
+    "ko": "이 프로필에 키가 없음",
+    "zh_cn": "此配置中没有该按键"
+  },
+  "Looking for WPS APs.": {
+    "en": "Looking for WPS APs.",
+    "es": "Buscando AP WPS.",
+    "ru": "Поиск точек WPS.",
+    "pt": "Procurando APs WPS.",
+    "ja": "WPS APを検索中。",
+    "th": "กำลังค้นหา WPS AP",
+    "ko": "WPS AP 검색 중",
+    "zh_cn": "正在查找WPS接入点。"
+  },
+  "No Manufacturer Data": {
+    "en": "No Manufacturer Data",
+    "es": "Sin datos de fabricante",
+    "ru": "Нет данных производителя",
+    "pt": "Sem dados do fabricante",
+    "ja": "メーカー情報なし",
+    "th": "ไม่มีข้อมูลผู้ผลิต",
+    "ko": "제조사 데이터 없음",
+    "zh_cn": "无制造商数据"
+  },
+  "No Service Data": {
+    "en": "No Service Data",
+    "es": "Sin datos de servicio",
+    "ru": "Нет данных сервиса",
+    "pt": "Sem dados de serviço",
+    "ja": "サービスデータなし",
+    "th": "ไม่มีข้อมูลบริการ",
+    "ko": "서비스 데이터 없음",
+    "zh_cn": "无服务数据"
+  },
+  "No Service UUID": {
+    "en": "No Service UUID",
+    "es": "Sin UUID de servicio",
+    "ru": "Нет UUID сервиса",
+    "pt": "Sem UUID de serviço",
+    "ja": "サービスUUIDなし",
+    "th": "ไม่มี UUID บริการ",
+    "ko": "서비스 UUID 없음",
+    "zh_cn": "无服务UUID"
+  },
+  "No WPS networks found.": {
+    "en": "No WPS networks found.",
+    "es": "No se encontraron redes WPS.",
+    "ru": "Сети WPS не найдены.",
+    "pt": "Nenhuma rede WPS encontrada.",
+    "ja": "WPSネットワークなし",
+    "th": "ไม่พบเครือข่าย WPS",
+    "ko": "WPS 네트워크 없음",
+    "zh_cn": "未找到WPS网络。"
+  },
+  "No capture to save yet.": {
+    "en": "No capture to save yet.",
+    "es": "Aún no hay captura para guardar.",
+    "ru": "Нет захвата для сохранения.",
+    "pt": "Ainda não há captura para salvar.",
+    "ja": "保存する信号がありません",
+    "th": "ยังไม่มีข้อมูลให้บันทึก",
+    "ko": "저장할 캡처가 없음",
+    "zh_cn": "暂无可保存的捕获。"
+  },
+  "No compatible tracker found": {
+    "en": "No compatible tracker found",
+    "es": "No se encontró rastreador compatible",
+    "ru": "Совместимый трекер не найден",
+    "pt": "Nenhum rastreador compatível",
+    "ja": "対応トラッカーなし",
+    "th": "ไม่พบตัวติดตามที่รองรับ",
+    "ko": "호환 추적기 없음",
+    "zh_cn": "未找到兼容的追踪器"
+  },
+  "No credentials": {
+    "en": "No credentials",
+    "es": "Sin credenciales",
+    "ru": "Нет учётных данных",
+    "pt": "Sem credenciais",
+    "ja": "認証情報なし",
+    "th": "ไม่มีข้อมูลรับรอง",
+    "ko": "자격 증명 없음",
+    "zh_cn": "无凭据"
+  },
+  "No fix yet": {
+    "en": "No fix yet",
+    "es": "Aún sin posición",
+    "ru": "Координат пока нет",
+    "pt": "Ainda sem posição",
+    "ja": "位置未確定",
+    "th": "ยังไม่มีตำแหน่ง",
+    "ko": "아직 위치 없음",
+    "zh_cn": "尚未定位"
+  },
+  "No hidden SSIDs found.": {
+    "en": "No hidden SSIDs found.",
+    "es": "No se encontraron SSID ocultos.",
+    "ru": "Скрытые SSID не найдены.",
+    "pt": "Nenhum SSID oculto encontrado.",
+    "ja": "隠しSSIDなし",
+    "th": "ไม่พบ SSID ที่ซ่อน",
+    "ko": "숨겨진 SSID 없음",
+    "zh_cn": "未找到隐藏SSID。"
+  },
+  "No hosts found.": {
+    "en": "No hosts found.",
+    "es": "No se encontraron equipos.",
+    "ru": "Узлы не найдены.",
+    "pt": "Nenhum host encontrado.",
+    "ja": "ホストなし",
+    "th": "ไม่พบโฮสต์",
+    "ko": "호스트 없음",
+    "zh_cn": "未找到主机。"
+  },
+  "No networks found.": {
+    "en": "No networks found.",
+    "es": "No se encontraron redes.",
+    "ru": "Сети не найдены.",
+    "pt": "Nenhuma rede encontrada.",
+    "ja": "ネットワークなし",
+    "th": "ไม่พบเครือข่าย",
+    "ko": "네트워크 없음",
+    "zh_cn": "未找到网络。"
+  },
+  "No saved profiles.": {
+    "en": "No saved profiles.",
+    "es": "No hay perfiles guardados.",
+    "ru": "Нет сохранённых профилей.",
+    "pt": "Nenhum perfil salvo.",
+    "ja": "保存プロファイルなし",
+    "th": "ไม่มีโปรไฟล์ที่บันทึก",
+    "ko": "저장된 프로필 없음",
+    "zh_cn": "没有已保存的配置。"
+  },
+  "No script selected": {
+    "en": "No script selected",
+    "es": "Ningún script seleccionado",
+    "ru": "Скрипт не выбран",
+    "pt": "Nenhum script selecionado",
+    "ja": "スクリプト未選択",
+    "th": "ไม่ได้เลือกสคริปต์",
+    "ko": "스크립트 선택 안 됨",
+    "zh_cn": "未选择脚本"
+  },
+  "No selection": {
+    "en": "No selection",
+    "es": "Sin selección",
+    "ru": "Ничего не выбрано",
+    "pt": "Sem seleção",
+    "ja": "未選択",
+    "th": "ไม่ได้เลือก",
+    "ko": "선택 없음",
+    "zh_cn": "未选择"
+  },
+  "Not paired/connected": {
+    "en": "Not paired/connected",
+    "es": "No emparejado/conectado",
+    "ru": "Нет сопряжения/связи",
+    "pt": "Não pareado/conectado",
+    "ja": "未接続",
+    "th": "ไม่ได้จับคู่/เชื่อมต่อ",
+    "ko": "페어링/연결 안 됨",
+    "zh_cn": "未配对或连接"
+  },
+  "Nothing captured": {
+    "en": "Nothing captured",
+    "es": "No se ha capturado nada",
+    "ru": "Ничего не захвачено",
+    "pt": "Nada capturado",
+    "ja": "キャプチャなし",
+    "th": "ยังไม่ได้จับข้อมูล",
+    "ko": "캡처 없음",
+    "zh_cn": "尚未捕获"
+  },
+  "Open": {
+    "en": "Open",
+    "es": "Abrir",
+    "ru": "Открыть",
+    "pt": "Abrir",
+    "ja": "開く",
+    "th": "เปิด",
+    "ko": "열기",
+    "zh_cn": "打开"
+  },
+  "Press Delete again to confirm": {
+    "en": "Press Delete again to confirm",
+    "es": "Pulsa Eliminar de nuevo para confirmar",
+    "ru": "Нажмите Удалить ещё раз",
+    "pt": "Pressione Excluir novamente",
+    "ja": "確認には削除を再度押してください",
+    "th": "กดลบอีกครั้งเพื่อยืนยัน",
+    "ko": "확인하려면 삭제를 다시 누르세요",
+    "zh_cn": "再次按删除以确认"
+  },
+  "Press Rescan.": {
+    "en": "Press Rescan.",
+    "es": "Pulsa Reescanear.",
+    "ru": "Нажмите Повторить.",
+    "pt": "Pressione Reescanear.",
+    "ja": "再スキャンを押してください。",
+    "th": "กดสแกนใหม่",
+    "ko": "다시 스캔을 누르세요",
+    "zh_cn": "请按重新扫描。"
+  },
+  "Protocol not enabled in build": {
+    "en": "Protocol not enabled in build",
+    "es": "Protocolo no incluido",
+    "ru": "Протокол не включён",
+    "pt": "Protocolo não incluído",
+    "ja": "未対応プロトコル",
+    "th": "ไม่ได้เปิดใช้โปรโตคอล",
+    "ko": "지원하지 않는 프로토콜",
+    "zh_cn": "此版本未启用该协议"
+  },
+  "Rebooting...": {
+    "en": "Rebooting...",
+    "es": "Reiniciando...",
+    "ru": "Перезагрузка...",
+    "pt": "Reiniciando...",
+    "ja": "再起動中...",
+    "th": "กำลังรีบูต...",
+    "ko": "재부팅 중...",
+    "zh_cn": "正在重启..."
+  },
+  "Returning...": {
+    "en": "Returning...",
+    "es": "Volviendo...",
+    "ru": "Возврат...",
+    "pt": "Voltando...",
+    "ja": "戻っています...",
+    "th": "กำลังกลับ...",
+    "ko": "돌아가는 중...",
+    "zh_cn": "正在返回..."
+  },
+  "SD card OK": {
+    "en": "SD card OK",
+    "es": "Tarjeta SD correcta",
+    "ru": "SD-карта исправна",
+    "pt": "Cartão SD OK",
+    "ja": "SDカード正常",
+    "th": "การ์ด SD ปกติ",
+    "ko": "SD 카드 정상",
+    "zh_cn": "SD卡正常"
+  },
+  "SD mount failed": {
+    "en": "SD mount failed",
+    "es": "Error al montar SD",
+    "ru": "Ошибка подключения SD",
+    "pt": "Falha ao montar SD",
+    "ja": "SDマウント失敗",
+    "th": "เมานต์ SD ไม่สำเร็จ",
+    "ko": "SD 마운트 실패",
+    "zh_cn": "SD挂载失败"
+  },
+  "SD remove failed": {
+    "en": "SD remove failed",
+    "es": "Error al borrar de SD",
+    "ru": "Ошибка удаления с SD",
+    "pt": "Falha ao remover do SD",
+    "ja": "SD削除失敗",
+    "th": "ลบจาก SD ไม่สำเร็จ",
+    "ko": "SD 삭제 실패",
+    "zh_cn": "SD删除失败"
+  },
+  "Scan Status": {
+    "en": "Scan Status",
+    "es": "Estado del escaneo",
+    "ru": "Состояние сканирования",
+    "pt": "Estado da varredura",
+    "ja": "スキャン状態",
+    "th": "สถานะการสแกน",
+    "ko": "스캔 상태",
+    "zh_cn": "扫描状态"
+  },
+  "Scripts Found:": {
+    "en": "Scripts Found:",
+    "es": "Scripts encontrados:",
+    "ru": "Найдено скриптов:",
+    "pt": "Scripts encontrados:",
+    "ja": "検出スクリプト:",
+    "th": "พบสคริปต์:",
+    "ko": "찾은 스크립트:",
+    "zh_cn": "找到脚本:"
+  },
+  "Starting SD Update...": {
+    "en": "Starting SD Update...",
+    "es": "Iniciando actualización SD...",
+    "ru": "Запуск обновления с SD...",
+    "pt": "Iniciando atualização SD...",
+    "ja": "SD更新を開始...",
+    "th": "กำลังเริ่มอัปเดต SD...",
+    "ko": "SD 업데이트 시작...",
+    "zh_cn": "正在开始SD更新..."
+  },
+  "Starting Web OTA...": {
+    "en": "Starting Web OTA...",
+    "es": "Iniciando OTA web...",
+    "ru": "Запуск Web OTA...",
+    "pt": "Iniciando OTA Web...",
+    "ja": "Web OTA開始...",
+    "th": "กำลังเริ่ม Web OTA...",
+    "ko": "Web OTA 시작...",
+    "zh_cn": "正在开始Web OTA..."
+  },
+  "Startup failed": {
+    "en": "Startup failed",
+    "es": "Error de inicio",
+    "ru": "Ошибка запуска",
+    "pt": "Falha na inicialização",
+    "ja": "起動失敗",
+    "th": "เริ่มไม่สำเร็จ",
+    "ko": "시작 실패",
+    "zh_cn": "启动失败"
+  },
+  "Touch Start to update": {
+    "en": "Touch Start to update",
+    "es": "Toca Iniciar para actualizar",
+    "ru": "Нажмите Старт для обновления",
+    "pt": "Toque em Iniciar para atualizar",
+    "ja": "開始を押して更新",
+    "th": "แตะเริ่มเพื่ออัปเดต",
+    "ko": "업데이트하려면 시작을 누르세요",
+    "zh_cn": "点击开始进行更新"
+  },
+  "Touch and hold for more options": {
+    "en": "Touch and hold for more options",
+    "es": "Mantén pulsado para más opciones",
+    "ru": "Удерживайте для дополнительных действий",
+    "pt": "Toque e segure para mais opções",
+    "ja": "長押しで追加操作",
+    "th": "แตะค้างเพื่อดูตัวเลือก",
+    "ko": "길게 눌러 추가 옵션",
+    "zh_cn": "长按查看更多选项"
+  },
+  "Touch and release target": {
+    "en": "Touch and release target",
+    "es": "Toca y suelta el objetivo",
+    "ru": "Коснитесь цели и отпустите",
+    "pt": "Toque e solte o alvo",
+    "ja": "対象をタップして離す",
+    "th": "แตะแล้วปล่อยเป้าหมาย",
+    "ko": "대상을 눌렀다 놓으세요",
+    "zh_cn": "点击目标后松开"
+  },
+  "Touch to retry": {
+    "en": "Touch to retry",
+    "es": "Toca para reintentar",
+    "ru": "Коснитесь для повтора",
+    "pt": "Toque para tentar novamente",
+    "ja": "タップして再試行",
+    "th": "แตะเพื่อลองใหม่",
+    "ko": "다시 시도하려면 터치",
+    "zh_cn": "点击重试"
+  },
+  "Touch to retry or Back": {
+    "en": "Touch to retry or Back",
+    "es": "Toca para reintentar o Volver",
+    "ru": "Коснитесь или нажмите Назад",
+    "pt": "Toque para tentar ou Voltar",
+    "ja": "タップで再試行/戻る",
+    "th": "แตะเพื่อลองใหม่หรือกลับ",
+    "ko": "터치하여 재시도 또는 뒤로",
+    "zh_cn": "点击重试或返回"
+  },
+  "Too many files in /ir": {
+    "en": "Too many files in /ir",
+    "es": "Demasiados archivos en /ir",
+    "ru": "Слишком много файлов в /ir",
+    "pt": "Muitos arquivos em /ir",
+    "ja": "/irのファイルが多すぎます",
+    "th": "ไฟล์ใน /ir มากเกินไป",
+    "ko": "/ir 파일이 너무 많음",
+    "zh_cn": "/ir中的文件过多"
+  },
+  "Update OK!": {
+    "en": "Update OK!",
+    "es": "¡Actualización correcta!",
+    "ru": "Обновление завершено!",
+    "pt": "Atualização concluída!",
+    "ja": "更新完了！",
+    "th": "อัปเดตสำเร็จ!",
+    "ko": "업데이트 완료!",
+    "zh_cn": "更新成功！"
+  },
+  "Updating...": {
+    "en": "Updating...",
+    "es": "Actualizando...",
+    "ru": "Обновление...",
+    "pt": "Atualizando...",
+    "ja": "更新中...",
+    "th": "กำลังอัปเดต...",
+    "ko": "업데이트 중...",
+    "zh_cn": "正在更新..."
+  },
+  "Use 'Refresh' to scan for scripts": {
+    "en": "Use 'Refresh' to scan for scripts",
+    "es": "Usa 'Actualizar' para buscar scripts",
+    "ru": "Нажмите «Обновить» для поиска",
+    "pt": "Use 'Atualizar' para procurar scripts",
+    "ja": "更新でスクリプトを検索",
+    "th": "ใช้ 'รีเฟรช' เพื่อค้นหาสคริปต์",
+    "ko": "'새로고침'으로 스크립트 검색",
+    "zh_cn": "使用“刷新”扫描脚本"
+  },
+  "Use icons above for quick actions": {
+    "en": "Use icons above for quick actions",
+    "es": "Usa los iconos para acciones rápidas",
+    "ru": "Используйте значки для быстрых действий",
+    "pt": "Use os ícones para ações rápidas",
+    "ja": "上のアイコンでクイック操作",
+    "th": "ใช้ไอคอนด้านบน",
+    "ko": "위 아이콘으로 빠른 작업",
+    "zh_cn": "使用上方图标快速操作"
+  },
+  "Wait a moment.": {
+    "en": "Wait a moment.",
+    "es": "Espera un momento.",
+    "ru": "Подождите.",
+    "pt": "Aguarde um momento.",
+    "ja": "しばらくお待ちください。",
+    "th": "โปรดรอสักครู่",
+    "ko": "잠시 기다리세요",
+    "zh_cn": "请稍候。"
+  },
+  "Wait for SAVE / R-SAVE": {
+    "en": "Wait for SAVE / R-SAVE",
+    "es": "Espera a SAVE / R-SAVE",
+    "ru": "Ждите SAVE / R-SAVE",
+    "pt": "Aguarde SAVE / R-SAVE",
+    "ja": "SAVE / R-SAVEを待機",
+    "th": "รอ SAVE / R-SAVE",
+    "ko": "SAVE / R-SAVE 대기",
+    "zh_cn": "等待SAVE / R-SAVE"
+  },
+  "Web OTA Started...": {
+    "en": "Web OTA Started...",
+    "es": "OTA web iniciado...",
+    "ru": "Web OTA запущен...",
+    "pt": "OTA Web iniciado...",
+    "ja": "Web OTA開始済み...",
+    "th": "เริ่ม Web OTA แล้ว...",
+    "ko": "Web OTA 시작됨...",
+    "zh_cn": "Web OTA已启动..."
+  },
+  "Web server ready!": {
+    "en": "Web server ready!",
+    "es": "¡Servidor web listo!",
+    "ru": "Веб-сервер готов!",
+    "pt": "Servidor web pronto!",
+    "ja": "Webサーバー準備完了！",
+    "th": "เว็บเซิร์ฟเวอร์พร้อม!",
+    "ko": "웹 서버 준비됨!",
+    "zh_cn": "Web服务器已就绪！"
+  },
+  "Wi-Fi OK": {
+    "en": "Wi-Fi OK",
+    "es": "Wi-Fi correcto",
+    "ru": "Wi-Fi готов",
+    "pt": "Wi-Fi OK",
+    "ja": "Wi-Fi正常",
+    "th": "Wi-Fi ปกติ",
+    "ko": "Wi-Fi 정상",
+    "zh_cn": "Wi-Fi正常"
+  },
+  "2.4 GHz Spectrum": {
+    "en": "2.4 GHz Spectrum",
+    "es": "Espectro de 2.4 GHz",
+    "ru": "Спектр 2,4 ГГц",
+    "pt": "Espectro de 2,4 GHz",
+    "ja": "2.4GHzスペクトル",
+    "th": "สเปกตรัม 2.4 GHz",
+    "ko": "2.4GHz 스펙트럼",
+    "zh_cn": "2.4GHz频谱"
+  },
+  "2.4GHz Scanner": {
+    "en": "2.4GHz Scanner",
+    "es": "Escáner 2.4GHz",
+    "ru": "Сканер 2,4 ГГц",
+    "pt": "Scanner 2,4GHz",
+    "ja": "2.4GHzスキャナー",
+    "th": "สแกนเนอร์ 2.4GHz",
+    "ko": "2.4GHz 스캐너",
+    "zh_cn": "2.4GHz扫描器"
+  },
+  "802.11 monitor - standby": {
+    "en": "802.11 monitor - standby",
+    "es": "Monitor 802.11 - en espera",
+    "ru": "Монитор 802.11 — ожидание",
+    "pt": "Monitor 802.11 - aguardando",
+    "ja": "802.11モニター - 待機",
+    "th": "มอนิเตอร์ 802.11 - รอ",
+    "ko": "802.11 모니터 - 대기",
+    "zh_cn": "802.11监视器-待机"
+  },
+  "A match is a warning only,": {
+    "en": "A match is a warning only,",
+    "es": "Una coincidencia solo es un aviso,",
+    "ru": "Совпадение — только предупреждение,",
+    "pt": "Uma correspondência é apenas um aviso,",
+    "ja": "一致は警告のみです。",
+    "th": "การตรงกันเป็นเพียงคำเตือน",
+    "ko": "일치는 경고일 뿐입니다,",
+    "zh_cn": "匹配仅表示警告，"
+  },
+  "Access via browser": {
+    "en": "Access via browser",
+    "es": "Acceso desde navegador",
+    "ru": "Доступ через браузер",
+    "pt": "Acesso pelo navegador",
+    "ja": "ブラウザーからアクセス",
+    "th": "เข้าถึงผ่านเบราว์เซอร์",
+    "ko": "브라우저로 접속",
+    "zh_cn": "通过浏览器访问"
+  },
+  "Add SD profiles:": {
+    "en": "Add SD profiles:",
+    "es": "Añade perfiles SD:",
+    "ru": "Добавьте профили SD:",
+    "pt": "Adicione perfis SD:",
+    "ja": "SDプロファイルを追加:",
+    "th": "เพิ่มโปรไฟล์ SD:",
+    "ko": "SD 프로필 추가:",
+    "zh_cn": "添加SD配置:"
+  },
+  "Back  Check = save to SD": {
+    "en": "Back  Check = save to SD",
+    "es": "Volver  Marcar = guardar en SD",
+    "ru": "Назад  Выбор = сохранить на SD",
+    "pt": "Voltar  Marcar = salvar no SD",
+    "ja": "戻る  選択=SD保存",
+    "th": "กลับ  เลือก=บันทึก SD",
+    "ko": "뒤로  선택=SD 저장",
+    "zh_cn": "返回  选择=保存到SD"
+  },
+  "Clone Access Point": {
+    "en": "Clone Access Point",
+    "es": "Clonar punto de acceso",
+    "ru": "Клонировать точку доступа",
+    "pt": "Clonar ponto de acesso",
+    "ja": "アクセスポイントを複製",
+    "th": "โคลนจุดเชื่อมต่อ",
+    "ko": "액세스 포인트 복제",
+    "zh_cn": "克隆接入点"
+  },
+  "Credentials List:": {
+    "en": "Credentials List:",
+    "es": "Lista de credenciales:",
+    "ru": "Учётные данные:",
+    "pt": "Lista de credenciais:",
+    "ja": "認証情報一覧:",
+    "th": "รายการข้อมูลรับรอง:",
+    "ko": "자격 증명 목록:",
+    "zh_cn": "凭据列表:"
+  },
+  "Direction: retry  Center: exit": {
+    "en": "Direction: retry  Center: exit",
+    "es": "Dirección: repetir  Centro: salir",
+    "ru": "Направление: повтор  Центр: выход",
+    "pt": "Direção: repetir  Centro: sair",
+    "ja": "方向:再試行  中央:終了",
+    "th": "ทิศทาง:ลองใหม่  กลาง:ออก",
+    "ko": "방향:재시도  중앙:종료",
+    "zh_cn": "方向键:重试  中键:退出"
+  },
+  "Double-tap to execute": {
+    "en": "Double-tap to execute",
+    "es": "Doble toque para ejecutar",
+    "ru": "Двойное касание для запуска",
+    "pt": "Toque duplo para executar",
+    "ja": "ダブルタップで実行",
+    "th": "แตะสองครั้งเพื่อเรียกใช้",
+    "ko": "두 번 눌러 실행",
+    "zh_cn": "双击执行"
+  },
+  "Executing…": {
+    "en": "Executing…",
+    "es": "Ejecutando…",
+    "ru": "Выполнение…",
+    "pt": "Executando…",
+    "ja": "実行中…",
+    "th": "กำลังทำงาน…",
+    "ko": "실행 중…",
+    "zh_cn": "正在执行…"
+  },
+  "Export": {
+    "en": "Export",
+    "es": "Exportar",
+    "ru": "Экспорт",
+    "pt": "Exportar",
+    "ja": "書き出し",
+    "th": "ส่งออก",
+    "ko": "내보내기",
+    "zh_cn": "导出"
+  },
+  "Go start/stop": {
+    "en": "Go start/stop",
+    "es": "Iniciar/detener",
+    "ru": "Старт/стоп",
+    "pt": "Iniciar/parar",
+    "ja": "開始/停止",
+    "th": "เริ่ม/หยุด",
+    "ko": "시작/중지",
+    "zh_cn": "开始/停止"
+  },
+  "Info": {
+    "en": "Info",
+    "es": "Información",
+    "ru": "Инфо",
+    "pt": "Informações",
+    "ja": "情報",
+    "th": "ข้อมูล",
+    "ko": "정보",
+    "zh_cn": "信息"
+  },
+  "Inject": {
+    "en": "Inject",
+    "es": "Inyectar",
+    "ru": "Внедрить",
+    "pt": "Injetar",
+    "ja": "注入",
+    "th": "ฉีด",
+    "ko": "주입",
+    "zh_cn": "注入"
+  },
+  "IR hardware unavailable": {
+    "en": "IR hardware unavailable",
+    "es": "Hardware IR no disponible",
+    "ru": "ИК-модуль недоступен",
+    "pt": "Hardware IR indisponível",
+    "ja": "IRハードウェアなし",
+    "th": "ฮาร์ดแวร์ IR ไม่พร้อม",
+    "ko": "IR 하드웨어 없음",
+    "zh_cn": "红外硬件不可用"
+  },
+  "PN532 not found. Check SPI wiring/pins.": {
+    "en": "PN532 not found. Check SPI wiring/pins.",
+    "es": "PN532 no encontrado. Revisa SPI.",
+    "ru": "PN532 не найден. Проверьте SPI.",
+    "pt": "PN532 não encontrado. Verifique SPI.",
+    "ja": "PN532なし。SPIを確認。",
+    "th": "ไม่พบ PN532 ตรวจสอบ SPI",
+    "ko": "PN532 없음. SPI 확인",
+    "zh_cn": "未找到PN532，请检查SPI。"
+  },
+  "VS1838B receiver was not detected on GPIO21.": {
+    "en": "VS1838B receiver was not detected on GPIO21.",
+    "es": "No se detectó el receptor VS1838B en GPIO21.",
+    "ru": "Приёмник VS1838B не найден на GPIO21.",
+    "pt": "Receptor VS1838B não detectado no GPIO21.",
+    "ja": "GPIO21にVS1838Bがありません。",
+    "th": "ไม่พบ VS1838B ที่ GPIO21",
+    "ko": "GPIO21에서 VS1838B 미감지",
+    "zh_cn": "GPIO21未检测到VS1838B。"
+  },
+  "Please Wait": {
+    "en": "Please Wait",
+    "es": "Espera",
+    "ru": "Подождите",
+    "pt": "Aguarde",
+    "ja": "お待ちください",
+    "th": "โปรดรอ",
+    "ko": "잠시만요",
+    "zh_cn": "请稍候"
+  },
+  "Profile": {
+    "en": "Profile",
+    "es": "Perfil",
+    "ru": "Профиль",
+    "pt": "Perfil",
+    "ja": "プロファイル",
+    "th": "โปรไฟล์",
+    "ko": "프로필",
+    "zh_cn": "配置"
+  },
+  "Replay": {
+    "en": "Replay",
+    "es": "Repetir",
+    "ru": "Повтор",
+    "pt": "Repetir",
+    "ja": "リプレイ",
+    "th": "เล่นซ้ำ",
+    "ko": "재생",
+    "zh_cn": "重放"
+  },
+  "Packets": {
+    "en": "Packets",
+    "es": "Paquetes",
+    "ru": "Пакеты",
+    "pt": "Pacotes",
+    "ja": "パケット",
+    "th": "แพ็กเก็ต",
+    "ko": "패킷",
+    "zh_cn": "数据包"
+  },
+  "RF Status": {
+    "en": "RF Status",
+    "es": "Estado RF",
+    "ru": "Состояние RF",
+    "pt": "Estado RF",
+    "ja": "RF状態",
+    "th": "สถานะ RF",
+    "ko": "RF 상태",
+    "zh_cn": "RF状态"
+  },
+  "Raw read failed": {
+    "en": "Raw read failed",
+    "es": "Error al leer datos crudos",
+    "ru": "Ошибка чтения сырых данных",
+    "pt": "Falha ao ler dados brutos",
+    "ja": "RAW読取失敗",
+    "th": "อ่านข้อมูลดิบไม่สำเร็จ",
+    "ko": "원시 데이터 읽기 실패",
+    "zh_cn": "原始数据读取失败"
+  },
+  "SD Status:": {
+    "en": "SD Status:",
+    "es": "Estado SD:",
+    "ru": "Состояние SD:",
+    "pt": "Estado SD:",
+    "ja": "SD状態:",
+    "th": "สถานะ SD:",
+    "ko": "SD 상태:",
+    "zh_cn": "SD状态:"
+  },
+  "SD Update": {
+    "en": "SD Update",
+    "es": "Actualizar desde SD",
+    "ru": "Обновление с SD",
+    "pt": "Atualização por SD",
+    "ja": "SD更新",
+    "th": "อัปเดตจาก SD",
+    "ko": "SD 업데이트",
+    "zh_cn": "SD更新"
+  },
+  "Scanning WiFi": {
+    "en": "Scanning WiFi",
+    "es": "Escaneando WiFi",
+    "ru": "Сканирование WiFi",
+    "pt": "Verificando WiFi",
+    "ja": "WiFiスキャン中",
+    "th": "กำลังสแกน WiFi",
+    "ko": "WiFi 스캔 중",
+    "zh_cn": "正在扫描WiFi"
+  },
+  "Networks:": {
+    "en": "Networks:",
+    "es": "Redes:",
+    "ru": "Сети:",
+    "pt": "Redes:",
+    "ja": "ネットワーク:",
+    "th": "เครือข่าย:",
+    "ko": "네트워크:",
+    "zh_cn": "网络:"
+  },
+  "Page": {
+    "en": "Page",
+    "es": "Página",
+    "ru": "Стр.",
+    "pt": "Página",
+    "ja": "頁",
+    "th": "หน้า",
+    "ko": "페이지",
+    "zh_cn": "页"
+  },
+  "Starting deauth monitor": {
+    "en": "Starting deauth monitor",
+    "es": "Iniciando monitor deauth",
+    "ru": "Запуск Deauth-монитора",
+    "pt": "Iniciando monitor deauth",
+    "ja": "Deauth監視を開始",
+    "th": "เริ่มตรวจ Deauth",
+    "ko": "Deauth 감시 시작",
+    "zh_cn": "启动断开监视"
+  },
+  "Scanning WiFi networks": {
+    "en": "Scanning WiFi networks",
+    "es": "Escaneando redes WiFi",
+    "ru": "Сканирование WiFi",
+    "pt": "Buscando redes WiFi",
+    "ja": "WiFiをスキャン",
+    "th": "กำลังสแกน WiFi",
+    "ko": "WiFi 네트워크 스캔",
+    "zh_cn": "正在扫描WiFi网络"
+  },
+  "Current SSID:": {
+    "en": "Current SSID:",
+    "es": "SSID actual:",
+    "ru": "Текущий SSID:",
+    "pt": "SSID atual:",
+    "ja": "現在のSSID:",
+    "th": "SSID ปัจจุบัน:",
+    "ko": "현재 SSID:",
+    "zh_cn": "当前SSID:"
+  },
+  "Status: Active": {
+    "en": "Status: Active",
+    "es": "Estado: Activo",
+    "ru": "Статус: Активен",
+    "pt": "Estado: Ativo",
+    "ja": "状態: 有効",
+    "th": "สถานะ: ทำงาน",
+    "ko": "상태: 활성",
+    "zh_cn": "状态: 已启用"
+  },
+  "Status: Inactive": {
+    "en": "Status: Inactive",
+    "es": "Estado: Inactivo",
+    "ru": "Статус: Неактивен",
+    "pt": "Estado: Inativo",
+    "ja": "状態: 無効",
+    "th": "สถานะ: ไม่ทำงาน",
+    "ko": "상태: 비활성",
+    "zh_cn": "状态: 未启用"
+  },
+  "Access Point started": {
+    "en": "Access Point started",
+    "es": "Punto de acceso iniciado",
+    "ru": "Точка доступа запущена",
+    "pt": "Ponto de acesso iniciado",
+    "ja": "APを開始",
+    "th": "เริ่มจุดเชื่อมต่อแล้ว",
+    "ko": "AP 시작됨",
+    "zh_cn": "接入点已启动"
+  },
+  "Access Point start failed": {
+    "en": "Access Point start failed",
+    "es": "Error al iniciar punto de acceso",
+    "ru": "Ошибка запуска точки доступа",
+    "pt": "Falha ao iniciar ponto de acesso",
+    "ja": "AP起動失敗",
+    "th": "เริ่มจุดเชื่อมต่อล้มเหลว",
+    "ko": "AP 시작 실패",
+    "zh_cn": "接入点启动失败"
+  },
+  "Access Point stopped": {
+    "en": "Access Point stopped",
+    "es": "Punto de acceso detenido",
+    "ru": "Точка доступа остановлена",
+    "pt": "Ponto de acesso parado",
+    "ja": "APを停止",
+    "th": "หยุดจุดเชื่อมต่อแล้ว",
+    "ko": "AP 중지됨",
+    "zh_cn": "接入点已停止"
+  },
+  "DNS server started": {
+    "en": "DNS server started",
+    "es": "Servidor DNS iniciado",
+    "ru": "DNS-сервер запущен",
+    "pt": "Servidor DNS iniciado",
+    "ja": "DNSを開始",
+    "th": "เริ่มเซิร์ฟเวอร์ DNS",
+    "ko": "DNS 서버 시작됨",
+    "zh_cn": "DNS服务已启动"
+  },
+  "DNS server stopped": {
+    "en": "DNS server stopped",
+    "es": "Servidor DNS detenido",
+    "ru": "DNS-сервер остановлен",
+    "pt": "Servidor DNS parado",
+    "ja": "DNSを停止",
+    "th": "หยุดเซิร์ฟเวอร์ DNS",
+    "ko": "DNS 서버 중지됨",
+    "zh_cn": "DNS服务已停止"
+  },
+  "Web server started": {
+    "en": "Web server started",
+    "es": "Servidor web iniciado",
+    "ru": "Веб-сервер запущен",
+    "pt": "Servidor web iniciado",
+    "ja": "Webを開始",
+    "th": "เริ่มเว็บเซิร์ฟเวอร์",
+    "ko": "웹 서버 시작됨",
+    "zh_cn": "Web服务已启动"
+  },
+  "Web server stopped": {
+    "en": "Web server stopped",
+    "es": "Servidor web detenido",
+    "ru": "Веб-сервер остановлен",
+    "pt": "Servidor web parado",
+    "ja": "Webを停止",
+    "th": "หยุดเว็บเซิร์ฟเวอร์",
+    "ko": "웹 서버 중지됨",
+    "zh_cn": "Web服务已停止"
+  },
+  "Attack already active": {
+    "en": "Attack already active",
+    "es": "Ya está activo",
+    "ru": "Уже активно",
+    "pt": "Já está ativo",
+    "ja": "すでに有効",
+    "th": "ทำงานอยู่แล้ว",
+    "ko": "이미 활성 상태",
+    "zh_cn": "功能已经启用"
+  },
+  "Attack already inactive": {
+    "en": "Attack already inactive",
+    "es": "Ya está inactivo",
+    "ru": "Уже неактивно",
+    "pt": "Já está inativo",
+    "ja": "すでに無効",
+    "th": "หยุดอยู่แล้ว",
+    "ko": "이미 비활성 상태",
+    "zh_cn": "功能已经停止"
+  },
+  "Looking for nearby APs": {
+    "en": "Looking for nearby APs",
+    "es": "Buscando puntos cercanos",
+    "ru": "Поиск ближайших точек",
+    "pt": "Buscando pontos próximos",
+    "ja": "近くのAPを検索",
+    "th": "ค้นหา AP ใกล้เคียง",
+    "ko": "주변 AP 검색",
+    "zh_cn": "正在搜索附近接入点"
+  },
+  "Press Scan to retry or Back to cancel": {
+    "en": "Press Scan to retry or Back to cancel",
+    "es": "Escanear reintenta; Volver cancela",
+    "ru": "Сканировать: повтор; Назад: отмена",
+    "pt": "Escanear repete; Voltar cancela",
+    "ja": "スキャン:再試行 戻る:取消",
+    "th": "สแกน:ลองใหม่ กลับ:ยกเลิก",
+    "ko": "스캔:재시도 뒤로:취소",
+    "zh_cn": "扫描重试，返回取消"
+  },
+  "Pick": {
+    "en": "Pick",
+    "es": "Elegir",
+    "ru": "Выбрать",
+    "pt": "Escolher",
+    "ja": "選択",
+    "th": "เลือก",
+    "ko": "선택",
+    "zh_cn": "选择"
+  },
+  "Clone": {
+    "en": "Clone",
+    "es": "Clonar",
+    "ru": "Клонировать",
+    "pt": "Clonar",
+    "ja": "複製",
+    "th": "โคลน",
+    "ko": "복제",
+    "zh_cn": "克隆"
+  },
+  "Creds": {
+    "en": "Creds",
+    "es": "Credenciales",
+    "ru": "Учётные данные",
+    "pt": "Credenciais",
+    "ja": "認証情報",
+    "th": "ข้อมูลรับรอง",
+    "ko": "자격 증명",
+    "zh_cn": "凭据"
+  },
+  "Scanning.": {
+    "en": "Scanning.",
+    "es": "Escaneando.",
+    "ru": "Сканирование.",
+    "pt": "Verificando.",
+    "ja": "スキャン中。",
+    "th": "กำลังสแกน",
+    "ko": "스캔 중",
+    "zh_cn": "正在扫描。"
+  },
+  "Select Category": {
+    "en": "Select Category",
+    "es": "Selecciona categoría",
+    "ru": "Выберите категорию",
+    "pt": "Selecione a categoria",
+    "ja": "カテゴリ選択",
+    "th": "เลือกหมวดหมู่",
+    "ko": "범주 선택",
+    "zh_cn": "选择类别"
+  },
+  "Tag Details": {
+    "en": "Tag Details",
+    "es": "Detalles de etiqueta",
+    "ru": "Данные метки",
+    "pt": "Detalhes da etiqueta",
+    "ja": "タグ詳細",
+    "th": "รายละเอียดแท็ก",
+    "ko": "태그 세부정보",
+    "zh_cn": "标签详情"
+  },
+  "Tap row or Pick to clone": {
+    "en": "Tap row or Pick to clone",
+    "es": "Toca una fila o Elegir para clonar",
+    "ru": "Коснитесь строки или Выбрать",
+    "pt": "Toque na linha ou Escolher",
+    "ja": "行または選択で複製",
+    "th": "แตะแถวหรือเลือกเพื่อโคลน",
+    "ko": "행 또는 선택으로 복제",
+    "zh_cn": "点击行或选择以克隆"
+  },
+  "Target: All hidden APs": {
+    "en": "Target: All hidden APs",
+    "es": "Objetivo: todos los AP ocultos",
+    "ru": "Цель: все скрытые AP",
+    "pt": "Alvo: todos os APs ocultos",
+    "ja": "対象: 全隠しAP",
+    "th": "เป้าหมาย: AP ที่ซ่อนทั้งหมด",
+    "ko": "대상: 모든 숨겨진 AP",
+    "zh_cn": "目标: 所有隐藏AP"
+  },
+  "WiGLE config": {
+    "en": "WiGLE config",
+    "es": "Configuración WiGLE",
+    "ru": "Настройка WiGLE",
+    "pt": "Configuração WiGLE",
+    "ja": "WiGLE設定",
+    "th": "ตั้งค่า WiGLE",
+    "ko": "WiGLE 설정",
+    "zh_cn": "WiGLE设置"
+  },
+  "not proof of a skimmer.": {
+    "en": "not proof of a skimmer.",
+    "es": "no demuestra que haya un skimmer.",
+    "ru": "не доказывает наличие скиммера.",
+    "pt": "não prova a presença de um skimmer.",
+    "ja": "スキマーの証拠ではありません。",
+    "th": "ไม่ใช่หลักฐานว่ามีสกิมเมอร์",
+    "ko": "스키머의 증거가 아닙니다.",
+    "zh_cn": "不能证明存在盗刷器。"
+  },
+  "Sound": {
+    "en": "Sound",
+    "es": "Sonido",
+    "ru": "Звук",
+    "pt": "Som",
+    "ja": "サウンド",
+    "th": "เสียง",
+    "ko": "소리",
+    "zh_cn": "声音"
+  },
+  "@nav.scan": {
+    "en": "@nav.scan",
+    "es": "Esc.",
+    "ru": "Скан",
+    "pt": "Scan",
+    "ja": "読取",
+    "th": "สแกน",
+    "ko": "스캔",
+    "zh_cn": "扫描"
+  },
+  "@nav.rescan": {
+    "en": "@nav.rescan",
+    "es": "Reesc.",
+    "ru": "Повт",
+    "pt": "Reesc.",
+    "ja": "再読",
+    "th": "ซ้ำ",
+    "ko": "재검색",
+    "zh_cn": "重扫"
+  },
+  "@nav.prev": {
+    "en": "@nav.prev",
+    "es": "Ant.",
+    "ru": "Наз",
+    "pt": "Ant.",
+    "ja": "前",
+    "th": "ก่อน",
+    "ko": "이전",
+    "zh_cn": "上一"
+  },
+  "@nav.next": {
+    "en": "@nav.next",
+    "es": "Sig.",
+    "ru": "Дал",
+    "pt": "Próx.",
+    "ja": "次",
+    "th": "ถัด",
+    "ko": "다음",
+    "zh_cn": "下一"
+  },
+  "@nav.view": {
+    "en": "@nav.view",
+    "es": "Ver",
+    "ru": "Вид",
+    "pt": "Ver",
+    "ja": "表示",
+    "th": "ดู",
+    "ko": "보기",
+    "zh_cn": "查看"
+  },
+  "@nav.back": {
+    "en": "@nav.back",
+    "es": "Atrás",
+    "ru": "Наз",
+    "pt": "Voltar",
+    "ja": "戻る",
+    "th": "กลับ",
+    "ko": "뒤로",
+    "zh_cn": "返回"
+  },
+  "@nav.exit": {
+    "en": "@nav.exit",
+    "es": "Salir",
+    "ru": "Вых",
+    "pt": "Sair",
+    "ja": "終了",
+    "th": "ออก",
+    "ko": "종료",
+    "zh_cn": "退出"
+  },
+  "@nav.open": {
+    "en": "@nav.open",
+    "es": "Abrir",
+    "ru": "Откр",
+    "pt": "Abrir",
+    "ja": "開く",
+    "th": "เปิด",
+    "ko": "열기",
+    "zh_cn": "打开"
+  },
+  "@nav.refresh": {
+    "en": "@nav.refresh",
+    "es": "Act.",
+    "ru": "Обн",
+    "pt": "Atual.",
+    "ja": "更新",
+    "th": "ใหม่",
+    "ko": "새로",
+    "zh_cn": "刷新"
+  },
+  "User": {
+    "en": "User",
+    "es": "Usuario",
+    "ru": "Польз.",
+    "pt": "Usuário",
+    "ja": "ユーザー",
+    "th": "ผู้ใช้",
+    "ko": "사용자",
+    "zh_cn": "用户"
+  },
+  "Pass": {
+    "en": "Pass",
+    "es": "Clave",
+    "ru": "Пароль",
+    "pt": "Senha",
+    "ja": "パス",
+    "th": "รหัส",
+    "ko": "암호",
+    "zh_cn": "密码"
+  },
+  "SSID": {
+    "en": "SSID",
+    "es": "SSID",
+    "ru": "SSID",
+    "pt": "SSID",
+    "ja": "SSID",
+    "th": "SSID",
+    "ko": "SSID",
+    "zh_cn": "SSID"
+  }
+}

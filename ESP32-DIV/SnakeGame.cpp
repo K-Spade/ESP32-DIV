@@ -36,21 +36,39 @@ bool won = false;
 int16_t px(uint8_t x) { return BOARD_X + x * CELL; }
 int16_t py(uint8_t y) { return BOARD_Y + y * CELL; }
 
-void drawCell(const Point& p, uint16_t color, bool inset = true) {
-  const int i = inset ? 1 : 0;
-  tft.fillRect(px(p.x) + i, py(p.y) + i, CELL - i, CELL - i, color);
+void drawEmptyCell(const Point& p) {
+  tft.fillRect(px(p.x), py(p.y), CELL, CELL, UI_LABLE);
+  tft.drawPixel(px(p.x) + CELL / 2, py(p.y) + CELL / 2, UI_MOTIF);
+}
+
+void drawCell(const Point& p, uint16_t color, bool isHead = false, bool isFood = false) {
+  const int16_t x0 = px(p.x);
+  const int16_t y0 = py(p.y);
+  tft.fillRect(x0, y0, CELL, CELL, UI_LABLE);
+  if (isFood) {
+    tft.fillCircle(x0 + CELL / 2, y0 + CELL / 2 + 1, 3, D01_CORAL);
+    tft.drawPixel(x0 + CELL / 2 + 1, y0 + 2, UI_OK);
+    return;
+  }
+  tft.fillRoundRect(x0 + 1, y0 + 1, CELL - 2, CELL - 2, 2, color);
+  if (isHead) {
+    tft.drawPixel(x0 + 3, y0 + 3, BG_Dark);
+    tft.drawPixel(x0 + 6, y0 + 3, BG_Dark);
+  }
 }
 
 void drawHeader() {
   tft.fillRect(0, 20, TFT_WIDTH, 27, UI_FG);
-  tft.setTextDatum(TL_DATUM);
-  tft.setTextFont(2);
-  tft.setTextColor(MK_SIGNAL_GREEN, UI_FG);
-  tft.setCursor(7, 26);
-  tft.print("SNAKE");
+  tft.drawFastHLine(0, 46, TFT_WIDTH, UI_LINE);
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(UI_ACCENT, UI_FG);
+  tft.drawString("SNAKE", 10, 33, 2);
+  char sbuf[24];
+  snprintf(sbuf, sizeof(sbuf), "Score: %u", (unsigned)score);
+  tft.setTextDatum(MR_DATUM);
   tft.setTextColor(UI_TEXT, UI_FG);
-  tft.setCursor(128, 26);
-  tft.printf("Score: %u", (unsigned)score);
+  tft.drawString(sbuf, TFT_WIDTH - 10, 33, 2);
+  tft.setTextDatum(TL_DATUM);
 }
 
 bool onSnake(const Point& p) {
@@ -87,11 +105,20 @@ void setDirection(Direction d) {
 }
 
 void drawBoard() {
-  tft.fillRect(0, 47, TFT_WIDTH, 238, FEATURE_BG);
-  tft.drawRect(BOARD_X - 1, BOARD_Y - 1, BOARD_W + 2, BOARD_H + 2, UI_LINE);
-  drawCell(food, RED);
+  // NÁVRH 01 Snake board (ESP32-DIV-Design-01.pdf 017, 083, 084):
+  // Recessed dark slate grid with subtle center dot markers and rounded snake segments.
+  tft.fillRect(0, 47, TFT_WIDTH, 240, FEATURE_BG);
+  tft.fillRoundRect(BOARD_X - 2, BOARD_Y - 2, BOARD_W + 4, BOARD_H + 4, 5, UI_LABLE);
+  tft.drawRoundRect(BOARD_X - 2, BOARD_Y - 2, BOARD_W + 4, BOARD_H + 4, 5, UI_LINE);
+  for (uint8_t gy = 0; gy < GRID_H; ++gy) {
+    for (uint8_t gx = 0; gx < GRID_W; ++gx) {
+      tft.drawPixel(px(gx) + CELL / 2, py(gy) + CELL / 2, UI_MOTIF);
+    }
+  }
+  drawCell(food, D01_CORAL, false, true);
   for (uint16_t i = snakeLen; i > 0; --i) {
-    drawCell(snake[i - 1], i == 1 ? UI_WARN : MK_SIGNAL_GREEN);
+    const bool head = (i == 1);
+    drawCell(snake[i - 1], head ? D01_BLUE : UI_OK, head, false);
   }
 }
 
@@ -117,15 +144,17 @@ void reset(Direction d = Direction::Right) {
 }
 
 void drawEnd() {
-  const int y = 118;
-  tft.fillRoundRect(18, y, 204, 76, 5, UI_FG);
-  tft.drawRoundRect(18, y, 204, 76, 5, won ? UI_OK : UI_WARN);
+  const int y = 114;
+  const uint16_t edge = won ? UI_OK : D01_AMBER;
+  tft.fillRoundRect(18, y, 204, 80, 8, UI_FG);
+  tft.drawRoundRect(18, y, 204, 80, 8, edge);
   tft.setTextDatum(TC_DATUM);
-  tft.setTextColor(won ? UI_OK : UI_WARN, UI_FG);
-  tft.drawString(won ? "YOU WIN" : "GAME OVER", TFT_WIDTH / 2, y + 9, 2);
+  tft.setTextColor(edge, UI_FG);
+  tft.drawString(won ? "YOU WIN" : "GAME OVER", TFT_WIDTH / 2, y + 10, 2);
   tft.setTextColor(UI_TEXT, UI_FG);
-  tft.drawString(String("Score: ") + score, TFT_WIDTH / 2, y + 34, 2);
-  tft.drawString("Direction: retry  Center: exit", TFT_WIDTH / 2, y + 56, 1);
+  tft.drawString(String("Score: ") + score, TFT_WIDTH / 2, y + 35, 2);
+  tft.setTextColor(UI_DIM_TEXT, UI_FG);
+  tft.drawString("Direction: retry  Center: exit", TFT_WIDTH / 2, y + 60, 1);
   tft.setTextDatum(TL_DATUM);
 }
 
@@ -154,12 +183,12 @@ void move() {
     ++snakeLen;
   } else {
     for (uint16_t i = snakeLen - 1; i > 0; --i) snake[i] = snake[i - 1];
-    drawCell(oldTail, FEATURE_BG, false);
+    drawEmptyCell(oldTail);
   }
   snake[0] = n;
   travelling = requested;
-  drawCell(oldHead, MK_SIGNAL_GREEN);
-  drawCell(snake[0], UI_WARN);
+  drawCell(oldHead, UI_OK, false, false);
+  drawCell(snake[0], D01_BLUE, true, false);
 
   if (growing) {
     score += 10;
@@ -169,7 +198,7 @@ void move() {
     intervalMs = START_MS - reduction;
     drawHeader();
     if (!spawnFood()) { won = gameOver = true; drawEnd(); return; }
-    drawCell(food, RED);
+    drawCell(food, D01_CORAL, false, true);
   }
 }
 

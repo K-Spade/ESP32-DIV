@@ -33,7 +33,7 @@ constexpr int16_t ALIEN_HEIGHT = 6;
 constexpr int16_t ALIEN_SPACING_X = 29;
 constexpr int16_t ALIEN_SPACING_Y = 24;
 constexpr int16_t PLAYER_WIDTH = 17;
-constexpr int16_t PLAYER_HEIGHT = 7;
+constexpr int16_t PLAYER_HEIGHT = 5;
 constexpr int16_t PLAYER_Y = GAME_HEIGHT - PLAYER_HEIGHT - 4;
 constexpr int16_t PLAYER_SPEED = 6;
 constexpr uint8_t PLAYER_BULLET_COUNT = 2;
@@ -121,16 +121,17 @@ void clearBullets() {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_CYAN, TFT_NAVY);
-  canvas().setCursor(2, 4);
+  canvas().setTextColor(TFT_GREEN, TFT_NAVY);
+  canvas().setCursor(6, 4);
   canvas().print(F("INVADERS"));
   canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor(55, 4);
+  canvas().setCursor(74, 4);
   canvas().print(F("S:"));
   canvas().print(score);
-  canvas().setCursor(106, 4);
+  canvas().setCursor(136, 4);
   canvas().print(F("L:"));
   canvas().print(lives);
 }
@@ -150,8 +151,9 @@ void drawPlayer(uint32_t now) {
       ((now / 100) & 1U) != 0) {
     return;
   }
-  canvas().fillRect(playerX + 4, PLAYER_Y, 3, 1, TFT_CYAN);
-  canvas().fillRect(playerX + 2, PLAYER_Y + 1, 7, 2, TFT_CYAN);
+  // Center turret on column 8 (= PLAYER_WIDTH / 2), matching bullet spawn X!
+  canvas().fillRect(playerX + 7, PLAYER_Y, 3, 1, TFT_CYAN);
+  canvas().fillRect(playerX + 5, PLAYER_Y + 1, 7, 2, TFT_CYAN);
   canvas().fillRect(playerX, PLAYER_Y + 3, PLAYER_WIDTH, 2, TFT_CYAN);
 }
 
@@ -179,18 +181,18 @@ void drawFrame(uint32_t now) {
 
 void drawEndScreen() {
   const bool won = gameState == GameState::Won;
-  canvas().fillRect(8, 42, GAME_WIDTH - 16, 57, TFT_BLACK);
-  canvas().drawRect(8, 42, GAME_WIDTH - 16, 57,
-                    won ? TFT_GREEN : TFT_RED);
+  const uint8_t edge = won ? TFT_GREEN : TFT_YELLOW;
+  canvas().fillRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, TFT_NAVY);
+  canvas().drawRoundRect(16, 102, GAME_WIDTH - 32, 66, 7, edge);
   canvas().setTextDatum(TC_DATUM);
-  canvas().setTextColor(won ? TFT_GREEN : TFT_RED, TFT_BLACK);
+  canvas().setTextColor(edge, TFT_NAVY);
   canvas().drawString(won ? "EARTH SAVED" : "GAME OVER",
-                      GAME_WIDTH / 2, 47, 2);
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
+                      GAME_WIDTH / 2, 109, 2);
+  canvas().setTextColor(TFT_WHITE, TFT_NAVY);
   canvas().drawString(String(F("Score ")) + score,
-                      GAME_WIDTH / 2, 68, 1);
-  canvas().drawString("Direction: retry", GAME_WIDTH / 2, 80, 1);
-  canvas().drawString("Center: exit", GAME_WIDTH / 2, 90, 1);
+                      GAME_WIDTH / 2, 131, 1);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().drawString("Direction: retry  Center: exit", GAME_WIDTH / 2, 146, 1);
   canvas().setTextDatum(TL_DATUM);
   presentFrame();
 }
@@ -379,8 +381,8 @@ void updateBullets(uint32_t now) {
       bullet.active = false;
       continue;
     }
-    if (bullet.y + 4 >= PLAYER_Y && bullet.y <= PLAYER_Y + PLAYER_HEIGHT &&
-        bullet.x + 2 >= playerX && bullet.x <= playerX + PLAYER_WIDTH) {
+    if (bullet.y + 4 > PLAYER_Y && bullet.y < PLAYER_Y + PLAYER_HEIGHT &&
+        bullet.x + 2 > playerX && bullet.x < playerX + PLAYER_WIDTH) {
       bullet.active = false;
       hitPlayer(now);
       if (gameState != GameState::Playing)
@@ -405,8 +407,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, GAME_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

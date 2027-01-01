@@ -1,4 +1,16 @@
 #include <Arduino.h>
+#include "sdkconfig.h"
+#include "shared.h"
+
+#if (defined(CONFIG_IDF_TARGET_ESP32S3) || defined(BOARD_HAS_ESP32S3)) && defined(CONFIG_TINYUSB_ENABLED)
+#include <USB.h>
+#include <USBHIDKeyboard.h>
+#include <USBHIDConsumerControl.h>
+#define DIV_HAS_TINYUSB_HID 1
+#else
+#define DIV_HAS_TINYUSB_HID 0
+#endif
+
 #include <NimBLEDevice.h>
 #include <NimBLEHIDDevice.h>
 #include <PCF8574.h>
@@ -10,7 +22,6 @@
 #include "Touchscreen.h"
 #include "icon.h"
 #include "SettingsStore.h"
-#include "shared.h"
 #include "utils.h"
 
 extern PCF8574 pcf;
@@ -26,16 +37,16 @@ extern LocalizedTFT tft;
 #define TFT_BLACK FEATURE_BG
 
 #ifndef FEATURE_TEXT
-#define FEATURE_TEXT ORANGE
+#define FEATURE_TEXT UI_ACCENT
 #endif
 #ifndef FEATURE_WHITE
-#define FEATURE_WHITE 0xFFFF
+#define FEATURE_WHITE UI_TEXT
 #endif
 
 #ifdef TFT_WHITE
 #undef TFT_WHITE
 #endif
-#define TFT_WHITE FEATURE_TEXT
+#define TFT_WHITE UI_TEXT
 
 #ifdef WHITE
 #undef WHITE
@@ -47,6 +58,8 @@ extern LocalizedTFT tft;
 #endif
 #define DARK_GRAY UI_FG
 
+#include "DuckyLayouts.h"
+
 namespace Ducky {
 
 static const char* DUCKY_DIR = "/ducky";
@@ -56,7 +69,7 @@ static const char* DEV_NAME  = "ESP32S3 Ducky";
 #define COL_FG     TFT_WHITE
 #define COL_ACCENT FEATURE_TEXT
 #define COL_WARN   UI_WARN
-#define COL_ROWSEL L_Dark
+#define COL_ROWSEL UI_FOCUS_BG
 
 static const int HEADER_H    = 20;
 
@@ -141,7 +154,32 @@ static volatile bool         bleAdvertising = false;
 static volatile uint32_t     bleDisconnectEvents = 0;
 static uint32_t              hidStackGeneration = 0;
 
+static bool                  s_usbHidMode = false;
+static bool                  s_usbHidStarted = false;
+#if DIV_HAS_TINYUSB_HID
+static USBHIDKeyboard        s_usbKbd;
+static USBHIDConsumerControl s_usbConsumer;
+#endif
+
+static bool ensureUsbHidReady() {
+#if DIV_HAS_TINYUSB_HID
+  if (!s_usbHidStarted) {
+    s_usbKbd.begin();
+    s_usbConsumer.begin();
+    USB.begin();
+    s_usbHidStarted = true;
+    delay(25);
+  }
+  return true;
+#else
+  return false;
+#endif
+}
+
 static bool duckyReady() {
+  if (s_usbHidMode) {
+    return s_usbHidStarted;
+  }
   return bleConnected && bleSubscribed && inputChr != nullptr;
 }
 
@@ -413,112 +451,39 @@ static void reloadList() {
   clampSel();
 }
 
-enum : uint8_t {
-  KEY_A = 0x04, KEY_B, KEY_C, KEY_D, KEY_E, KEY_F, KEY_G, KEY_H, KEY_I, KEY_J, KEY_K, KEY_L, KEY_M,
-  KEY_N, KEY_O, KEY_P, KEY_Q, KEY_R, KEY_S, KEY_T, KEY_U, KEY_V, KEY_W, KEY_X, KEY_Y, KEY_Z,
-  KEY_1 = 0x1E, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0,
-  KEY_ENTER = 0x28, KEY_ESC = 0x29, KEY_BACKSPACE = 0x2A, KEY_TAB = 0x2B, KEY_SPACE = 0x2C,
-  KEY_MINUS = 0x2D, KEY_EQUAL = 0x2E, KEY_LEFTBRACE = 0x2F, KEY_RIGHTBRACE = 0x30, KEY_BACKSLASH = 0x31,
-  KEY_SEMICOLON = 0x33, KEY_APOSTROPHE = 0x34, KEY_GRAVE = 0x35, KEY_COMMA = 0x36, KEY_DOT = 0x37, KEY_SLASH = 0x38,
-  KEY_NONUS_HASH = 0x32, KEY_CAPSLOCK = 0x39,
-  KEY_F1 = 0x3A, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F11, KEY_F12,
-  KEY_PRINTSCREEN = 0x46, KEY_SCROLLLOCK = 0x47, KEY_PAUSE = 0x48, KEY_INSERT = 0x49,
-  KEY_HOME = 0x4A, KEY_PAGEUP = 0x4B, KEY_DELETE = 0x4C, KEY_END = 0x4D, KEY_PAGEDOWN = 0x4E,
-  KEY_RIGHT = 0x4F, KEY_LEFT = 0x50, KEY_DOWN = 0x51, KEY_UP = 0x52,
-  KEY_NUMLOCK = 0x53, KEY_KP_SLASH = 0x54, KEY_KP_ASTERISK = 0x55, KEY_KP_MINUS = 0x56,
-  KEY_KP_PLUS = 0x57, KEY_KP_ENTER = 0x58, KEY_KP_1 = 0x59, KEY_KP_2 = 0x5A,
-  KEY_KP_3 = 0x5B, KEY_KP_4 = 0x5C, KEY_KP_5 = 0x5D, KEY_KP_6 = 0x5E,
-  KEY_KP_7 = 0x5F, KEY_KP_8 = 0x60, KEY_KP_9 = 0x61, KEY_KP_0 = 0x62,
-  KEY_KP_DOT = 0x63, KEY_NONUS_BACKSLASH = 0x64, KEY_APP = 0x65, KEY_KP_EQUAL = 0x67,
-  KEY_F13 = 0x68, KEY_F14, KEY_F15, KEY_F16, KEY_F17, KEY_F18,
-  KEY_F19, KEY_F20, KEY_F21, KEY_F22, KEY_F23, KEY_F24
-};
-enum : uint8_t {
-  MOD_CTRL=0x01, MOD_SHIFT=0x02, MOD_ALT=0x04, MOD_GUI=0x08,
-  MOD_RCTRL=0x10, MOD_RSHIFT=0x20, MOD_RALT=0x40, MOD_RGUI=0x80
-};
 struct __attribute__((packed)) KbdReport { uint8_t modifiers; uint8_t reserved; uint8_t keys[6]; };
 struct __attribute__((packed)) ConsumerReport { uint16_t usage; };
-
-enum class KeyboardLayout : uint8_t {
-  US, ES, LATAM, UK, DE, FR, IT, PT, Brazil, Custom, Count
-};
-
-struct KeyStroke {
-  uint8_t usage;
-  uint8_t mods;
-  constexpr KeyStroke(uint8_t key=0, uint8_t modifiers=0)
-      : usage(key), mods(modifiers) {}
-};
 
 static KeyboardLayout selectedLayout = KeyboardLayout::US;
 static KeyboardLayout activeLayout = KeyboardLayout::US;
 static KeyStroke customLayout[95];
 static bool customLayoutLoaded = false;
 
-static const char* layoutCode(KeyboardLayout layout) {
-  switch (layout) {
-    case KeyboardLayout::ES: return "ES";
-    case KeyboardLayout::LATAM: return "LATAM";
-    case KeyboardLayout::UK: return "UK";
-    case KeyboardLayout::DE: return "DE";
-    case KeyboardLayout::FR: return "FR";
-    case KeyboardLayout::IT: return "IT";
-    case KeyboardLayout::PT: return "PT";
-    case KeyboardLayout::Brazil: return "BR";
-    case KeyboardLayout::Custom: return "CUSTOM";
-    default: return "US";
-  }
-}
-
-static const char* layoutName(KeyboardLayout layout) {
-  switch (layout) {
-    case KeyboardLayout::ES: return "Spanish (Spain)";
-    case KeyboardLayout::LATAM: return "Spanish (Latin America)";
-    case KeyboardLayout::UK: return "English (United Kingdom)";
-    case KeyboardLayout::DE: return "German";
-    case KeyboardLayout::FR: return "French";
-    case KeyboardLayout::IT: return "Italian";
-    case KeyboardLayout::PT: return "Portuguese";
-    case KeyboardLayout::Brazil: return "Portuguese (Brazil)";
-    case KeyboardLayout::Custom: return "Custom SD layout";
-    default: return "English (United States)";
-  }
-}
-
 static bool parseLayoutCode(String code, KeyboardLayout& layout) {
-  code.trim(); code.toUpperCase();
-  if (code == "US" || code == "EN-US") layout = KeyboardLayout::US;
-  else if (code == "ES" || code == "ES-ES") layout = KeyboardLayout::ES;
-  else if (code == "LATAM" || code == "ES-LATAM" || code == "ES-MX") layout = KeyboardLayout::LATAM;
-  else if (code == "UK" || code == "GB" || code == "EN-GB") layout = KeyboardLayout::UK;
-  else if (code == "DE" || code == "DE-DE") layout = KeyboardLayout::DE;
-  else if (code == "FR" || code == "FR-FR") layout = KeyboardLayout::FR;
-  else if (code == "IT" || code == "IT-IT") layout = KeyboardLayout::IT;
-  else if (code == "PT" || code == "PT-PT") layout = KeyboardLayout::PT;
-  else if (code == "BR" || code == "PT-BR") layout = KeyboardLayout::Brazil;
-  else if (code == "CUSTOM") layout = KeyboardLayout::Custom;
-  else return false;
-  return true;
+  return parseLayoutCodeRaw(code.c_str(), layout);
 }
 
 static KeyboardLayout defaultLayoutForUiLanguage() {
-  switch (settings().language) {
-    case UiLanguage::Spanish: return KeyboardLayout::ES;
-    case UiLanguage::Portuguese: return KeyboardLayout::PT;
-    default: return KeyboardLayout::US;
-  }
+  return defaultLayoutForLanguage(settings().language);
 }
 
 static void loadKeyboardLayoutPreference() {
   Preferences prefs;
   uint8_t saved = 0xFF;
+  String savedCode;
   if (prefs.begin("mk-signal", true)) {
+    savedCode = prefs.getString("duckyCode", "");
     saved = prefs.getUChar("duckyLayout", 0xFF);
     prefs.end();
   }
-  selectedLayout = saved < (uint8_t)KeyboardLayout::Count
-      ? (KeyboardLayout)saved : defaultLayoutForUiLanguage();
+  KeyboardLayout parsed = KeyboardLayout::US;
+  if (savedCode.length() > 0 && parseLayoutCode(savedCode, parsed)) {
+    selectedLayout = parsed;
+  } else if (saved < (uint8_t)KeyboardLayout::Count) {
+    selectedLayout = (KeyboardLayout)saved;
+  } else {
+    selectedLayout = defaultLayoutForUiLanguage();
+  }
   if (selectedLayout == KeyboardLayout::Custom && !customLayoutLoaded) {
     selectedLayout = defaultLayoutForUiLanguage();
   }
@@ -529,6 +494,7 @@ static void saveKeyboardLayoutPreference() {
   Preferences prefs;
   if (!prefs.begin("mk-signal", false)) return;
   prefs.putUChar("duckyLayout", (uint8_t)selectedLayout);
+  prefs.putString("duckyCode", layoutCode(selectedLayout));
   prefs.end();
 }
 
@@ -591,129 +557,54 @@ static ServerCB s_serverCallbacks;
 static InputCB s_inputCallbacks;
 static OutputCB s_outputCallbacks;
 
+static void dispatchKbdReport(const KbdReport& rpt) {
+  if (s_usbHidMode) {
+#if DIV_HAS_TINYUSB_HID
+    if (s_usbHidStarted) {
+      s_usbKbd.sendReport((KeyReport*)&rpt);
+    }
+#endif
+    return;
+  }
+  if (inputChr) {
+    inputChr->setValue((uint8_t*)&rpt, sizeof(rpt));
+    inputChr->notify();
+  }
+}
+
 static void sendKey(uint8_t usage, uint8_t mods = 0, uint16_t downMs = 10) {
   if (!duckyReady()) return;
   KbdReport idle{};
-  inputChr->setValue((uint8_t*)&idle, sizeof(idle)); inputChr->notify(); delay(3);
+  dispatchKbdReport(idle); delay(3);
   KbdReport rpt{}; rpt.modifiers = mods; rpt.keys[0]=usage;
-  inputChr->setValue((uint8_t*)&rpt, sizeof(rpt)); inputChr->notify(); delay(downMs);
-  inputChr->setValue((uint8_t*)&idle, sizeof(idle)); inputChr->notify(); delay(5);
-}
-
-static KeyStroke usKeyFromChar(char c) {
-  if (c >= 'a' && c <= 'z') return {(uint8_t)(KEY_A + (c - 'a')), 0};
-  if (c >= 'A' && c <= 'Z') return {(uint8_t)(KEY_A + (c - 'A')), MOD_SHIFT};
-  if (c >= '1' && c <= '9') return {(uint8_t)(KEY_1 + (c - '1')), 0};
-  if (c == '0') return {KEY_0, 0};
-  switch (c) {
-    case '!': return {KEY_1, MOD_SHIFT}; case '@': return {KEY_2, MOD_SHIFT};
-    case '#': return {KEY_3, MOD_SHIFT}; case '$': return {KEY_4, MOD_SHIFT};
-    case '%': return {KEY_5, MOD_SHIFT}; case '^': return {KEY_6, MOD_SHIFT};
-    case '&': return {KEY_7, MOD_SHIFT}; case '*': return {KEY_8, MOD_SHIFT};
-    case '(': return {KEY_9, MOD_SHIFT}; case ')': return {KEY_0, MOD_SHIFT};
-    case ' ': return {KEY_SPACE, 0}; case '\n': case '\r': return {KEY_ENTER, 0};
-    case '-': return {KEY_MINUS, 0}; case '_': return {KEY_MINUS, MOD_SHIFT};
-    case '=': return {KEY_EQUAL, 0}; case '+': return {KEY_EQUAL, MOD_SHIFT};
-    case '[': return {KEY_LEFTBRACE, 0}; case '{': return {KEY_LEFTBRACE, MOD_SHIFT};
-    case ']': return {KEY_RIGHTBRACE, 0}; case '}': return {KEY_RIGHTBRACE, MOD_SHIFT};
-    case '\\': return {KEY_BACKSLASH, 0}; case '|': return {KEY_BACKSLASH, MOD_SHIFT};
-    case ';': return {KEY_SEMICOLON, 0}; case ':': return {KEY_SEMICOLON, MOD_SHIFT};
-    case '\'': return {KEY_APOSTROPHE, 0}; case '"': return {KEY_APOSTROPHE, MOD_SHIFT};
-    case ',': return {KEY_COMMA, 0}; case '<': return {KEY_COMMA, MOD_SHIFT};
-    case '.': return {KEY_DOT, 0}; case '>': return {KEY_DOT, MOD_SHIFT};
-    case '/': return {KEY_SLASH, 0}; case '?': return {KEY_SLASH, MOD_SHIFT};
-    case '`': return {KEY_GRAVE, 0}; case '~': return {KEY_GRAVE, MOD_SHIFT};
-    default: return {};
-  }
+  dispatchKbdReport(rpt); delay(downMs);
+  dispatchKbdReport(idle); delay(5);
 }
 
 static KeyStroke keyForLayout(char c, KeyboardLayout layout) {
-  if (layout == KeyboardLayout::Custom && customLayoutLoaded && c >= 0x20 && c <= 0x7E) {
-    return customLayout[(uint8_t)c - 0x20];
-  }
-
-  KeyStroke k = usKeyFromChar(c);
-  const bool upper = c >= 'A' && c <= 'Z';
-  char lower = upper ? (char)(c - 'A' + 'a') : c;
-
-  if (layout == KeyboardLayout::DE) {
-    if (lower == 'y') k = {KEY_Z, (uint8_t)(upper ? MOD_SHIFT : 0)};
-    else if (lower == 'z') k = {KEY_Y, (uint8_t)(upper ? MOD_SHIFT : 0)};
-    else switch (c) {
-      case '@': k={KEY_Q,MOD_RALT}; break; case '#': k={KEY_BACKSLASH,0}; break;
-      case '^': k={KEY_GRAVE,0}; break; case '&': k={KEY_6,MOD_SHIFT}; break;
-      case '*': k={KEY_RIGHTBRACE,MOD_SHIFT}; break; case '(': k={KEY_8,MOD_SHIFT}; break;
-      case ')': k={KEY_9,MOD_SHIFT}; break; case '-': k={KEY_SLASH,0}; break;
-      case '_': k={KEY_SLASH,MOD_SHIFT}; break; case '=': k={KEY_0,MOD_SHIFT}; break;
-      case '+': k={KEY_RIGHTBRACE,0}; break; case '[': k={KEY_8,MOD_RALT}; break;
-      case ']': k={KEY_9,MOD_RALT}; break; case '\\': k={KEY_MINUS,MOD_RALT}; break;
-      case '{': k={KEY_7,MOD_RALT}; break; case '}': k={KEY_0,MOD_RALT}; break;
-      case ';': k={KEY_COMMA,MOD_SHIFT}; break; case ':': k={KEY_DOT,MOD_SHIFT}; break;
-      case '\'': k={KEY_BACKSLASH,MOD_SHIFT}; break; case '"': k={KEY_2,MOD_SHIFT}; break;
-      case '/': k={KEY_7,MOD_SHIFT}; break; case '?': k={KEY_MINUS,MOD_SHIFT}; break;
-      case '<': k={KEY_NONUS_BACKSLASH,0}; break; case '>': k={KEY_NONUS_BACKSLASH,MOD_SHIFT}; break;
-      case '|': k={KEY_NONUS_BACKSLASH,MOD_RALT}; break; default: break;
-    }
-  } else if (layout == KeyboardLayout::FR) {
-    if (lower == 'a') k={KEY_Q,(uint8_t)(upper?MOD_SHIFT:0)};
-    else if (lower == 'q') k={KEY_A,(uint8_t)(upper?MOD_SHIFT:0)};
-    else if (lower == 'w') k={KEY_Z,(uint8_t)(upper?MOD_SHIFT:0)};
-    else if (lower == 'z') k={KEY_W,(uint8_t)(upper?MOD_SHIFT:0)};
-    else if (lower == 'm') k={KEY_SEMICOLON,(uint8_t)(upper?MOD_SHIFT:0)};
-    else if (c >= '1' && c <= '9') k={(uint8_t)(KEY_1+(c-'1')),MOD_SHIFT};
-    else if (c == '0') k={KEY_0,MOD_SHIFT};
-    else switch (c) {
-      case '&': k={KEY_1,0}; break; case '"': k={KEY_3,0}; break;
-      case '\'': k={KEY_4,0}; break; case '(': k={KEY_5,0}; break;
-      case '-': k={KEY_6,0}; break; case '_': k={KEY_8,0}; break;
-      case ')': k={KEY_MINUS,0}; break; case '=': k={KEY_EQUAL,0}; break;
-      case '@': k={KEY_0,MOD_RALT}; break; case '#': k={KEY_3,MOD_RALT}; break;
-      case '$': k={KEY_RIGHTBRACE,0}; break; case '*': k={KEY_BACKSLASH,0}; break;
-      case '[': k={KEY_5,MOD_RALT}; break; case ']': k={KEY_MINUS,MOD_RALT}; break;
-      case '\\': k={KEY_8,MOD_RALT}; break; case '{': k={KEY_4,MOD_RALT}; break;
-      case '}': k={KEY_EQUAL,MOD_RALT}; break; case ';': k={KEY_COMMA,0}; break;
-      case ':': k={KEY_DOT,0}; break; case ',': k={KEY_M,0}; break;
-      case '.': k={KEY_COMMA,MOD_SHIFT}; break; case '/': k={KEY_DOT,MOD_SHIFT}; break;
-      case '?': k={KEY_M,MOD_SHIFT}; break; case '<': k={KEY_NONUS_BACKSLASH,0}; break;
-      case '>': k={KEY_NONUS_BACKSLASH,MOD_SHIFT}; break; default: break;
-    }
-  } else if (layout == KeyboardLayout::ES || layout == KeyboardLayout::LATAM ||
-             layout == KeyboardLayout::IT || layout == KeyboardLayout::PT ||
-             layout == KeyboardLayout::Brazil) {
-    const bool spanish = layout == KeyboardLayout::ES || layout == KeyboardLayout::LATAM;
-    switch (c) {
-      case '@': k={KEY_2,MOD_RALT}; break; case '#': k={KEY_3,MOD_RALT}; break;
-      case '"': k={KEY_2,MOD_SHIFT}; break; case '&': k={KEY_6,MOD_SHIFT}; break;
-      case '(': k={KEY_8,MOD_SHIFT}; break; case ')': k={KEY_9,MOD_SHIFT}; break;
-      case '=': k={KEY_0,MOD_SHIFT}; break; case '[': k={KEY_LEFTBRACE,MOD_RALT}; break;
-      case ']': k={KEY_RIGHTBRACE,MOD_RALT}; break; case '{': k={KEY_APOSTROPHE,MOD_RALT}; break;
-      case '}': k={KEY_BACKSLASH,MOD_RALT}; break; case ';': k={KEY_COMMA,MOD_SHIFT}; break;
-      case ':': k={KEY_DOT,MOD_SHIFT}; break; case '<': k={KEY_NONUS_BACKSLASH,0}; break;
-      case '>': k={KEY_NONUS_BACKSLASH,MOD_SHIFT}; break;
-      default: break;
-    }
-    if (spanish) {
-      switch (c) {
-        case '-': k={KEY_SLASH,0}; break; case '_': k={KEY_SLASH,MOD_SHIFT}; break;
-        case '+': k={KEY_RIGHTBRACE,0}; break; case '*': k={KEY_RIGHTBRACE,MOD_SHIFT}; break;
-        case '\\': k={KEY_GRAVE,MOD_RALT}; break; case '/': k={KEY_7,MOD_SHIFT}; break;
-        case '?': k={KEY_MINUS,MOD_SHIFT}; break; case '\'': k={KEY_MINUS,0}; break;
-        case '|': k={KEY_1,MOD_RALT}; break; default: break;
-      }
-    }
-  } else if (layout == KeyboardLayout::UK) {
-    switch (c) {
-      case '@': k={KEY_APOSTROPHE,MOD_SHIFT}; break; case '"': k={KEY_2,MOD_SHIFT}; break;
-      case '#': k={KEY_NONUS_HASH,0}; break; case '~': k={KEY_NONUS_HASH,MOD_SHIFT}; break;
-      case '\\': k={KEY_NONUS_BACKSLASH,0}; break; case '|': k={KEY_NONUS_BACKSLASH,MOD_SHIFT}; break;
-      default: break;
-    }
-  }
-  return k;
+  const UnicodeKeySeq seq =
+      asciiSeqForLayout(c, layout, customLayout, customLayoutLoaded);
+  return KeyStroke(seq.usage, seq.mods);
 }
 
-static void typeASCII(const String& s, uint16_t charDown = 10) {
-  for (size_t i=0;i<s.length();++i){ KeyStroke k=keyForLayout(s[i],activeLayout); if(k.usage) sendKey(k.usage,k.mods,charDown); }
+static void sendUnicodeSeq(const UnicodeKeySeq& seq, uint16_t charDown = 10) {
+  if (seq.deadUsage) {
+    sendKey(seq.deadUsage, seq.deadMods, charDown);
+  }
+  if (seq.usage) {
+    sendKey(seq.usage, seq.mods, charDown);
+  }
+}
+
+static void typeUTF8(const String& s, uint16_t charDown = 10) {
+  const char* p = s.c_str();
+  while (*p) {
+    const uint32_t cp = nextDuckyUtf8(p);
+    if (cp == 0) break;
+    const UnicodeKeySeq seq =
+        unicodeSeqForLayout(cp, activeLayout, customLayout, customLayoutLoaded);
+    sendUnicodeSeq(seq, charDown);
+  }
 }
 
 static bool loadCustomKeyboardLayout() {
@@ -818,25 +709,34 @@ static bool resolveConsumerWord(const String& kw, uint16_t& usage) {
 }
 static void pressChord(const uint8_t* usages, size_t usageCount, uint8_t mods, uint16_t downMs=50){
   if(!duckyReady()) return;
-  KbdReport idle{}; inputChr->setValue((uint8_t*)&idle,sizeof(idle)); inputChr->notify(); delay(3);
+  KbdReport idle{}; dispatchKbdReport(idle); delay(3);
   KbdReport rpt{}; rpt.modifiers=mods;
   const size_t count = usageCount > sizeof(rpt.keys) ? sizeof(rpt.keys) : usageCount;
   for(size_t i=0; i<count; ++i) rpt.keys[i]=usages[i];
-  inputChr->setValue((uint8_t*)&rpt,sizeof(rpt)); inputChr->notify(); delay(downMs);
-  inputChr->setValue((uint8_t*)&idle,sizeof(idle)); inputChr->notify(); delay(5);
+  dispatchKbdReport(rpt); delay(downMs);
+  dispatchKbdReport(idle); delay(5);
 }
 static void pressCombo(uint8_t usage, uint8_t mods, uint16_t downMs=50){
   pressChord(&usage,1,mods,downMs);
 }
 static void pressModifiers(uint8_t mods, uint16_t downMs=50){
   if(!duckyReady()) return;
-  KbdReport idle{}; inputChr->setValue((uint8_t*)&idle,sizeof(idle)); inputChr->notify(); delay(3);
+  KbdReport idle{}; dispatchKbdReport(idle); delay(3);
   KbdReport rpt{}; rpt.modifiers=mods;
-  inputChr->setValue((uint8_t*)&rpt,sizeof(rpt)); inputChr->notify(); delay(downMs);
-  inputChr->setValue((uint8_t*)&idle,sizeof(idle)); inputChr->notify(); delay(5);
+  dispatchKbdReport(rpt); delay(downMs);
+  dispatchKbdReport(idle); delay(5);
 }
 static void sendConsumer(uint16_t usage, uint16_t downMs=50){
-  if(!duckyReady() || !consumerInputChr) return;
+  if(!duckyReady()) return;
+  if(s_usbHidMode) {
+#if DIV_HAS_TINYUSB_HID
+    if(s_usbHidStarted) {
+      s_usbConsumer.press(usage); delay(downMs); s_usbConsumer.release(); delay(5);
+    }
+#endif
+    return;
+  }
+  if(!consumerInputChr) return;
   ConsumerReport rpt{usage};
   consumerInputChr->setValue((uint8_t*)&rpt,sizeof(rpt)); consumerInputChr->notify(); delay(downMs);
   ConsumerReport idle{0};
@@ -907,7 +807,8 @@ static bool execLine(const String& raw, uint32_t& interDelay, String& err,
     uint32_t value=0; if(!parseUnsignedArg(tok,value)){err="WAIT_FOR requires one numeric value";return false;}
     delay(value); didExecute=true; if(!repeated) previousCommand=line; return true;
   }
-  if(ucmd=="STRING"){ typeASCII(rest); didExecute=true; if(!repeated) previousCommand=line; return true; }
+  if(ucmd=="STRING"){ typeUTF8(rest); didExecute=true; if(!repeated) previousCommand=line; return true; }
+  if(ucmd=="STRINGLN"){ typeUTF8(rest); sendKey(KEY_ENTER,0); didExecute=true; if(!repeated) previousCommand=line; return true; }
 
   // Parse the whole line as one HID chord.  A boot-keyboard report can carry
   // eight modifiers plus six simultaneous ordinary keys, so combinations such
@@ -1208,9 +1109,10 @@ static void drawHeader(HeaderType type, const String& title = "", bool drawFoote
       tft.setTextFont(1);
 
       const bool ready = duckyReady();
-      const char* bleTxt = ready ? "BLE: Ready" :
-                           (bleConnected ? "BLE: Pairing" :
-                            (bleAdvertising ? "BLE: Pair keyboard" : "BLE: Offline"));
+      const char* bleTxt = s_usbHidMode ? (ready ? "USB-HID: Ready" : "USB-HID: N/A") :
+                           (ready ? "BLE: Ready" :
+                            (bleConnected ? "BLE: Pairing" :
+                             (bleAdvertising ? "BLE: Pair keyboard" : "BLE: Offline")));
       tft.setTextColor(ready ? UI_OK : (bleAdvertising ? UI_ACCENT : UI_WARN), COL_BG);
       tft.drawString(bleTxt, PADDING, infoY, 1);
 
@@ -1383,7 +1285,7 @@ static void drawListRow(int i, int startItem, int listTop, int rowStride,
 
   int y = listTop + (i - startItem) * rowStride;
   bool selected = (i == sel);
-  uint16_t body = selected ? COL_ROWSEL : COL_BG;
+  uint16_t body = selected ? COL_ROWSEL : UI_FG;
   uint16_t border = selected ? COL_ACCENT : UI_LINE;
 
   int wedgeX = rx - 8; if (wedgeX < 0) wedgeX = 0;
@@ -1433,7 +1335,7 @@ static void drawListContentFull() {
   int y = listTop;
   for (int i = startItem; i < endItem; ++i) {
     bool selected = (i == sel);
-    uint16_t body = selected ? COL_ROWSEL : COL_BG;
+    uint16_t body = selected ? COL_ROWSEL : UI_FG;
     uint16_t border = selected ? COL_ACCENT : UI_LINE;
 
     tft.fillRoundRect(rx, y, rw, rh, 6, body);
@@ -1645,14 +1547,18 @@ static void drawSettingsPage() {
 
   const int x=PADDING, w=DISPLAY_WIDTH-2*PADDING;
   int y=baseY+7;
-  const char* status=duckyReady()?"Connected":(bleConnected?"Pairing":(bleAdvertising?"Ready to pair":"Offline"));
+  const char* status = s_usbHidMode
+      ? (s_usbHidStarted ? "Connected" : "Offline")
+      : (duckyReady()?"Connected":(bleConnected?"Pairing":(bleAdvertising?"Ready to pair":"Offline")));
   const uint16_t statusColor=duckyReady()?UI_OK:(bleAdvertising?UI_ACCENT:UI_WARN);
 
   tft.fillRoundRect(x,y,w,42,7,COL_ROWSEL);
   tft.drawRoundRect(x,y,w,42,7,statusColor);
   tft.fillCircle(x+17,y+21,6,statusColor);
   tft.setTextFont(1); tft.setTextColor(UI_DIM_TEXT,COL_ROWSEL);
-  tft.drawString("BLE KEYBOARD",x+31,y+7,1);
+  tft.drawString(s_usbHidMode ? "USB-HID Mode" : "BLE-HID Mode",x+31,y+7,1);
+  tft.setTextColor(COL_ACCENT,COL_ROWSEL);
+  tft.drawString("[Tap]",x+w-36,y+7,1);
   tft.setTextFont(2); tft.setTextColor(COL_FG,COL_ROWSEL);
   tft.drawString(status,x+31,y+20,2);
   y+=49;
@@ -2261,6 +2167,27 @@ Tap tap = readTap();
       }
     }
   } else if (page == Page::Settings) {
+    const int topCardY = TOOLBAR_Y + TEXT_HEADER_H + 1 + 7;
+    if (tap.y >= topCardY && tap.y <= topCardY + 44) {
+      if (!s_usbHidMode) {
+        if (ensureUsbHidReady()) {
+          s_usbHidMode = true;
+        }
+      } else {
+        s_usbHidMode = false;
+        resumeBleKeyboard(DEV_NAME);
+      }
+      lastHeaderBleState = 0xFF;
+      drawSettingsPage();
+      return;
+    }
+    // Allow tapping < or > on the KEYBOARD LAYOUT card (y ~ 158..218)
+    const int layoutCardY = TOOLBAR_Y + TEXT_HEADER_H + 1 + 7 + 49 + 46;
+    if (tap.y >= layoutCardY && tap.y <= layoutCardY + 58) {
+      if (tap.x < DISPLAY_WIDTH / 2) cycleKeyboardLayout(-1);
+      else cycleKeyboardLayout(1);
+      return;
+    }
     if (!featureHasTouchNavBar()) {
       int id = FeatureUI::hit(&infoBtn, 1, tap.x, tap.y);
       if (id == 0) {
@@ -2272,4 +2199,273 @@ Tap tap = readTap();
   delay(5);
 }
 
+// Expose internal helpers to MacroPad within the same translation unit
+bool internalStartTransport(bool preferUsb) {
+  mountSD();
+  loadCustomKeyboardLayout();
+  loadKeyboardLayoutPreference();
+  if (preferUsb && ensureUsbHidReady()) {
+    s_usbHidMode = true;
+    return true;
+  }
+  s_usbHidMode = false;
+  if (ensureBleStackReady()) {
+    return resumeBleKeyboard(DEV_NAME);
+  }
+  return false;
 }
+
+bool internalToggleTransport() {
+  if (!s_usbHidMode) {
+    if (ensureUsbHidReady()) {
+      s_usbHidMode = true;
+      return true;
+    }
+    return false;
+  }
+  s_usbHidMode = false;
+  if (ensureBleStackReady()) {
+    return resumeBleKeyboard(DEV_NAME);
+  }
+  return false;
+}
+
+bool internalIsUsbMode() { return s_usbHidMode; }
+bool internalIsReady() { return duckyReady(); }
+const char* internalLayoutCode() { return layoutCode(selectedLayout); }
+void internalCycleLayout() {
+  int v = ((int)selectedLayout + 1) % (int)KeyboardLayout::Count;
+  if (v == (int)KeyboardLayout::Custom && !customLayoutLoaded) v = 0;
+  selectedLayout = (KeyboardLayout)v;
+  activeLayout = selectedLayout;
+  saveKeyboardLayoutPreference();
+}
+bool internalExecOneLine(const String& cmdLine, String& errOut) {
+  if (!duckyReady()) { errOut = "Connect USB/BLE first"; return false; }
+  uint32_t d = 0;
+  String prev;
+  bool did = false;
+  return execLine(cmdLine, d, errOut, prev, false, did);
+}
+
+} // namespace Ducky
+
+namespace MacroPad {
+
+namespace {
+struct PadTile {
+  char label[16];
+  char cmd[64];
+  uint16_t accent;
+};
+
+static PadTile s_tiles[9];
+static int s_sel = 0;
+static int s_flashTile = -1;
+static uint32_t s_flashUntilMs = 0;
+static String s_statusLine;
+static bool s_dirty = true;
+
+static void loadPadTiles() {
+  static const PadTile kDefaults[9] = {
+      {"Copy",      "CTRL C",          D01_BLUE},
+      {"Paste",     "CTRL V",          D01_MINT},
+      {"Undo",      "CTRL Z",          D01_AMBER},
+      {"Terminal",  "GUI R",           D01_VIOLET},
+      {"Lock PC",   "GUI L",           D01_CORAL},
+      {"Task Mgr",  "CTRL SHIFT ESC",  D01_AMBER},
+      {"Snap Shot", "GUI SHIFT S",     D01_BLUE},
+      {"Mute",      "MK_MUTE",         D01_PINK},
+      {"Hello!",    "STRINGLN MK SIGNAL DIV V2.1 Ready!", D01_MINT},
+  };
+  for (int i = 0; i < 9; ++i) s_tiles[i] = kDefaults[i];
+
+  SdFileIoGuard guard(800);
+  if (!guard.locked()) return;
+  restoreSdAfterSharedSpi();
+  if (!isSDCardAvailable() || !SD.exists("/ducky/macropad.txt")) return;
+  File f = SD.open("/ducky/macropad.txt", FILE_READ);
+  if (!f) return;
+  int idx = 0;
+  while (f.available() && idx < 9) {
+    String line = f.readStringUntil('\n');
+    line.trim();
+    if (line.isEmpty() || line.startsWith("#")) continue;
+    const int bar = line.indexOf('|');
+    if (bar > 0) {
+      String lbl = line.substring(0, bar); lbl.trim();
+      String cmd = line.substring(bar + 1); cmd.trim();
+      snprintf(s_tiles[idx].label, sizeof(s_tiles[idx].label), "%s", lbl.c_str());
+      snprintf(s_tiles[idx].cmd, sizeof(s_tiles[idx].cmd), "%s", cmd.c_str());
+      ++idx;
+    }
+  }
+  f.close();
+}
+
+static void drawPad() {
+  featureClearContent(UI_BG);
+  drawStatusBar(readBatteryVoltage(), true);
+  setTouchNavLabels("Mode", "Next", "Exit", "Prev", "Send");
+  maintainTouchNavBar();
+
+  tft.setTextDatum(TL_DATUM);
+  tft.setTextFont(2);
+  tft.setTextColor(UI_ICON, UI_BG);
+  tft.setCursor(10, 22);
+  tft.print("Macro Pad");
+
+  // Transport badge [USB-HID] / [BLE-HID] + Layout badge [CS]
+  const bool usb = Ducky::internalIsUsbMode();
+  const bool rdy = Ducky::internalIsReady();
+  tft.fillRoundRect(118, 21, 64, 20, 6, rdy ? UI_ACCENT : UI_FG);
+  tft.drawRoundRect(118, 21, 64, 20, 6, rdy ? UI_ACCENT : D01_AMBER);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(rdy ? UI_ON_ACCENT : D01_AMBER, rdy ? UI_ACCENT : UI_FG);
+  tft.drawString(usb ? "USB-HID" : "BLE-HID", 150, 31, 1);
+
+  tft.fillRoundRect(186, 21, 44, 20, 6, UI_FG);
+  tft.drawRoundRect(186, 21, 44, 20, 6, UI_LINE);
+  tft.setTextColor(D01_BLUE, UI_FG);
+  tft.drawString(Ducky::internalLayoutCode(), 208, 31, 1);
+  tft.setTextDatum(TL_DATUM);
+
+  // 3x3 Macro Grid (y = 48..248) - NÁVRH 01 tiles
+  for (int i = 0; i < 9; ++i) {
+    const int col = i % 3;
+    const int row = i / 3;
+    const int gx = 10 + col * 75;
+    const int gy = 48 + row * 68;
+    const bool foc = (i == s_sel);
+    const bool fired = (i == s_flashTile && millis() < s_flashUntilMs);
+    const uint16_t bg = fired ? UI_ACCENT : (foc ? UI_FOCUS_BG : UI_FG);
+    const uint16_t border = fired ? UI_ACCENT : (foc ? UI_ACCENT : UI_LINE);
+
+    tft.fillRoundRect(gx, gy, 70, 62, 8, bg);
+    tft.drawRoundRect(gx, gy, 70, 62, 8, border);
+    if (foc && !fired) {
+      tft.drawRoundRect(gx + 1, gy + 1, 68, 60, 7, UI_ACCENT);
+      tft.fillRect(gx + 26, gy + 57, 18, 2, UI_ACCENT);
+    }
+    tft.fillRoundRect(gx + 10, gy + 6, 50, 3, 1, fired ? UI_ON_ACCENT : s_tiles[i].accent);
+
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(fired ? UI_ON_ACCENT : (foc ? UI_ACCENT : UI_TEXT), bg);
+    tft.drawString(s_tiles[i].label, gx + 35, gy + 28, 2);
+
+    String shortCmd(s_tiles[i].cmd);
+    if (shortCmd.length() > 10) shortCmd = shortCmd.substring(0, 9) + "…";
+    tft.setTextColor(fired ? UI_ON_ACCENT : UI_DIM_TEXT, bg);
+    tft.drawString(shortCmd, gx + 35, gy + 48, 1);
+  }
+  tft.setTextDatum(TL_DATUM);
+
+  tft.setTextFont(1);
+  tft.setTextColor(rdy ? UI_ICON : ORANGE, UI_BG);
+  tft.setCursor(12, 256);
+  if (s_statusLine.length() > 0) {
+    tft.print(s_statusLine);
+  } else {
+    tft.print(rdy ? "Tap any tile to send HID macro" : tr("Pair keyboard first"));
+  }
+}
+
+static void fireTile(int idx) {
+  s_sel = idx;
+  String err;
+  if (Ducky::internalExecOneLine(String(s_tiles[idx].cmd), err)) {
+    s_flashTile = idx;
+    s_flashUntilMs = millis() + 220u;
+    s_statusLine = String("Sent: ") + s_tiles[idx].label;
+    soundBeep(3200, 35);
+  } else {
+    s_statusLine = err;
+    soundBeep(900, 70);
+  }
+  s_dirty = true;
+}
+
+} // namespace
+
+void setup() {
+  setTouchButtonInputEnabled(true);
+  resetTouchNavHeldState();
+  loadPadTiles();
+  // Prefer USB-HID if TinyUSB is compiled in, else BLE-HID (toggleable in 1 tap!)
+  Ducky::internalStartTransport(false);
+  s_sel = 0;
+  s_flashTile = -1;
+  s_statusLine = "";
+  s_dirty = true;
+  drawPad();
+  s_dirty = false;
+}
+
+void loop() {
+  if (s_flashTile >= 0 && millis() >= s_flashUntilMs) {
+    s_flashTile = -1;
+    s_dirty = true;
+  }
+  if (isTouchNavButtonPressedEdge(BTN_SELECT)) {
+    feature_exit_requested = true;
+    return;
+  }
+  if (isTouchNavButtonPressedEdge(BTN_LEFT)) {
+    Ducky::internalToggleTransport();
+    s_statusLine = Ducky::internalIsUsbMode() ? tr("USB-HID Mode") : tr("BLE-HID Mode");
+    s_dirty = true;
+  } else if (isTouchNavButtonPressedEdge(BTN_DOWN)) {
+    s_sel = (s_sel + 1) % 9;
+    s_dirty = true;
+  } else if (isTouchNavButtonPressedEdge(BTN_UP)) {
+    s_sel = (s_sel + 8) % 9;
+    s_dirty = true;
+  } else if (isTouchNavButtonPressedEdge(BTN_RIGHT)) {
+    fireTile(s_sel);
+  }
+
+  // Physical 5-way D-pad 2D navigation across the 3x3 grid
+  if (isPhysicalButtonPressed(BTN_RIGHT)) { s_sel = (s_sel + 1) % 9; s_dirty = true; delay(140); }
+  if (isPhysicalButtonPressed(BTN_LEFT))  { s_sel = (s_sel + 8) % 9; s_dirty = true; delay(140); }
+  if (isPhysicalButtonPressed(BTN_DOWN))  { s_sel = (s_sel + 3) % 9; s_dirty = true; delay(140); }
+  if (isPhysicalButtonPressed(BTN_UP))    { s_sel = (s_sel + 6) % 9; s_dirty = true; delay(140); }
+
+  int tx = 0, ty = 0;
+  if (readTouchXY(tx, ty) && ty < touchNavContentBottomY()) {
+    if (ty >= 18 && ty <= 44) {
+      if (tx >= 114 && tx <= 183) {
+        Ducky::internalToggleTransport();
+        s_statusLine = Ducky::internalIsUsbMode() ? tr("USB-HID Mode") : tr("BLE-HID Mode");
+        s_dirty = true;
+      } else if (tx >= 184) {
+        Ducky::internalCycleLayout();
+        s_dirty = true;
+      }
+    } else if (ty >= 48 && ty < 252) {
+      const int col = (tx - 10) / 75;
+      const int row = (ty - 48) / 68;
+      if (col >= 0 && col < 3 && row >= 0 && row < 3) {
+        fireTile(row * 3 + col);
+      }
+    }
+    while (isTouchDownDismiss()) delay(10);
+  }
+
+  static bool s_lastReady = false;
+  if (Ducky::internalIsReady() != s_lastReady) {
+    s_lastReady = Ducky::internalIsReady();
+    s_dirty = true;
+  }
+
+  if (s_dirty) {
+    drawPad();
+    s_dirty = false;
+  }
+  delay(15);
+}
+
+void exit() {
+  Ducky::exit();
+}
+
+} // namespace MacroPad

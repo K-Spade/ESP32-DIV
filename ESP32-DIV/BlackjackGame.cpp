@@ -154,40 +154,46 @@ HandValue handValue(const uint8_t cards[MAX_HAND_CARDS], uint8_t count) {
 
 void drawHeader() {
   canvas().fillRect(0, 0, GAME_WIDTH, HEADER_HEIGHT, TFT_NAVY);
+  canvas().drawFastHLine(0, HEADER_HEIGHT - 1, GAME_WIDTH, TFT_DARKGREY);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_YELLOW, TFT_NAVY);
-  canvas().setCursor(2, 4);
+  canvas().setTextColor(TFT_GREEN, TFT_NAVY);
+  canvas().setCursor(6, 4);
   canvas().print(F("BLACKJACK"));
   canvas().setTextColor(TFT_WHITE, TFT_NAVY);
-  canvas().setCursor(62, 4);
-  canvas().print(F("W"));
+  canvas().setCursor(76, 4);
+  canvas().print(F("W:"));
   canvas().print(wins);
-  canvas().setCursor(86, 4);
-  canvas().print(F("L"));
+  canvas().setCursor(114, 4);
+  canvas().print(F("L:"));
   canvas().print(losses);
-  canvas().setCursor(110, 4);
-  canvas().print(F("T"));
+  canvas().setCursor(152, 4);
+  canvas().print(F("T:"));
   canvas().print(ties);
 }
 
 void drawCard(uint8_t card, int16_t x, int16_t y, bool faceDown) {
+  // NÁVRH 01 Playing card (ESP32-DIV-Design-01.pdf 019, 095, 096):
+  // Rounded corners + signature ECG pulse wave (──╱╲╱──) on face-down card back!
   if (faceDown) {
-    canvas().fillRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_BLUE);
-    canvas().drawRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_WHITE);
-    canvas().drawLine(x + 2, y + 3, x + CARD_WIDTH - 3,
-                      y + CARD_HEIGHT - 4, TFT_CYAN);
-    canvas().drawLine(x + CARD_WIDTH - 3, y + 3, x + 2,
-                      y + CARD_HEIGHT - 4, TFT_CYAN);
+    canvas().fillRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_BLUE);
+    canvas().drawRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_GREEN);
+    const int16_t my = y + CARD_HEIGHT / 2;
+    canvas().drawLine(x + 4, my, x + 9, my, TFT_GREEN);
+    canvas().drawLine(x + 9, my, x + 12, my - 7, TFT_GREEN);
+    canvas().drawLine(x + 12, my - 7, x + 16, my + 7, TFT_GREEN);
+    canvas().drawLine(x + 16, my + 7, x + 19, my - 3, TFT_GREEN);
+    canvas().drawLine(x + 19, my - 3, x + 21, my, TFT_GREEN);
+    canvas().drawLine(x + 21, my, x + CARD_WIDTH - 5, my, TFT_GREEN);
     return;
   }
 
-  canvas().fillRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_WHITE);
-  canvas().drawRect(x, y, CARD_WIDTH, CARD_HEIGHT, TFT_LIGHTGREY);
+  canvas().fillRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_WHITE);
+  canvas().drawRoundRect(x, y, CARD_WIDTH, CARD_HEIGHT, 4, TFT_LIGHTGREY);
   canvas().setTextDatum(TC_DATUM);
   canvas().setTextColor(suitColor(cardSuit(card)), TFT_WHITE);
   canvas().drawString(rankLabel(cardRank(card)), x + CARD_WIDTH / 2,
-                      y + 3, 1);
+                      y + 4, 1);
   char suitText[2] = {suitLabel(cardSuit(card)), '\0'};
   canvas().drawString(suitText, x + CARD_WIDTH / 2, y + 25, 1);
   canvas().setTextDatum(TL_DATUM);
@@ -334,8 +340,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, TFT_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

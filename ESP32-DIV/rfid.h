@@ -37,5 +37,6 @@ void sessionDecodeAccess();
 void sessionJamReader();
 void sessionDisruptEmulate();
 void sessionTagDisrupt();
+void sessionNdefStudio();
 
 } // namespace RfidNfc

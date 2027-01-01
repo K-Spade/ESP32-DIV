@@ -139,17 +139,18 @@ void drawPreview() {
   constexpr int16_t PREVIEW_X = 164;
   constexpr int16_t PREVIEW_Y = 126;
   constexpr int16_t PREVIEW_CELL = 10;
-  canvas().fillRect(140, 106, GAME_WIDTH - 140, 70, TFT_BLACK);
-  canvas().setTextColor(TFT_LIGHTGREY, TFT_BLACK);
-  canvas().setCursor(144, 108);
+  canvas().fillRoundRect(142, 104, GAME_WIDTH - 148, 70, 5, TFT_NAVY);
+  canvas().drawRoundRect(142, 104, GAME_WIDTH - 148, 70, 5, TFT_DARKGREY);
+  canvas().setTextColor(TFT_CYAN, TFT_NAVY);
+  canvas().setCursor(148, 109);
   canvas().print(F("NEXT"));
   for (uint8_t row = 0; row < 4; row++) {
     for (uint8_t column = 0; column < 4; column++) {
       if (pieceCell(nextPiece, 0, row, column)) {
-        canvas().fillRect(PREVIEW_X + column * PREVIEW_CELL,
-                          PREVIEW_Y + row * PREVIEW_CELL,
-                          PREVIEW_CELL - 1, PREVIEW_CELL - 1,
-                          PIECE_COLORS[nextPiece]);
+        canvas().fillRoundRect(PREVIEW_X + column * PREVIEW_CELL,
+                               PREVIEW_Y + row * PREVIEW_CELL,
+                               PREVIEW_CELL - 1, PREVIEW_CELL - 1, 2,
+                               PIECE_COLORS[nextPiece]);
       }
     }
   }
@@ -159,28 +160,31 @@ void drawSidebar() {
   canvas().fillRect(138, 0, GAME_WIDTH - 138, GAME_HEIGHT, TFT_BLACK);
   canvas().setTextDatum(TL_DATUM);
   canvas().setTextSize(1);
-  canvas().setTextColor(TFT_CYAN, TFT_BLACK);
+  canvas().setTextColor(TFT_GREEN, TFT_BLACK);
   canvas().setCursor(144, 24);
   canvas().print(F("TETRIS"));
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
-  canvas().setCursor(144, 52);
+  canvas().setTextColor(TFT_CYAN, TFT_BLACK);
+  canvas().setCursor(144, 48);
   canvas().print(F("SCORE"));
-  canvas().setCursor(144, 66);
+  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
+  canvas().setCursor(144, 60);
   canvas().print(score);
-  canvas().setCursor(144, 82);
+  canvas().setTextColor(TFT_CYAN, TFT_BLACK);
+  canvas().setCursor(144, 76);
   canvas().print(F("LINES"));
-  canvas().setCursor(144, 96);
+  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
+  canvas().setCursor(144, 88);
   canvas().print(clearedLines);
   drawPreview();
-  canvas().setTextColor(TFT_DARKGREY, TFT_BLACK);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_BLACK);
   canvas().setCursor(144, 190);
   canvas().print(F("C:EXIT"));
 }
 
 void drawBoard() {
   canvas().fillRect(0, 0, 138, GAME_HEIGHT, TFT_BLACK);
-  canvas().drawRect(BOARD_X - 1, BOARD_Y - 1,
-                    BOARD_WIDTH + 2, BOARD_HEIGHT + 2, TFT_DARKGREY);
+  canvas().drawRoundRect(BOARD_X - 2, BOARD_Y - 2,
+                         BOARD_WIDTH + 4, BOARD_HEIGHT + 4, 4, TFT_DARKGREY);
   for (uint8_t row = 0; row < BOARD_ROWS; row++) {
     for (uint8_t column = 0; column < BOARD_COLUMNS; column++) {
       if (board[row][column] != 0)
@@ -198,16 +202,16 @@ void drawGame() {
 }
 
 void drawGameOver() {
-  canvas().fillRect(8, 40, GAME_WIDTH - 16, 57, TFT_BLACK);
-  canvas().drawRect(8, 40, GAME_WIDTH - 16, 57, TFT_RED);
+  canvas().fillRoundRect(16, 100, GAME_WIDTH - 32, 68, 7, TFT_NAVY);
+  canvas().drawRoundRect(16, 100, GAME_WIDTH - 32, 68, 7, TFT_YELLOW);
   canvas().setTextDatum(TC_DATUM);
-  canvas().setTextColor(TFT_RED, TFT_BLACK);
-  canvas().drawString("GAME OVER", GAME_WIDTH / 2, 45, 2);
-  canvas().setTextColor(TFT_WHITE, TFT_BLACK);
+  canvas().setTextColor(TFT_YELLOW, TFT_NAVY);
+  canvas().drawString("GAME OVER", GAME_WIDTH / 2, 107, 2);
+  canvas().setTextColor(TFT_WHITE, TFT_NAVY);
   canvas().drawString(String(F("Score ")) + score,
-                      GAME_WIDTH / 2, 66, 1);
-  canvas().drawString("Direction: retry", GAME_WIDTH / 2, 78, 1);
-  canvas().drawString("Center: exit", GAME_WIDTH / 2, 88, 1);
+                      GAME_WIDTH / 2, 130, 1);
+  canvas().setTextColor(TFT_LIGHTGREY, TFT_NAVY);
+  canvas().drawString("Direction: retry  Center: exit", GAME_WIDTH / 2, 146, 1);
   canvas().setTextDatum(TL_DATUM);
   presentFrame();
 }
@@ -349,8 +353,8 @@ void run() {
   randomSeed(micros());
   GameFrameBuffer bufferedFrame(display_obj.tft);
   if (!bufferedFrame.begin(GAME_WIDTH, GAME_HEIGHT)) {
-    display_obj.tft.fillScreen(TFT_BLACK);
-    display_obj.tft.setTextColor(TFT_RED, TFT_BLACK);
+    display_obj.tft.fillScreen(GAME_RGB565_BG);
+    display_obj.tft.setTextColor(GAME_RGB565_ERR, GAME_RGB565_BG);
     display_obj.tft.drawString("Frame buffer error", 8, 56, 1);
     releaseControls();
     return;

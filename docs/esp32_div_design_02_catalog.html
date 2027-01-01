@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32-DIV — Katalog NÁVRH 01 (Obrazovky 101–148, Moduly V2 &amp; V2.1)</title>
+  <style>
+    :root {
+      --background: #0b1018; --foreground: #edf3f8; --card: #121b28; --border: #223247;
+      --primary: #3ce8b5; --primary-foreground: #051410; --secondary: #192638;
+      --secondary-foreground: #dce7f2; --muted-foreground: #8498b0;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #eef3f7; --foreground: #121e2d; --card: #ffffff; --border: #cbd6e2;
+        --primary: #0f7b60; --primary-foreground: #ffffff; --secondary: #e3ebf2;
+        --secondary-foreground: #121e2d; --muted-foreground: #54677c;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.45; }
+    h1, h2, h3, p { margin: 0; }
+    button { font: inherit; color: inherit; background: transparent; }
+    .m-0{margin:0} .mx-auto{margin-left:auto;margin-right:auto} .mt-0\.5{margin-top:.125rem} .mt-1{margin-top:.25rem}
+    .p-2{padding:.5rem} .p-3{padding:.75rem} .p-4{padding:1rem} .p-5{padding:1.25rem}
+    .px-0\.5{padding-left:.125rem;padding-right:.125rem} .px-2{padding-left:.5rem;padding-right:.5rem}
+    .px-2\.5{padding-left:.625rem;padding-right:.625rem} .px-3{padding-left:.75rem;padding-right:.75rem}
+    .py-0\.5{padding-top:.125rem;padding-bottom:.125rem} .py-1{padding-top:.25rem;padding-bottom:.25rem} .py-1\.5{padding-top:.375rem;padding-bottom:.375rem}
+    .pt-1{padding-top:.25rem} .pt-3{padding-top:.75rem} .pb-3{padding-bottom:.75rem}
+    .space-y-2 > * + *{margin-top:.5rem} .space-y-3 > * + *{margin-top:.75rem} .space-y-4 > * + *{margin-top:1rem}
+    .space-y-5 > * + *{margin-top:1.25rem} .space-y-6 > * + *{margin-top:1.5rem}
+    .w-2\.5{width:.625rem} .h-2\.5{height:.625rem} .w-3{width:.75rem} .h-3{height:.75rem} .w-full{width:100%}
+    .w-\[216px\]{width:216px} .h-\[288px\]{height:288px} .w-\[300px\]{width:300px} .h-\[400px\]{height:400px}
+    .max-w-md{max-width:28rem} .max-w-6xl{max-width:72rem}
+    .hidden{display:none} .block{display:block} .inline-block{display:inline-block}
+    .flex{display:flex} .flex-col{flex-direction:column} .flex-wrap{flex-wrap:wrap}
+    .grid{display:grid} .grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+    .items-center{align-items:center} .items-baseline{align-items:baseline} .justify-between{justify-content:space-between} .justify-center{justify-content:center}
+    .gap-1\.5{gap:.375rem} .gap-2{gap:.5rem} .gap-2\.5{gap:.625rem} .gap-3{gap:.75rem} .gap-4{gap:1rem}
+    .fixed{position:fixed} .inset-0{top:0;right:0;bottom:0;left:0} .z-50{z-index:50}
+    .rounded-sm{border-radius:.125rem} .rounded{border-radius:.25rem} .rounded-lg{border-radius:.5rem} .rounded-xl{border-radius:.75rem} .rounded-2xl{border-radius:1rem}
+    .border{border:1px solid var(--border)} .border-t{border-top:1px solid var(--border)} .border-b{border-bottom:1px solid var(--border)}
+    .border-\[var\(--border\)\]{border-color:var(--border)} .group:hover .group-hover\:border-\[var\(--primary\)\]{border-color:var(--primary)}
+    .bg-\[\#060A10\]{background:#060A10} .bg-\[\#070B11\]{background:#070B11}
+    .bg-\[var\(--background\)\]{background:var(--background)} .bg-\[var\(--card\)\]{background:var(--card)}
+    .bg-\[var\(--primary\)\]{background:var(--primary)} .bg-\[var\(--secondary\)\]{background:var(--secondary)}
+    .text-\[var\(--foreground\)\]{color:var(--foreground)} .text-\[var\(--muted-foreground\)\]{color:var(--muted-foreground)}
+    .text-\[var\(--primary\)\]{color:var(--primary)} .text-\[var\(--primary-foreground\)\]{color:var(--primary-foreground)}
+    .text-\[var\(--secondary-foreground\)\]{color:var(--secondary-foreground)}
+    .text-xs{font-size:12px} .text-base{font-size:16px} .text-lg{font-size:18px} .text-xl{font-size:20px}
+    .font-medium{font-weight:500} .font-semibold{font-weight:600} .font-bold{font-weight:700}
+    .font-mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace} .uppercase{text-transform:uppercase} .tracking-wider{letter-spacing:.05em}
+    .text-center{text-align:center} .whitespace-nowrap{white-space:nowrap} .overflow-x-auto{overflow-x:auto}
+    .cursor-pointer{cursor:pointer} .antialiased{-webkit-font-smoothing:antialiased}
+    .shadow-sm{box-shadow:0 1px 3px rgba(0,0,0,.2)} .shadow-2xl{box-shadow:0 20px 45px rgba(0,0,0,.55)}
+    .transition{transition:all .15s ease} .hover\:opacity-90:hover{opacity:.9} .hover\:bg-\[var\(--secondary\)\]:hover{background:var(--secondary)}
+    @media (min-width:640px){ .sm\:p-6{padding:1.5rem} .sm\:text-sm{font-size:14px} .sm\:text-xl{font-size:20px} .sm\:text-2xl{font-size:24px} .sm\:items-start{align-items:flex-start} .sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))} .sm\:w-\[336px\]{width:336px} .sm\:h-\[448px\]{height:448px} }
+    @media (min-width:1024px){ .lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))} }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-6 m-0">
+  <div class="max-w-6xl mx-auto space-y-5">
+    <!-- Top Catalog Banner -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="w-3 h-3 rounded-sm inline-block" style="background:#0F7B60"></span>
+          <span class="text-xs font-bold tracking-wider uppercase">ESP32-DIV • ROZHRANÍ V ČEŠTINĚ</span>
+          <span class="px-2 py-0.5 text-xs font-mono font-semibold rounded bg-[var(--primary)] text-[var(--primary-foreground)]">NÁVRH 01 • LISTY 01–12 (101–148)</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap text-xs">
+          <button id="btnForceTheme" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 font-medium cursor-pointer">
+            🌓 Režim katalogu: Dle listu (Tmavý + Světlý)
+          </button>
+        </div>
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold">Dokončení 148 obrazovek pro ESP32-DIV (Návrhy 101–148)</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
+          Navazuje na původních 100 obrazovek (001–100) a ve shodném vizuálním systému <code>240 × 320 / RGB565</code> pokrývá kompletní moduly Wi-Fi, Bluetooth LE, 35 rozložení HID Ducky, 2,4 GHz nRF24, Sub-GHz CC1101, RFID/NFC PN532, 33 jazyků i všech 6 balíčků V2.1. Kliknutím na libovolnou obrazovku otevřete 2× zvětšený inspektor.
+        </p>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div id="filterBar" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pt-1"></div>
+    </div>
+
+    <!-- Sheets Container -->
+    <div id="sheetsRoot" class="space-y-6"></div>
+  </div>
+
+  <!-- Zoom Modal -->
+  <div id="zoomModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4" style="background:rgba(5,10,18,0.78)">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 max-w-md w-full space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span id="zoomNum" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">101</span>
+          <h3 id="zoomTitle" class="text-base font-bold mt-1">Obrazovka</h3>
+        </div>
+        <button id="btnCloseZoom" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs font-semibold cursor-pointer hover:bg-[var(--secondary)]">✕ Zavřít</button>
+      </div>
+      <div class="flex justify-center p-3 rounded-xl bg-[#060A10] border border-[var(--border)]">
+        <canvas id="zoomCanvas" width="240" height="320" class="w-[300px] h-[400px] sm:w-[336px] sm:h-[448px] rounded"></canvas>
+      </div>
+      <p id="zoomMeta" class="text-xs font-mono text-[var(--muted-foreground)] text-center">240 × 320 px • RGB565 • C++ TFT_eSPI</p>
+    </div>
+  </div>
+
+  <script>
+  const DARK_P = {
+    dark: true, bg: "#090E16", bar: "#070B11", fg: "#121B28", focus: "#0E282B",
+    line: "#213044", hair: "#182434", wave: "#0E1724", dots: "#2C3E55",
+    text: "#EDF3F8", dim: "#7F93AA", onAcc: "#051410", accent: "#3CE8B5",
+    mint: "#3CE8B5", blue: "#38BDF8", violet: "#A78BFA", pink: "#F472B6",
+    amber: "#FBBF24", coral: "#F87171"
+  };
+  const LIGHT_P = {
+    dark: false, bg: "#EEF3F7", bar: "#E3EBF2", fg: "#F8FAFC", focus: "#DCF0EA",
+    line: "#C5D2DF", hair: "#D6E0EA", wave: "#E0E9F1", dots: "#B5C5D5",
+    text: "#121E2D", dim: "#586B80", onAcc: "#FFFFFF", accent: "#0F7B60",
+    mint: "#0F7B60", blue: "#0284C7", violet: "#6D28D9", pink: "#BE185D",
+    amber: "#C26A00", coral: "#DC2626"
+  };
+
+  const SHEETS = [
+    { id: 1, cat: "wifi", title: "Modul Wi-Fi — nabídka a monitoring", src: "ESP32-DIV/wifi.cpp • RfAndGpsTools.cpp",
+      note: "Čisté seznamy bez svislítka, podpora mezinárodních UTF-8 SSID a termální spektrogram kanálů 1–14.",
+      screens: [[101,"Nabídka Wi-Fi"],[102,"Monitor provozu kanálu"],[103,"Skener sítí Wi-Fi (UTF-8)"],[104,"Spektrogram 2,4 GHz"]] },
+    { id: 2, cat: "wifi", title: "Síťová diagnostika a Web OTA", src: "ESP32-DIV/wifi.cpp",
+      note: "Lokální skener ARP v pořadí adres hostitele a offline aktualizace firmwaru chráněná 6místným PINem.",
+      screens: [[105,"Skener lokální sítě ARP"],[106,"Skener konfigurace WPS"],[107,"Detail přístupového bodu"],[108,"Webová aktualizace s PINem"]] },
+    { id: 3, cat: "bt", title: "Bluetooth LE a HID klávesnice Ducky", src: "ESP32-DIV/bluetooth.cpp • ducky.cpp",
+      note: "Přepínání režimu USB-OTG a Bluetooth LE s podporou 35 národních rozložení včetně mrtvých kláves.",
+      screens: [[109,"Nabídka Bluetooth"],[110,"Skener zařízení BLE"],[111,"Volba 35 rozložení HID Ducky"],[112,"Průběh skriptu DuckyScript"]] },
+    { id: 4, cat: "rf", title: "Makro panel a pásmo 2,4 GHz (nRF24)", src: "ESP32-DIV/ducky.cpp • bluetooth.cpp",
+      note: "Dotyková matice 3×3 pro rychlé klávesové zkratky a diagnostika trojice SPI rádií nRF24L01+.",
+      screens: [[113,"Dotykový Makro panel 3×3"],[114,"Nabídka 2,4 GHz"],[115,"Spektrum 128 kanálů ISM"],[116,"Kalibrace modulů NRF 1–3"]] },
+    { id: 5, cat: "rf", title: "Modul Sub-GHz (CC1101) a spektrogram", src: "ESP32-DIV/subghz.cpp • RfAndGpsTools.cpp",
+      note: "Termální vodopád pro pásma 315 / 433,92 / 868,35 / 915 MHz se špičkovou obálkou Peak-Hold.",
+      screens: [[117,"Nabídka Sub-GHz"],[118,"RF spektrogram 433,92 MHz"],[119,"Uložené profily .sub"],[120,"Detail a správa záznamu"]] },
+    { id: 6, cat: "irnfc", title: "Analyzátor pulzů a učící se IR ovladač", src: "ESP32-DIV/subghz.cpp • ir.cpp",
+      note: "Logický osciloskop s lupou 1×–16× a vlastní dotykový IR ovladač 3×4 pro čtyři místnosti.",
+      screens: [[121,"Analyzátor OOK pulzů"],[122,"Záznam IR a živý osciloskop"],[123,"Učící se IR ovladač (vysílání)"],[124,"Učící se IR ovladač (učení)"]] },
+    { id: 7, cat: "irnfc", title: "Modul RFID / NFC (PN532 ISO14443A)", src: "ESP32-DIV/rfid.cpp",
+      note: "Plné čtení čipů NTAG213/215/216 nad rámec 64 stránek s okamžitým opuštěním obrazovky.",
+      screens: [[125,"Nabídka RFID / NFC"],[126,"Čekání na přiložení karty"],[127,"Detekovaný tag NTAG215"],[128,"Šestnáctkový výpis paměti"]] },
+    { id: 8, cat: "irnfc", title: "NDEF a QR NFC studio", src: "ESP32-DIV/rfid.cpp • NdefCodec.cpp • QrCodeMini.cpp",
+      note: "Dekódování i zápis záznamů URL, vCard a Wi-Fi s přímým vykreslením QR kódu ISO/IEC 18004.",
+      screens: [[129,"Dekódovaná vizitka vCard"],[130,"Živý QR kód na displeji"],[131,"Příprava Wi-Fi NFC tagu"],[132,"Knihovna karet Flipper .nfc"]] },
+    { id: 9, cat: "gpssd", title: "Navigace GNSS, záznam GPX a kompas", src: "ESP32-DIV/gps.cpp • RfAndGpsTools.cpp",
+      note: "Ukládání trasy GPX 1.1 s výškovým profilem, synchronizace hodin RTC a kompas k uloženému bodu.",
+      screens: [[133,"Nabídka GPS / GNSS"],[134,"Záznamník trasy GPX 1.1"],[135,"Vektorový 360° kompas"],[136,"Správa uložených bodů"]] },
+    { id: 10, cat: "gpssd", title: "Web/USB SD disk a správa napájení", src: "ESP32-DIV/SystemEnhancements.cpp",
+      note: "Bezdrátová správa karty SD s PINem a QR kódem, režim USB Mass Storage a 24bitové .BMP snímky.",
+      screens: [[137,"Webový SD server s PINem"],[138,"QR kód pro připojení mobilu"],[139,"USB-OTG Mass Storage"],[140,"Baterie, spánek a .BMP snímek"]] },
+    { id: 11, cat: "i18n", title: "33 světových jazyků a Oblíbené", src: "ESP32-DIV/utils.cpp • UnicodeTextRenderer.cpp",
+      note: "Vyhlazený 2-bpp GlyphAtlas s podporou latinky, cyrilice, CJK, dévanágarí, RTL arabštiny a rychlých voleb.",
+      screens: [[141,"Výběr jazyka (Evropa)"],[142,"Asijská písma a RTL arabština"],[143,"Rychlý spouštěč Oblíbené"],[144,"Editor připnutých nástrojů"]] },
+    { id: 12, cat: "i18n", title: "Světlý motiv napříč novými moduly", src: "ESP32-DIV/Theme.cpp • shared.h",
+      note: "Automatický přepočet kontrastu s odstínem #0F7B60 na světlém podkladu #EEF3F7 pro čitelnost venku.",
+      screens: [[145,"Hlavní menu (světlý motiv)"],[146,"Kruhový IR ovladač (světlý)"],[147,"NDEF studio (světlý motiv)"],[148,"Družice GNSS (světlý motiv)"]] }
+  ];
+
+  const FILTERS = [
+    ["all", "Všech 12 listů (101–148)"],
+    ["wifi", "Wi-Fi & OTA (101–108)"],
+    ["bt", "Bluetooth & HID (109–112)"],
+    ["rf", "2,4 GHz & Sub-GHz (113–120)"],
+    ["irnfc", "Pulzy, IR & NFC (121–132)"],
+    ["gpssd", "GNSS, SD & Baterie (133–140)"],
+    ["i18n", "33 Jazyků & Světlý motiv (141–148)"]
+  ];
+
+  let activeFilter = "all";
+  let themeMode = 0; // 0 = auto (145-148 light), 1 = all dark, 2 = all light
+
+  function drawScreenOnCanvas(cv, num, scaleFactor = 2) {
+    const p = themeMode === 1 ? DARK_P : (themeMode === 2 ? LIGHT_P : (num >= 145 ? LIGHT_P : DARK_P));
+    cv.width = 240 * scaleFactor;
+    cv.height = 320 * scaleFactor;
+    const c = cv.getContext("2d");
+    c.scale(scaleFactor, scaleFactor);
+
+    const rr = (x, y, w, h, r, fill, stroke, lw = 1) => {
+      c.beginPath(); c.roundRect(x, y, w, h, r);
+      if (fill) { c.fillStyle = fill; c.fill(); }
+      if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+    };
+    const txt = (s, x, y, col, sz = 10, align = "left", bold = false, maxW = 220, mono = false) => {
+      const fam = mono ? `ui-monospace, Consolas, monospace` : `system-ui, "Segoe UI", sans-serif`;
+      c.font = `${bold ? "600 " : "400 "}${sz}px ${fam}`;
+      c.fillStyle = col; c.textAlign = align; c.textBaseline = "middle";
+      let out = s;
+      if (maxW && c.measureText(out).width > maxW) {
+        while (out.length > 1 && c.measureText(out + "…").width > maxW) out = Array.from(out).slice(0, -1).join("");
+        out += "…";
+      }
+      c.fillText(out, x, y);
+    };
+    const icon = (kind, cx, cy, col, sc = 1) => {
+      c.save(); c.translate(cx, cy); c.scale(sc, sc);
+      c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 1.7; c.lineCap = "round"; c.lineJoin = "round";
+      if (kind === "wifi") {
+        [10, 6.6, 3.4].forEach(r => { c.beginPath(); c.arc(0, 4, r, -Math.PI * 0.78, -Math.PI * 0.22); c.stroke(); });
+        c.beginPath(); c.arc(0, 6.3, 1.6, 0, Math.PI * 2); c.fill();
+      } else if (kind === "bt") {
+        c.beginPath(); c.moveTo(0,-9); c.lineTo(0,9); c.lineTo(5.5,4.8); c.lineTo(-5.2,-4.4);
+        c.moveTo(0,-9); c.lineTo(5.5,-4.8); c.lineTo(-5.2,4.4); c.stroke();
+      } else if (kind === "pulse") {
+        c.beginPath(); c.moveTo(-10.5,1); c.lineTo(-5.2,1); c.lineTo(-2.3,-7.2); c.lineTo(1.8,7.2); c.lineTo(4.8,-2.4); c.lineTo(6.8,1); c.lineTo(10.5,1); c.stroke();
+      } else if (kind === "subghz") {
+        c.beginPath(); c.arc(0,-3,1.8,0,Math.PI*2); c.fill();
+        c.beginPath(); c.moveTo(0,-1.5); c.lineTo(-3.6,8.5); c.moveTo(0,-1.5); c.lineTo(3.6,8.5); c.stroke();
+        [5, 8.3].forEach(r => {
+          c.beginPath(); c.arc(0,-3,r,Math.PI*0.76,Math.PI*1.24); c.stroke();
+          c.beginPath(); c.arc(0,-3,r,-Math.PI*0.24,Math.PI*0.24); c.stroke();
+        });
+      } else if (kind === "more") {
+        c.strokeRect(-8,-8,6,6); c.strokeRect(2,-8,6,6); c.strokeRect(-8,2,6,6);
+        c.beginPath(); c.moveTo(5,1.8); c.lineTo(5,8.2); c.moveTo(1.8,5); c.lineTo(8.2,5); c.stroke();
+      } else if (kind === "tools") {
+        c.beginPath(); c.moveTo(-7,7); c.lineTo(5,-5); c.arc(6.2,-6.2,3,0.7,5.5); c.stroke();
+        c.beginPath(); c.moveTo(7,7); c.lineTo(-7,-7); c.stroke();
+      } else if (kind === "settings") {
+        [-5.8,0,5.8].forEach((yy,i) => {
+          const kx = i === 1 ? -3.2 : 3.2;
+          c.beginPath(); c.moveTo(-8.8,yy); c.lineTo(kx-2.3,yy); c.moveTo(kx+2.3,yy); c.lineTo(8.8,yy); c.stroke();
+          c.beginPath(); c.arc(kx,yy,2.1,0,Math.PI*2); c.stroke();
+        });
+      } else if (kind === "about") {
+        c.beginPath(); c.arc(0,0,8.5,0,Math.PI*2); c.stroke();
+        c.beginPath(); c.arc(0,-3.6,1.1,0,Math.PI*2); c.fill();
+        c.beginPath(); c.moveTo(0,-0.5); c.lineTo(0,5); c.stroke();
+      } else if (kind === "nfc") {
+        c.beginPath(); c.roundRect(-8.5,-6,17,12,2.4); c.stroke();
+        c.beginPath(); c.moveTo(-3.2,3); c.lineTo(-3.2,-3); c.lineTo(3.2,3); c.lineTo(3.2,-3); c.stroke();
+      } else if (kind === "gps") {
+        c.beginPath(); c.arc(0,0,7.2,0,Math.PI*2); c.stroke();
+        c.beginPath(); c.arc(0,0,2.1,0,Math.PI*2); c.fill();
+        c.beginPath(); c.moveTo(0,-9.8); c.lineTo(0,-7.2); c.moveTo(0,7.2); c.lineTo(0,9.8);
+        c.moveTo(-9.8,0); c.lineTo(-7.2,0); c.moveTo(7.2,0); c.lineTo(9.8,0); c.stroke();
+      } else if (kind === "return") {
+        c.beginPath(); c.moveTo(-2.2,-5); c.lineTo(-7,-1); c.lineTo(-2.2,3);
+        c.moveTo(-6.8,-1); c.lineTo(3.5,-1); c.arc(3.5,2.8,3.8,-Math.PI/2,Math.PI/2); c.lineTo(-1,6.6); c.stroke();
+      } else if (kind === "folder") {
+        c.beginPath(); c.moveTo(-7.5,-5); c.lineTo(-2.5,-5); c.lineTo(-0.5,-3); c.lineTo(7.5,-3); c.lineTo(7.5,5.5); c.lineTo(-7.5,5.5); c.closePath(); c.stroke();
+      } else if (kind === "refresh") {
+        c.beginPath(); c.arc(0,0,5.3,-Math.PI*0.8,Math.PI*0.55); c.stroke();
+        c.beginPath(); c.moveTo(3.8,-5.2); c.lineTo(5.6,-1.8); c.lineTo(2,-2); c.stroke();
+      } else if (kind === "power") {
+        c.beginPath(); c.arc(0,1,5.5,-Math.PI*0.28,Math.PI*1.28); c.stroke();
+        c.beginPath(); c.moveTo(0,-6); c.lineTo(0,0.5); c.stroke();
+      }
+      c.restore();
+    };
+
+    c.fillStyle = p.bg; c.fillRect(0, 0, 240, 320);
+
+    const statusBar = (pct = 100, chg = true) => {
+      c.fillStyle = p.bar; c.fillRect(0, 0, 240, 20);
+      c.fillStyle = p.hair; c.fillRect(0, 20, 240, 1);
+      rr(6, 4.5, 23, 11, 2.5, null, p.text, 1.1);
+      c.fillStyle = p.text; c.fillRect(29.5, 7.5, 2, 5);
+      for (let i = 0; i < (pct >= 85 ? 5 : 4); i++) { c.fillStyle = chg ? p.mint : p.amber; c.fillRect(8 + i * 3.9, 6.5, 2.8, 7); }
+      txt(`${pct} %`, 35, 10.5, p.text, 9.2, "left", true);
+      txt(chg ? "CHG" : "BAT", 68, 10.5, chg ? p.mint : p.amber, 8.2, "left", true, 30, true);
+      icon("bt", 155, 10, p.blue, 0.58);
+      [4, 7, 10].forEach((bh, i) => { c.fillStyle = i < 2 ? p.text : p.dim; c.fillRect(173 + i * 4, 15 - bh, 2.3, bh); });
+      rr(201, 4, 3.2, 7.5, 1.5, null, p.mint, 1.1);
+      c.beginPath(); c.arc(202.6, 13.2, 2.4, 0, Math.PI * 2); c.fillStyle = p.mint; c.fill();
+      rr(222, 4.5, 9, 11, 1.5, null, p.mint, 1.1);
+    };
+    const header = (title, pill, back = true, folder = false, refresh = false) => {
+      if (back) icon("return", 16, 33, p.text, 0.8);
+      if (title) txt(title, back ? 32 : 12, 34, p.text, 13.5, "left", true, pill ? 144 : 196);
+      if (pill) { rr(176, 25, 56, 17, 8.5, p.focus, p.hair); txt(pill, 204, 34, p.accent, 8.6, "center", true, 52, true); }
+      if (folder) icon("folder", refresh ? 194 : 222, 33, p.amber, 0.8);
+      if (refresh) icon("refresh", 222, 33, p.mint, 0.8);
+      c.fillStyle = p.hair; c.fillRect(8, 46, 224, 1);
+    };
+    const navbar = (items = ["RET","DOWN","OK","UP","RIGHT"]) => {
+      c.fillStyle = p.bar; c.fillRect(0, 292, 240, 28);
+      c.fillStyle = p.hair; c.fillRect(0, 292, 240, 1);
+      items.forEach((it, i) => {
+        if (i > 0) { c.fillStyle = p.hair; c.fillRect(i * 48, 298, 1, 16); }
+        const cx = i * 48 + 24, cy = 306;
+        const col = it === "X" ? p.coral : (i === 2 ? p.accent : p.text);
+        if (it === "RET") icon("return", cx, cy, col, 0.74);
+        else if (it === "FOLDER") icon("folder", cx, cy, p.amber, 0.76);
+        else if (it === "REFRESH") icon("refresh", cx, cy, col, 0.76);
+        else if (it === "GPS") icon("gps", cx, cy, col, 0.74);
+        else if (it === "DOWN") txt("⌄", cx, cy - 2, col, 13, "center", true);
+        else if (it === "UP") txt("⌃", cx, cy + 2, col, 13, "center", true);
+        else if (it === "LEFT") txt("‹", cx, cy, col, 15, "center", true);
+        else if (it === "RIGHT") txt("›", cx, cy, col, 15, "center", true);
+        else if (it === "OK") txt("✓", cx, cy, col, 12, "center", true);
+        else if (it === "X") txt("✕", cx, cy, col, 11, "center", true);
+        else if (it) txt(it, cx, cy, col, 8.8, "center", i === 2, 43);
+      });
+    };
+    const submenu = (title, pill, rows, selIdx, ic, icCol) => {
+      statusBar(); header(title, pill);
+      rows.forEach((r, i) => {
+        const y = 53 + i * 37, sel = i === selIdx;
+        if (sel) rr(8, y, 224, 33, 8, p.focus, p.accent, 1.5);
+        else { c.fillStyle = p.hair; c.fillRect(12, y + 34, 216, 1); }
+        icon(ic, 23, y + 16.5, sel ? p.accent : icCol, 0.72);
+        txt(r, 40, y + 17, sel ? p.accent : p.text, 11, "left", sel, 168);
+        txt("›", 222, y + 16.5, sel ? p.accent : p.dim, 14, "right", true);
+      });
+      navbar();
+    };
+    const qr = (cx, cy, boxPx, seed) => {
+      const side = 25, sc = Math.floor(boxPx / (side + 4)), full = (side + 4) * sc;
+      const x0 = cx - Math.floor(full / 2), y0 = cy - Math.floor(full / 2);
+      rr(x0, y0, full, full, 8, "#FFFFFF", "#CBD5E1");
+      const qx = x0 + 2 * sc, qy = y0 + 2 * sc;
+      [[0,0],[0,side-7],[side-7,0]].forEach(([r0,c0]) => {
+        for (let r = 0; r < 7; r++) for (let cl = 0; cl < 7; cl++) {
+          if (r===0||r===6||cl===0||cl===6||(r>=2&&r<=4&&cl>=2&&cl<=4)) {
+            c.fillStyle = "#090E16"; c.fillRect(qx + (c0 + cl)*sc, qy + (r0 + r)*sc, sc, sc);
+          }
+        }
+      });
+      let h = 2166136261;
+      for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+      c.fillStyle = "#090E16";
+      for (let r = 0; r < side; r++) for (let cl = 0; cl < side; cl++) {
+        if ((r<8&&cl<8)||(r<8&&cl>=side-8)||(r>=side-8&&cl<8)) continue;
+        h = Math.imul(h ^ (r * 31 + cl), 16777619);
+        if ((h >>> 11) & 1) c.fillRect(qx + cl * sc, qy + r * sc, sc, sc);
+      }
+    };
+
+    if (num === 101) submenu("WiFi", "1 / 2", ["Monitor paketů","Skener sítí WiFi","Spektrogram 2,4 GHz","Skener lokální sítě ARP","Skener konfigurace WPS","Webová aktualizace OTA"], 1, "wifi", p.mint);
+    else if (num === 102) {
+      statusBar(); header("Monitor paketů", "Ch 06");
+      rr(8, 52, 224, 46, 8, p.fg, p.line);
+      txt("Provoz kanálu", 16, 65, p.blue, 9.2, "left", true);
+      txt("148 pkt/s", 16, 83, p.accent, 12.5, "left", true, 120, true);
+      txt("RSSI Ø -54 dBm", 224, 83, p.dim, 9.5, "right", false, 100, true);
+      rr(8, 106, 224, 144, 8, p.bar, p.line);
+      for (let i = 0; i < 40; i++) {
+        const v = Math.min(112, Math.round(20 + 65 * Math.abs(Math.sin(i * 0.28)) * (i % 7 === 0 ? 1.35 : 1)));
+        c.fillStyle = v > 88 ? p.coral : (v > 62 ? p.amber : p.mint);
+        c.fillRect(14 + i * 5.3, 238 - v, 3.6, v);
+      }
+      txt("Pásmo 2437 MHz • 802.11b/g/n", 120, 263, p.blue, 9, "center", true);
+      navbar(["RET","LEFT","Spektr.","RIGHT","REFRESH"]);
+    } else if (num === 103) {
+      statusBar(); header("Skener WiFi", "5 sítí");
+      [["Kavárna_Praha_5G","-44 dBm","Ch 6 • WPA2-PSK",p.mint],["MK_SIGNAL_LAB","-51 dBm","Ch 1 • WPA3-SAE",p.mint],["東京フリーWiFi","-63 dBm","Ch 11 • Otevřená",p.amber],["شبكة_المكتب","-68 dBm","Ch 3 • WPA2-PSK",p.blue],["IoT_Čidlo_Hala","-76 dBm","Ch 9 • WPA2-PSK",p.dim]].forEach((a,i) => {
+        const y = 53 + i * 46;
+        rr(8, y, 224, 41, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        txt(a[0], 16, y+14, i===0?p.accent:p.text, 10.5, "left", true, 145);
+        txt(a[1], 224, y+14, a[3], 9.8, "right", true, 64, true);
+        txt(a[2], 16, y+29, p.dim, 8.8);
+      });
+      navbar(["RET","DOWN","Detail","UP","REFRESH"]);
+    } else if (num === 104 || num === 118) {
+      const sub = num === 118;
+      statusBar(); header(sub ? "RF spektrogram" : "Spektrogram 2,4G", sub ? "433,92" : "Ch 1–14");
+      rr(8, 50, 224, 56, 7, p.bar, p.line);
+      c.strokeStyle = p.accent; c.lineWidth = 1.6; c.beginPath();
+      for (let i = 0; i < 44; i++) {
+        const v = sub ? (82 * Math.exp(-Math.pow((i-21)/2.6, 2)) + (i*11)%12) : (68 * Math.exp(-Math.pow((i-12)/4.2, 2)) + 84 * Math.exp(-Math.pow((i-28)/3.8, 2)));
+        const x = 13 + (i * 214) / 43, y = 101 - Math.min(45, v * 0.48);
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        c.fillStyle = p.amber; c.fillRect(x - 0.5, Math.max(54, y - 5), 2, 2);
+      }
+      c.stroke();
+      rr(8, 112, 224, 150, 7, "#060A12", p.line);
+      for (let r = 0; r < 28; r++) for (let cl = 0; cl < 44; cl++) {
+        let v = sub ? ((r%6<4 ? 86 : 14) * Math.exp(-Math.pow((cl-21)/2.5, 2))) : (72 * Math.exp(-Math.pow((cl-12)/4.2, 2)) + 86 * Math.exp(-Math.pow((cl-28)/3.8, 2)));
+        v += ((r * 13 + cl * 7) % 15);
+        c.fillStyle = v > 74 ? "#F87171" : (v > 50 ? "#FBBF24" : (v > 26 ? "#3CE8B5" : (v > 13 ? "#38BDF8" : "#0D1A2D")));
+        c.fillRect(13 + cl * (214/44), 116 + r * (142/28), 5.2, 5.3);
+      }
+      txt(sub ? "433,92 MHz • Špička -36 dBm" : "Ch 6 (2437 MHz) • -39 dBm", 120, 276, p.mint, 9.2, "center", true);
+      navbar(["RET","Pásmo","PEAK","Pulzy","RIGHT"]);
+    } else if (num === 105) {
+      statusBar(); header("Skener ARP", "192.168.1.x");
+      [["192.168.1.1","DC:A6:32:14:8B:01","Brána"],["192.168.1.10","B8:27:EB:49:12:C4","Server NAS"],["192.168.1.42","30:AE:A4:9C:51:08","ESP32-DIV"],["192.168.1.105","F0:18:98:77:2E:19","Stanice"],["192.168.1.254","74:83:C2:0A:44:FE","Přepínač"]].forEach((h,i) => {
+        const y = 53 + i * 46;
+        rr(8, y, 224, 41, 8, i===2?p.focus:p.fg, i===2?p.accent:p.line);
+        txt(h[0], 16, y+14, i===2?p.accent:p.text, 10.4, "left", true, 130, true);
+        txt(h[2], 224, y+14, p.blue, 9.2, "right", true);
+        txt(h[1], 16, y+29, p.dim, 8.9, "left", false, 190, true);
+      });
+      navbar(["RET","DOWN","Ping","UP","REFRESH"]);
+    } else if (num === 106) {
+      statusBar(); header("Skener WPS", "3 body");
+      [["TP-Link_WPS_4F","-49 dBm","Ch 6 • WPS 2.0 • PBC"],["ASUS_Home_AX","-61 dBm","Ch 11 • WPS 2.0 • Aktivní"],["Zyxel_O2_Domov","-71 dBm","Ch 1 • WPS 1.0 • Uzamčeno"]].forEach((w,i) => {
+        const y = 55 + i * 54;
+        rr(8, y, 224, 47, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        txt(w[0], 16, y+15, p.text, 10.6, "left", true);
+        txt(w[1], 224, y+15, p.mint, 9.8, "right", true, 64, true);
+        txt(w[2], 16, y+33, i<2?p.blue:p.amber, 9);
+      });
+      rr(8, 224, 224, 52, 8, p.bar, p.hair);
+      txt("Souhrn zabezpečení WPS", 16, 239, p.blue, 9.2, "left", true);
+      txt("2 aktivní přístupové body • 1 uzamčený", 16, 258, p.dim, 9);
+      navbar(["RET","DOWN","Detail","UP","REFRESH"]);
+    } else if (num === 107) {
+      statusBar(); header("Detail sítě", "Ch 06");
+      rr(8, 54, 224, 152, 9, p.fg, p.line);
+      txt("Kavárna_Praha_5G", 16, 72, p.accent, 12, "left", true);
+      [["BSSID","A4:2B:B0:91:4E:12"],["Signál","-44 dBm (94 %)"],["Šifrování","WPA2-PSK (CCMP)"],["Kmitočet","2437 MHz (Ch 6)"],["Standard","802.11n HT20"]].forEach((r,i) => {
+        txt(r[0], 16, 96+i*21, p.dim, 9.2);
+        txt(r[1], 224, 96+i*21, p.text, 9.4, "right", true, 140, i===0);
+      });
+      rr(8, 216, 224, 60, 8, p.bar, p.line);
+      txt("Stabilita RSSI (30 s)", 16, 230, p.blue, 9, "left", true);
+      c.strokeStyle = p.mint; c.lineWidth = 1.6; c.beginPath();
+      for (let i = 0; i < 40; i++) { const x = 16 + i*5.2, y = 254 + Math.sin(i*0.4)*5; if (i===0) c.moveTo(x,y); else c.lineTo(x,y); }
+      c.stroke();
+      navbar(["RET","LEFT","Uložit","RIGHT","REFRESH"]);
+    } else if (num === 108) {
+      statusBar(); header("Webová aktualizace", "OTA");
+      rr(8, 54, 224, 224, 9, p.fg, p.line);
+      txt("Lokální HTTP server", 16, 73, p.blue, 10.5, "left", true);
+      txt("IP adresa:  192.168.1.42", 16, 95, p.text, 10, "left", false, 200, true);
+      txt("URL:        http://esp32.local", 16, 114, p.dim, 9.4, "left", false, 200, true);
+      rr(16, 134, 208, 48, 8, p.bar, p.accent, 1.5);
+      txt("Jednorázový PIN", 26, 158, p.dim, 10);
+      txt("482 917", 214, 158, p.accent, 15, "right", true, 90, true);
+      txt("• Ověření 6místného PINu na serveru", 16, 204, p.text, 9.3);
+      txt("• Offline HTML5 rozhraní bez CDN", 16, 223, p.text, 9.3);
+      txt("• Kontrola velikosti a CRC obrazu", 16, 242, p.mint, 9.3, "left", true);
+      navbar(["RET","","Nový PIN","","REFRESH"]);
+    } else if (num === 109) submenu("Bluetooth", "BLE 5.0", ["Skener zařízení BLE","Monitor majáků iBeacon","Analyzátor služeb GATT","USB / BLE HID Ducky","Dotykový Makro panel 3×3","Statistika rámců BLE"], 3, "bt", p.blue);
+    else if (num === 110) {
+      statusBar(); header("Skener BLE", "5 zařízení");
+      [["MX Keys Mini","-47 dBm","HID 0x1812 • Náhodná MAC"],["AirTag_Klíče","-58 dBm","FindMy • Interval 2,4 s"],["Garmin Fenix 7","-62 dBm","HRS 0x180D • Aktivní"],["Čidlo_Teplota","-70 dBm","Env 0x181A • 22,4 °C"],["Sluchátka_LE","-79 dBm","Audio LE • Pohotovost"]].forEach((d,i) => {
+        const y = 53 + i * 46;
+        rr(8, y, 224, 41, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        txt(d[0], 16, y+14, i===0?p.accent:p.text, 10.5, "left", true);
+        txt(d[1], 224, y+14, p.blue, 9.8, "right", true, 64, true);
+        txt(d[2], 16, y+29, p.dim, 8.8);
+      });
+      navbar(["RET","DOWN","GATT","UP","REFRESH"]);
+    } else if (num === 111) {
+      statusBar(); header("HID Ducky", "USB + BLE");
+      rr(8, 52, 224, 44, 8, p.fg, p.line);
+      c.beginPath(); c.arc(21, 74, 4.5, 0, Math.PI*2); c.fillStyle = p.mint; c.fill();
+      txt("USB-OTG HID Klávesnice (< 1 ms)", 33, 66, p.blue, 9.6, "left", true);
+      txt("Přepínání USB / Bluetooth LE", 33, 82, p.dim, 8.8);
+      rr(8, 104, 224, 54, 8, p.focus, p.accent, 1.5);
+      txt("Rozložení klávesnice (1 / 35)", 16, 117, p.blue, 9.2, "left", true);
+      txt("‹   Čeština (QWERTZ) [CS]   ›", 120, 139, p.text, 10.8, "center", true);
+      rr(8, 166, 224, 116, 8, p.bar, p.line);
+      txt("/ducky/test_diakritiky.duck", 16, 181, p.amber, 9.2, "left", true, 200, true);
+      ["DUCKY_LANG CS","DELAY 250","STRING Příliš žluťoučký kůň","STRINGLN @#$& 123!","✓ Dead-key ˇ/´/° + AltGr aktivní"].forEach((l,i) => txt(l, 16, 200+i*16, i===4?p.mint:p.text, 9, "left", false, 206, i<4));
+      navbar(["RET","LEFT","Spustit","RIGHT","FOLDER"]);
+    } else if (num === 112) {
+      statusBar(); header("Průběh skriptu", "78 %");
+      rr(8, 56, 224, 92, 9, p.fg, p.accent, 1.4);
+      txt("test_diakritiky.duck", 16, 74, p.accent, 11, "left", true, 200, true);
+      txt("Řádek 14 / 18 • Rozložení CS-QWERTZ", 16, 94, p.dim, 9.2);
+      rr(16, 114, 208, 10, 5, p.line); rr(16, 114, 162, 10, 5, p.accent);
+      txt("Odesláno: 142 znaků (0 chyb)", 16, 136, p.mint, 9.2, "left", true);
+      rr(8, 158, 224, 82, 8, p.bar, p.line);
+      txt("Poslední HID sekvence", 16, 173, p.blue, 9.2, "left", true);
+      txt("[Ř → DEAD(ˇ)+R]  [ů → SEMICOL]", 16, 194, p.text, 8.9, "left", false, 206, true);
+      txt("[@ → AltGr+V]    [# → AltGr+X]", 16, 214, p.text, 8.9, "left", false, 206, true);
+      rr(8, 250, 224, 30, 7, p.coral);
+      txt("Zastavit provádění", 120, 265, p.onAcc, 10.2, "center", true);
+      navbar(["RET","","X","",""]);
+    } else if (num === 113) {
+      statusBar(); header("Makro panel", "USB•CS");
+      [["Kopírovat","CTRL+C",p.mint],["Vložit","CTRL+V",p.blue],["Zpět","CTRL+Z",p.violet],["Terminál","GUI+R",p.amber],["Zamknout","GUI+L",p.coral],["Úlohy","C+S+ESC",p.blue],["Výřez","GUI+S+S",p.mint],["Ztlumit","MEDIA",p.pink],["Podpis","UTF-8",p.amber]].forEach((t,i) => {
+        const col = i%3, row = Math.floor(i/3), x = 9+col*75, y = 52+row*69;
+        rr(x, y, 71, 62, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        c.fillStyle = t[2]; c.fillRect(x+25, y+8, 21, 2);
+        txt(t[0], x+35.5, y+27, p.text, 10, "center", true);
+        txt(t[1], x+35.5, y+46, p.dim, 8.5, "center", false, 64, true);
+      });
+      txt("USB-HID [CS] → Kopírovat (CTRL+C)", 120, 274, p.mint, 9.2, "center", true);
+      navbar(["RET","USB/BLE","OK","CS","FOLDER"]);
+    } else if (num === 114) submenu("2,4 GHz (nRF24)", "3 rádia", ["Spektrální analyzátor 128 ch","Termální spektrogram 2,4 GHz","Monitor vytížení pásem ISM","Diagnostika modulů NRF 1–3","Kalibrace výkonu PA / LNA"], 0, "pulse", p.violet);
+    else if (num === 115) {
+      statusBar(); header("Spektrum 2,4 GHz", "128 ch");
+      rr(8, 52, 224, 152, 8, p.bar, p.line);
+      for (let ch = 0; ch < 52; ch++) {
+        const h = Math.min(116, Math.max(3, Math.round(86*Math.exp(-Math.pow((ch-11)/4.8,2)) + 96*Math.exp(-Math.pow((ch-27)/5,2)) + (ch%11===0?26:4))));
+        c.fillStyle = h > 72 ? p.violet : (h > 36 ? p.blue : p.mint);
+        c.fillRect(14 + ch*4.1, 186 - h, 3, h);
+      }
+      txt("2400", 14, 196, p.dim, 8.4, "left", false, 50, true);
+      txt("2442 MHz", 120, 196, p.dim, 8.4, "center", false, 70, true);
+      txt("2525", 226, 196, p.dim, 8.4, "right", false, 50, true);
+      rr(8, 212, 224, 66, 8, p.fg, p.line);
+      txt("Aktivní moduly SPI", 16, 228, p.blue, 9.4, "left", true);
+      txt("NRF #1 (CE 16) • NRF #2 (CE 22) • NRF #3", 16, 247, p.text, 9);
+      txt("Rychlost skenu: 240 přehledů / s", 16, 264, p.mint, 9, "left", true);
+      navbar(["RET","Pásmo","PEAK","NRF","REFRESH"]);
+    } else if (num === 116) {
+      statusBar(); header("Nastavení NRF", "3 / 3 OK");
+      [["Modul NRF24 #1 (PA+LNA)","GPIO CE 16 / CSN 17","Výkon: MAX (0 dBm)"],["Modul NRF24 #2 (SMD)","GPIO CE 22 / CSN 27","Výkon: HIGH (-6 dBm)"],["Modul NRF24 #3 (Ext.)","GPIO CE 15 / CSN 04","Výkon: HIGH (-6 dBm)"]].forEach((m,i) => {
+        const y = 54 + i*62;
+        rr(8, y, 224, 55, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        txt(m[0], 16, y+14, i===0?p.accent:p.text, 10, "left", true);
+        txt("OK", 224, y+14, p.mint, 8.8, "right", true, 30, true);
+        txt(m[1], 16, y+31, p.dim, 8.8, "left", false, 190, true);
+        txt(m[2], 16, y+45, p.blue, 8.8);
+      });
+      rr(8, 246, 224, 32, 7, p.accent);
+      txt("Ověřit komunikaci SPI všech rádií", 120, 262, p.onAcc, 9.8, "center", true);
+      navbar(["RET","DOWN","OK","UP","REFRESH"]);
+    } else if (num === 117) submenu("SubGHz (CC1101)", "433,92", ["Termální RF spektrogram","Logický analyzátor pulzů (.sub)","Záznam surového signálu RAW","Uložené profily na kartě SD","Nastavení frekvence a modulace"], 0, "subghz", p.pink);
+    else if (num === 119) {
+      statusBar(); header("Uložené profily", "4 / 4", true, true, true);
+      [["1. Brána_Sever.sub","RAW"],["2. Garáž_Domov.sub","12-bit"],["3. Zásuvka_01.sub","OOK"],["4. Meteostanice.sub","FSK"]].forEach((s,i) => {
+        const y = 54 + i*33;
+        if (i===0) rr(8, y, 224, 29, 8, p.focus, p.accent, 1.4);
+        else { c.fillStyle = p.hair; c.fillRect(12, y+30, 216, 1); }
+        txt(s[0], 16, y+14.5, i===0?p.accent:p.text, 10.2, "left", i===0);
+        txt(s[1], 224, y+14.5, p.dim, 9, "right", false, 50, true);
+      });
+      rr(8, 194, 224, 86, 8, p.fg, p.line);
+      txt("Parametry souboru .sub", 16, 209, p.blue, 9.2, "left", true);
+      txt("Frekvence: 433,92 MHz  •  AM650", 16, 228, p.text, 9.2);
+      txt("Vzorků RAW: 256 hran   •  CRC 8A1F", 16, 246, p.dim, 9, "left", false, 206, true);
+      txt("/subghz/Brana_Sever.sub", 16, 264, p.mint, 9, "left", false, 206, true);
+      navbar(["RET","DOWN","Pulzy","UP","FOLDER"]);
+    } else if (num === 120) {
+      statusBar(); header("Detail záznamu", "AM650");
+      rr(8, 54, 224, 140, 9, p.fg, p.line);
+      [["Název","Brána_Sever.sub"],["Pásmo","433,920 MHz"],["Modulace","AM650 OOK / ASK"],["Perioda","Te = 352 µs"],["Formát","Flipper SubGhz v1 ✓"]].forEach((r,i) => {
+        txt(r[0], 16, 73+i*24, p.dim, 9.4);
+        txt(r[1], 224, 73+i*24, i===4?p.accent:p.text, 9.6, "right", true);
+      });
+      rr(8, 204, 108, 32, 7, p.accent); txt("Otevřít v lupě", 62, 220, p.onAcc, 9.8, "center", true);
+      rr(124, 204, 108, 32, 7, p.fg, p.line); txt("Přejmenovat", 178, 220, p.text, 9.8, "center", true);
+      rr(8, 246, 224, 32, 7, p.fg, p.coral); txt("Odstranit záznam z karty SD", 120, 262, p.coral, 9.8, "center", true);
+      navbar(["RET","LEFT","OK","RIGHT","FOLDER"]);
+    } else if (num === 121) {
+      statusBar(); header("Analyzátor pulzů", "Lupa 4x");
+      rr(8, 52, 224, 92, 8, p.bar, p.line);
+      c.strokeStyle = p.accent; c.lineWidth = 1.7; c.beginPath(); c.moveTo(14, 124);
+      let cx = 14, hi = true;
+      [22,10,10,22,22,10,10,22,10,22,22,10,10].forEach(w => {
+        const yy = hi ? 70 : 124; c.lineTo(cx, yy); cx = Math.min(226, cx + w); c.lineTo(cx, yy); hi = !hi;
+      });
+      c.stroke();
+      rr(8, 152, 224, 80, 8, p.fg, p.line);
+      txt("Měření časování OOK", 16, 167, p.blue, 9.4, "left", true);
+      txt("Frekvence: 433,92 MHz • 64 hran", 16, 185, p.text, 9.8, "left", true);
+      txt("Te: 350 µs • 1 428 Bd • Střída 38 %", 16, 203, p.dim, 9);
+      txt("✓ Shoda: PWM / Princeton 24-bit", 16, 220, p.mint, 9, "left", true);
+      rr(8, 242, 108, 30, 7, p.accent); txt("Uložit .sub", 62, 257, p.onAcc, 10, "center", true);
+      rr(124, 242, 108, 30, 7, p.fg, p.line); txt("Načíst .sub", 178, 257, p.text, 10, "center", true);
+      navbar(["RET","Lupa","REFRESH","Spektr.","FOLDER"]);
+    } else if (num === 122) {
+      statusBar(); header("Záznam IR signálu", "38 kHz");
+      rr(8, 52, 224, 68, 8, p.fg, p.accent, 1.4);
+      txt("Zachycený rámec NEC 32-bit", 16, 68, p.blue, 9.6, "left", true);
+      txt("Kód: 0x20DF10EF   Adr: 0x04", 16, 87, p.text, 10, "left", true, 206, true);
+      txt("67 hran • Aktivní LOW v pořádku", 16, 105, p.mint, 9);
+      rr(8, 128, 224, 96, 8, p.bar, p.line);
+      txt("Živý IR osciloskop (GPIO 14)", 16, 142, p.dim, 8.8);
+      c.strokeStyle = p.amber; c.lineWidth = 1.7; c.beginPath(); c.moveTo(14, 204);
+      let cx = 14;
+      [28,14,7,7,7,15,7,7,7,15,7,15,7,7,7,15,7,24].forEach((w,i) => {
+        const yy = i%2===0 ? 160 : 204; c.lineTo(cx, yy); cx = Math.min(226, cx + w); c.lineTo(cx, yy);
+      });
+      c.stroke();
+      rr(8, 236, 108, 34, 7, p.accent); txt("Uložit do .ir", 62, 253, p.onAcc, 10, "center", true);
+      rr(124, 236, 108, 34, 7, p.fg, p.line); txt("Odeslat test", 178, 253, p.text, 10, "center", true);
+      navbar(["RET","","Uložit","","REFRESH"]);
+    } else if (num === 123 || num === 124) {
+      const learn = num === 124;
+      statusBar(); header("Učící se ovladač", learn ? "UČENÍ*" : "VYSÍLÁNÍ");
+      rr(8, 50, 224, 24, 7, p.fg, p.line);
+      txt("‹   Obývák — TV + Audio (1 / 4)   ›", 120, 62, p.blue, 9.5, "center", true);
+      ["PWR","MUTE","VSTUP","VOL+","CH+","MENU","VOL-","CH-","OK","PŘED","DOMŮ","DALŠÍ"].forEach((k,i) => {
+        const col = i%3, row = Math.floor(i/3), x = 8+col*75, y = 80+row*47;
+        const has = [0,1,3,4,6,7,8].includes(i), foc = learn && i === 2;
+        rr(x, y, 71, 41, 8, (learn||foc)?p.focus:p.fg, foc?p.amber:(has?p.accent:p.line), foc?1.6:1);
+        if (has) { c.beginPath(); c.arc(x+61, y+9, 2.4, 0, Math.PI*2); c.fillStyle = i===0?p.coral:p.mint; c.fill(); }
+        txt(k, x+35.5, y+21, i===0?p.coral:(foc?p.amber:(has?p.text:p.dim)), 10, "center", true);
+      });
+      txt(learn ? "Namiřte ovladač a stiskněte VSTUP…" : "✓ Připraveno 7 naučených tlačítek (.ir)", 120, 276, learn?p.amber:p.mint, 9, "center", true);
+      navbar(["RET","Místn.",learn?"HOTOVO":"UČIT","Kruh","FOLDER"]);
+    } else if (num === 125) submenu("RFID / NFC", "13,56 MHz", ["Čtečka karet ISO14443A","NDEF & QR NFC Studio","Výpis stránek paměti NTAG","Uložené karty na SD (.nfc)","Diagnostika čipu PN532"], 0, "nfc", p.blue);
+    else if (num === 126) {
+      statusBar(); header("Čtečka karet", "PN532");
+      rr(8, 56, 224, 150, 10, p.fg, p.line);
+      c.beginPath(); c.arc(120, 114, 34, 0, Math.PI*2); c.fillStyle = p.bar; c.fill(); c.strokeStyle = p.blue; c.lineWidth = 1.4; c.stroke();
+      icon("nfc", 120, 114, p.blue, 1.15);
+      txt("Přiložte kartu nebo tag k anténě", 120, 168, p.text, 10.4, "center", true);
+      txt("ISO14443A • MIFARE • NTAG213/215/216", 120, 187, p.dim, 8.8, "center");
+      rr(8, 216, 224, 62, 8, p.bar, p.hair);
+      txt("Stav modulu SPI (GPIO 5)", 16, 233, p.blue, 9.2, "left", true);
+      txt("PN532 v1.6 • Okamžitý návrat Zpět", 16, 253, p.mint, 9);
+      navbar(["RET","NDEF","Sken","Uložené","FOLDER"]);
+    } else if (num === 127) {
+      statusBar(); header("Čtečka karet", "NTAG215");
+      rr(8, 52, 224, 58, 9, p.focus, p.accent, 1.5);
+      icon("nfc", 28, 81, p.accent, 1.05);
+      txt("Tag detekován (7-byte UID)", 50, 70, p.accent, 10.8, "left", true);
+      txt("04 : A2 : 91 : 7C : 3E : 61 : 80", 50, 90, p.text, 9.6, "left", true, 174, true);
+      rr(8, 118, 224, 114, 9, p.fg, p.line);
+      [["Typ čipu","NXP NTAG215 (504 B)"],["ATQA / SAK","00 44  /  00"],["Přečteno stránek","135 / 135 (OK)"],["Záznam NDEF","URL (github.com/…)"]].forEach((r,i) => {
+        txt(r[0], 16, 136+i*23, p.dim, 9.2);
+        txt(r[1], 224, 136+i*23, i===2?p.mint:p.text, 9.3, "right", true);
+      });
+      rr(8, 242, 108, 32, 7, p.accent); txt("Uložit .nfc", 62, 258, p.onAcc, 10, "center", true);
+      rr(124, 242, 108, 32, 7, p.fg, p.line); txt("NDEF Studio", 178, 258, p.text, 10, "center", true);
+      navbar(["RET","Výpis","Uložit","QR kód","REFRESH"]);
+    } else if (num === 128) {
+      statusBar(); header("Výpis paměti", "Str. 0–134");
+      rr(8, 52, 224, 226, 8, p.bar, p.line);
+      txt("STR   HEX DATA (4 B)     ASCII", 16, 68, p.blue, 9, "left", true, 208, true);
+      [["P004","03 29 D1 01",". ) . ."],["P005","25 55 04 67","% U . g"],["P006","69 74 68 75","i t h u"],["P007","62 2E 63 6F","b . c o"],["P008","6D 2F 4B 2D","m / K -"],["P064","54 02 63 73","T . c s"],["P129","4D 4B 56 32","M K V 2"],["P134","00 00 00 BD",". . . ."]].forEach((d,i) => {
+        txt(d[0], 16, 92+i*22, p.amber, 9.2, "left", true, 50, true);
+        txt(d[1], 64, 92+i*22, p.text, 9.2, "left", false, 100, true);
+        txt(d[2], 170, 92+i*22, p.mint, 9.2, "left", false, 56, true);
+      });
+      navbar(["RET","DOWN","Uložit","UP","NDEF"]);
+    } else if (num === 129 || num === 147) {
+      statusBar(); header("NDEF a QR studio", num===147 ? "Světlý" : "Vizitka");
+      rr(8, 52, 224, 92, 9, p.fg, p.accent, 1.4);
+      txt(num===147 ? "NDEF URL záznam (0x04)" : "Vizitka vCard 3.0 (UTF-8)", 16, 68, p.blue, 10.2, "left", true);
+      txt("UID: 04:A2:91:7C:3E:61:80 • NTAG215", 16, 85, p.dim, 8.8, "left", false, 206, true);
+      txt(num===147 ? "https://github.com/K-Spade/ESP32-DIV" : "Ing. Jan Novák • +420 777 123 456", 16, 106, p.text, 10, "left", true, 208);
+      txt(num===147 ? "11 stránek • CRC v pořádku" : "jan.novak@mksignal.cz", 16, 125, p.mint, 9.3);
+      [["Přečíst tag",true],["Zapsat NDEF",false],["Změnit typ",false],["Zobrazit QR",true],["Uložit .nfc",false],["Načíst .nfc",false]].forEach((b,i) => {
+        const x = 8+(i%2)*115, y = 154+Math.floor(i/2)*43;
+        rr(x, y, 109, 35, 7, b[1]?p.accent:p.fg, b[1]?null:p.line);
+        txt(b[0], x+54.5, y+18, b[1]?p.onAcc:p.text, 9.6, "center", true);
+      });
+      navbar(["RET","Typ","QR kód","FOLDER","RIGHT"]);
+    } else if (num === 130) {
+      statusBar(); header("QR kód záznamu", "ECC-M");
+      qr(120, 148, 164, "https://github.com/K-Spade/ESP32-DIV");
+      txt("github.com/K-Spade/ESP32-DIV", 120, 250, p.text, 9.8, "center", true);
+      txt("Naskenujte fotoaparátem telefonu", 120, 269, p.mint, 9, "center");
+      navbar(["RET","LEFT","Zavřít","RIGHT","Uložit"]);
+    } else if (num === 131) {
+      statusBar(); header("Wi-Fi NFC tag", "WPA2");
+      rr(8, 54, 224, 134, 9, p.fg, p.line);
+      txt("application/vnd.wfa.wsc", 16, 71, p.blue, 9.4, "left", true, 206, true);
+      txt("Název sítě (SSID)", 16, 93, p.dim, 9);
+      txt("MK_SIGNAL_LAB", 16, 110, p.text, 11, "left", true);
+      txt("Ověření a šifrování", 16, 135, p.dim, 9);
+      txt("WPA2-Personal / AES • 76 B NDEF", 16, 152, p.mint, 9.5, "left", true);
+      txt("Přiložením telefonu se síť spáruje", 16, 173, p.dim, 8.8);
+      rr(8, 198, 224, 34, 8, p.accent); txt("Zapsat konfiguraci na NTAG", 120, 215, p.onAcc, 10.2, "center", true);
+      rr(8, 240, 224, 34, 8, p.fg, p.line); txt("Zobrazit párovací Wi-Fi QR kód", 120, 257, p.text, 10, "center", true);
+      navbar(["RET","Upravit","Zapsat","QR kód","FOLDER"]);
+    } else if (num === 132) {
+      statusBar(); header("Knihovna .nfc", "5 karet", true, true, true);
+      [["vizitka_novak.nfc","NTAG215 • 540 B"],["wifi_laborator.nfc","NTAG213 • 180 B"],["pristup_dilna.nfc","MIFARE 1K • 1 KB"],["odkaz_projekt.nfc","NTAG215 • 540 B"],["rezerva_tag05.nfc","NTAG216 • 924 B"]].forEach((f,i) => {
+        const y = 54 + i*44;
+        rr(8, y, 224, 38, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        icon("nfc", 24, y+19, i===0?p.accent:p.blue, 0.76);
+        txt(f[0], 42, y+13, i===0?p.accent:p.text, 10, "left", true);
+        txt(f[1] + " • Flipper v4", 42, y+27, p.dim, 8.7);
+      });
+      navbar(["RET","DOWN","Otevřít","UP","QR kód"]);
+    } else if (num === 133) submenu("GPS / GNSS", "FIX 3D", ["Družice GNSS a mapa oblohy","Záznamník trasy GPX 1.1","Vektorový 360° kompas k bodu","Správa uložených bodů (.csv)","Synchronizace hodin RTC"], 1, "gps", p.mint);
+    else if (num === 134) {
+      statusBar(); header("GPX záznam trasy", "ZÁZNAM");
+      rr(8, 52, 224, 90, 8, p.fg, p.accent, 1.4);
+      txt("50.087512° S, 14.421348° V", 16, 68, p.text, 10, "left", true, 206, true);
+      txt("Trasa: 3,42 km (248 bodů) • 5,8 km/h", 16, 88, p.mint, 9.5, "left", true);
+      txt("Výška: 214,6 m • RTC UTC synchronizováno", 16, 106, p.dim, 8.9);
+      txt("/gps_tracks/trk_20261231_1325.gpx", 16, 125, p.blue, 8.8, "left", false, 206, true);
+      rr(8, 150, 224, 80, 8, p.bar, p.line);
+      txt("Výškový profil trasy (198–242 m)", 16, 164, p.dim, 8.8);
+      c.strokeStyle = p.accent; c.lineWidth = 1.8; c.beginPath();
+      for (let i = 0; i < 44; i++) { const x = 14+i*4.9, y = 214 - Math.sin(i*0.2)*15 - i*0.34; if (i===0) c.moveTo(x,y); else c.lineTo(x,y); }
+      c.stroke();
+      rr(8, 240, 224, 34, 8, p.coral); txt("Zastavit a uzavřít soubor .GPX", 120, 257, p.onAcc, 10, "center", true);
+      navbar(["RET","Bod+","Uložit","Kompas","GPS"]);
+    } else if (num === 135) {
+      statusBar(); header("Kompas k bodu", "1,42 km");
+      rr(8, 50, 224, 24, 7, p.fg, p.line);
+      txt("‹  Praha — Staroměstské nám. (1/3)  ›", 120, 62, p.blue, 9.4, "center", true);
+      const cx = 120, cy = 152, r = 56;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI*2); c.fillStyle = p.bar; c.fill(); c.strokeStyle = p.line; c.lineWidth = 1.3; c.stroke();
+      txt("S", cx, cy-r+10, p.coral, 9.8, "center", true);
+      txt("V", cx+r-10, cy, p.dim, 9, "center", true);
+      txt("J", cx, cy+r-10, p.dim, 9, "center", true);
+      txt("Z", cx-r+10, cy, p.dim, 9, "center", true);
+      const ang = (122 - 90) * Math.PI / 180;
+      c.fillStyle = p.accent; c.beginPath();
+      c.moveTo(cx+Math.cos(ang)*40, cy+Math.sin(ang)*40);
+      c.lineTo(cx+Math.cos(ang+2.5)*15, cy+Math.sin(ang+2.5)*15);
+      c.lineTo(cx+Math.cos(ang-2.5)*15, cy+Math.sin(ang-2.5)*15);
+      c.closePath(); c.fill();
+      txt("Azimut cíle: 122° (JV) • Kurz: 118°", 120, 226, p.mint, 9.8, "center", true);
+      rr(8, 244, 224, 30, 7, p.fg, p.accent); txt("+ Uložit aktuální polohu", 120, 259, p.accent, 9.8, "center", true);
+      navbar(["RET","LEFT","GPX","RIGHT","GPS"]);
+    } else if (num === 136) {
+      statusBar(); header("Uložené body", "4 body", true, true);
+      [["Praha — Centrum","50.0875° S, 14.4213° V","1,42 km"],["Základna Poberouní","49.9632° S, 14.0721° V","28,4 km"],["Rozhledna Děvín","50.0441° S, 14.4032° V","4,85 km"],["Měřicí bod B2","50.0912° S, 14.4350° V","640 m"]].forEach((w,i) => {
+        const y = 54 + i*54;
+        rr(8, y, 224, 47, 8, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        txt(w[0], 16, y+15, i===0?p.accent:p.text, 10.4, "left", true);
+        txt(w[2], 224, y+15, p.mint, 9.8, "right", true, 64, true);
+        txt(w[1], 16, y+32, p.dim, 8.8, "left", false, 200, true);
+      });
+      navbar(["RET","DOWN","Navig.","UP","Nový"]);
+    } else if (num === 137) {
+      statusBar(); header("Web/USB SD disk", "Wi-Fi");
+      rr(8, 50, 109, 21, 10.5, p.accent); txt("Webový SD server", 62.5, 60.5, p.onAcc, 9.2, "center", true);
+      rr(123, 50, 109, 21, 10.5, p.fg, p.line); txt("USB Mass Storage", 177.5, 60.5, p.text, 9.2, "center");
+      rr(8, 78, 224, 136, 9, p.fg, p.line);
+      txt("Přístupový bod pro správu SD", 16, 94, p.blue, 9.8, "left", true);
+      txt("SSID:   DIV-SD-2A4F", 16, 113, p.text, 10, "left", true, 200, true);
+      txt("WPA2:   87412963", 16, 131, p.text, 10, "left", false, 200, true);
+      txt("URL:    http://192.168.4.1", 16, 149, p.accent, 10, "left", true, 200, true);
+      txt("Jednorázový PIN:  482 917", 16, 171, p.amber, 10.4, "left", true);
+      txt("Využito: 412 MB / 15 920 MB (FAT32)", 16, 194, p.dim, 9);
+      rr(8, 224, 224, 34, 8, p.accent); txt("Zobrazit Wi-Fi QR kód pro telefon", 120, 241, p.onAcc, 10, "center", true);
+      navbar(["RET","Režim","QR kód","FOLDER","REFRESH"]);
+    } else if (num === 138) {
+      statusBar(); header("Připojení k SD", "WPA2 QR");
+      qr(120, 148, 160, "WIFI:T:WPA;S:DIV-SD-2A4F;P:87412963;;");
+      txt("DIV-SD-2A4F • PIN: 482 917", 120, 248, p.mint, 9.6, "center", true);
+      txt("Po připojení otevřete 192.168.4.1", 120, 268, p.dim, 9, "center");
+      navbar(["RET","","Zavřít","","USB"]);
+    } else if (num === 139) {
+      statusBar(); header("Web/USB SD disk", "USB-OTG");
+      rr(8, 50, 109, 21, 10.5, p.fg, p.line); txt("Webový SD server", 62.5, 60.5, p.text, 9.2, "center");
+      rr(123, 50, 109, 21, 10.5, p.accent); txt("USB Mass Storage", 177.5, 60.5, p.onAcc, 9.2, "center", true);
+      rr(8, 78, 224, 168, 9, p.fg, p.accent, 1.4);
+      txt("TinyUSB Mass Storage (MSC)", 16, 98, p.blue, 10.2, "left", true);
+      txt("Stav: Připojeno k počítači ✓", 16, 120, p.mint, 10.4, "left", true);
+      txt("Jednotka: MKSIGNAL DIV_V2_SD", 16, 142, p.text, 9.5, "left", false, 204, true);
+      txt("Čtení sektorů: 1 428 • Zápis: 96", 16, 164, p.dim, 9.2);
+      txt("• Lokální FatFS bezpečně zaparkován", 16, 194, p.text, 9.1);
+      txt("• Automatické připojení SD po návratu", 16, 214, p.mint, 9.1, "left", true);
+      navbar(["RET","Wi-Fi","Odpojit","",""]);
+    } else if (num === 140) {
+      statusBar(86, false); header("Baterie a snímek", "4,04 V");
+      rr(8, 52, 224, 76, 9, p.fg, p.line);
+      rr(16, 61, 134, 13, 4, p.bar, p.line); rr(18, 63, 112, 9, 3, p.mint);
+      txt("86 %", 224, 67.5, p.mint, 10.5, "right", true);
+      txt("Výdrž: 23 h 25 min (Auto-Dim)", 16, 88, p.text, 9.4);
+      txt("Teplota SoC: 38,6 °C • Heap: 214 KB", 16, 106, p.dim, 9.1);
+      [["Úspora podsvícení: 1 min",false],["Uložit 24-bit .BMP snímek displeje",true],["Odložený snímek obrazovky (3 s)",false],["Přepnout do Light-Sleep (< 8 mA)",false]].forEach((a,i) => {
+        const y = 136 + i*33;
+        rr(8, y, 224, 28, 7, a[1]?p.accent:p.fg, a[1]?null:p.line);
+        txt(a[0], 120, y+14, a[1]?p.onAcc:p.text, 9.6, "center", true);
+      });
+      txt("Zkratka: LEFT + RIGHT = .BMP snímek", 120, 277, p.blue, 8.8, "center", true);
+      navbar(["RET","Čas","Snímek","FOLDER","Spánek"]);
+    } else if (num === 141 || num === 142) {
+      statusBar(); header("Výběr jazyka", num===141 ? "1 / 4" : "4 / 4");
+      const list = num===141
+        ? [["CS","Czech","Čeština",true],["SK","Slovak","Slovenčina",false],["EN","English","English",false],["DE","German","Deutsch",false],["PL","Polish","Polski",false],["FR","French","Français",false],["ES","Spanish","Español",false],["IT","Italian","Italiano",false],["UK","Ukrainian","Українська",false],["EL","Greek","Ελληνικά",false]]
+        : [["JA","Japanese","日本語",false],["KO","Korean","한국어",false],["ZH","Chinese","简体中文",false],["TW","Trad. CN","繁體中文",false],["HI","Hindi","हिन्दी",false],["AR","Arabic RTL","العربية",true],["VI","Vietnam.","Tiếng Việt",false],["TR","Turkish","Türkçe",false]];
+      list.forEach((l, slot) => {
+        const col = slot%2, row = Math.floor(slot/2), x = 8+col*114, y = 52+row*45;
+        rr(x, y, 110, 40, 7, l[3]?p.focus:p.fg, l[3]?p.accent:p.line, l[3]?1.6:1);
+        rr(x+5, y+5, 24, 13, 4, l[3]?p.accent:p.bar);
+        txt(l[0], x+17, y+11.5, l[3]?p.onAcc:p.dim, 8.2, "center", true, 22, true);
+        txt(l[1], x+33, y+11.5, p.dim, 8.3);
+        txt(l[2], x+7, y+28.5, l[3]?p.accent:p.text, 10.6, "left", true, 96);
+      });
+      rr(8, 283, 68, 27, 7, p.fg, p.line); txt("‹ Předch.", 42, 296.5, p.text, 9.5, "center", true);
+      rr(86, 283, 68, 27, 7, p.fg, p.line); txt("Zpět", 120, 296.5, p.text, 9.5, "center", true);
+      rr(164, 283, 68, 27, 7, p.accent); txt("Další ›", 198, 296.5, p.onAcc, 9.5, "center", true);
+    } else if (num === 143) {
+      statusBar(); header("Oblíbené", "7 / 7");
+      [["RF spektrogram","315/433/868 MHz + 2,4 GHz",p.mint],["Univerzální IR ovladač","Kruhový D-pad • Flipper .ir",p.amber],["Družice GNSS","Mapa oblohy • SNR • FIX 3D",p.blue],["NDEF a QR studio","Vizitky / Wi-Fi / URL • QR",p.violet],["Analyzátor pulzů","Logický osciloskop OOK",p.pink],["Makro panel 3×3","USB-OTG & BLE klávesnice",p.amber],["Web/USB SD disk","Správa SD přes Wi-Fi i USB",p.blue]].forEach((f,i) => {
+        const y = 50 + i*33.5;
+        rr(8, y, 224, 30, 7, i===0?p.focus:p.fg, i===0?p.accent:p.line);
+        c.beginPath(); c.arc(19, y+15, 3, 0, Math.PI*2); c.fillStyle = f[2]; c.fill();
+        txt(f[0], 30, y+10.5, i===0?p.accent:p.text, 10, "left", true);
+        txt(f[1], 30, y+22.5, p.dim, 8.3);
+        txt("›", 222, y+15, p.dim, 13, "right", true);
+      });
+      navbar(["RET","DOWN","Otevřít","UP","Upravit"]);
+    } else if (num === 144) {
+      statusBar(); header("Upravit oblíbené", "7 vybráno");
+      [["RF spektrogram (Sub-GHz / Wi-Fi)",true],["Univerzální kruhový IR ovladač",true],["Družice GNSS a mapa oblohy",true],["NDEF a QR NFC studio",true],["Analyzátor pulzů (.sub)",true],["Skener lokální sítě ARP",false],["Správce souborů karty SD",false]].forEach((it,i) => {
+        const y = 52 + i*33;
+        rr(8, y, 224, 29, 7, i===5?p.focus:p.fg, i===5?p.accent:p.line);
+        rr(15, y+7, 15, 15, 4, it[1]?p.accent:p.bar, it[1]?null:p.line);
+        if (it[1]) txt("✓", 22.5, y+15, p.onAcc, 9.5, "center", true);
+        txt(it[0], 38, y+14.5, p.text, 9.6, "left", it[1], 180);
+      });
+      navbar(["RET","DOWN","Přepnout","UP","Uložit"]);
+    } else if (num === 145) {
+      // Main Menu in Light/Selected theme
+      c.strokeStyle = p.wave; c.lineWidth = 1;
+      for (let b = 36; b < 316; b += 26) { c.beginPath(); for (let x = 0; x <= 240; x += 8) { const y = b + Math.sin(x*0.032 + b*0.07)*5; if (x===0) c.moveTo(x,y); else c.lineTo(x,y); } c.stroke(); }
+      statusBar();
+      [["WiFi","wifi",p.mint],["Bluetooth","bt",p.blue],["2,4 GHz","pulse",p.violet],["SubGHz","subghz",p.pink],["Další","more",p.amber],["Nástroje","tools",p.mint],["Nastavení","settings",p.blue],["O zařízení","about",p.violet]].forEach((t,idx) => {
+        const col = idx%2, row = Math.floor(idx/2), x = 10+col*116, y = 30+row*71, foc = idx===0;
+        rr(x, y, 104, 63, 9, foc?p.focus:p.fg, foc?p.accent:p.line, foc?1.7:1);
+        c.fillStyle = foc?p.accent:p.dots;
+        for (let r=0;r<2;r++) for (let cl=0;cl<3;cl++) c.fillRect(x+88+cl*3.5, y+6+r*3.5, 1.5, 1.5);
+        icon(t[1], x+52, y+22, t[2]);
+        txt(t[0], x+52, y+46, foc?p.accent:p.text, 11.2, "center", true);
+        if (foc) rr(x+39, y+58, 26, 2, 1, p.accent);
+      });
+    } else if (num === 146) {
+      statusBar(); header("", null, true, true, true);
+      rr(10, 52, 220, 68, 8, p.fg, p.line);
+      txt("Profil", 18, 63, p.blue, 9.2, "left", true);
+      txt("Název", 18, 79, p.dim, 9.2); txt("Aster 02", 58, 79, p.text, 10.2, "left", true);
+      txt("Číslo", 148, 79, p.dim, 9.2); txt("2 / 3", 184, 79, p.text, 10.2, "left", true);
+      txt("Typ", 18, 94, p.dim, 9.2);   txt("TV", 58, 94, p.text, 10.2, "left", true);
+      txt("Bity", 148, 94, p.dim, 9.2);  txt("32", 184, 94, p.text, 10.2, "left", true);
+      txt("Zdroj", 18, 109, p.dim, 9.2); txt("Aster_02.ir", 58, 109, p.text, 10.2, "left", true);
+      rr(10, 128, 68, 30, 8, p.fg, p.line); icon("power", 44, 143, p.coral, 0.9);
+      rr(86, 128, 68, 30, 8, p.fg, p.line); txt("MUTE", 120, 143, p.text, 9.5, "center", true);
+      rr(162, 128, 68, 30, 8, p.fg, p.line); icon("return", 196, 143, p.text, 0.85);
+      [[14,"VOL"],[184,"CH"]].forEach(([rx,rl]) => {
+        rr(rx, 176, 42, 92, 10, p.fg, p.line);
+        txt("+", rx+21, 194, p.text, 14, "center"); txt(rl, rx+21, 222, p.blue, 8.8, "center", true); txt("−", rx+21, 250, p.text, 14, "center");
+      });
+      c.beginPath(); c.arc(120, 222, 46, 0, Math.PI*2); c.fillStyle = p.fg; c.fill(); c.strokeStyle = p.line; c.lineWidth = 1.2; c.stroke();
+      c.beginPath(); c.arc(120, 222, 18.5, 0, Math.PI*2); c.fillStyle = p.accent; c.fill();
+      txt("OK", 120, 222.5, p.onAcc, 10.8, "center", true);
+      navbar(["LEFT","FOLDER","X","REFRESH","RIGHT"]);
+    } else if (num === 148) {
+      statusBar(); header("Družice GNSS", "FIX 3D", false);
+      ["Přehled","Obloha","Signály"].forEach((l,i) => {
+        rr(10+i*75, 49, 70, 20, 10, i===0?p.accent:p.fg, i===0?null:p.line);
+        txt(l, 45+i*75, 59.5, i===0?p.onAcc:p.text, 9.6, "center", true);
+      });
+      [["UTC","13:25:08",p.text],["DOP","1.2",p.mint],["FIX","09 / 12",p.blue]].forEach((m,i) => {
+        rr(10+i*75, 75, 70, 32, 6, p.fg, p.line);
+        txt(m[0], 17+i*75, 84, p.dim, 8.2);
+        txt(m[1], 17+i*75, 98, m[2], 10, "left", true, 58, true);
+      });
+      c.beginPath(); c.arc(120, 172, 48, 0, Math.PI*2); c.fillStyle = p.bar; c.fill(); c.strokeStyle = p.line; c.stroke();
+      [[-18,-22,p.mint],[20,-14,p.blue],[14,22,p.amber],[-24,12,p.violet]].forEach(([dx,dy,cl]) => {
+        c.beginPath(); c.arc(120+dx, 172+dy, 5.2, 0, Math.PI*2); c.strokeStyle = p.text; c.stroke();
+        c.beginPath(); c.arc(120+dx, 172+dy, 2.8, 0, Math.PI*2); c.fillStyle = cl; c.fill();
+      });
+      [["G04",46,p.mint],["E18",44,p.blue]].forEach(([id,snr,cl],i) => {
+        const by = 256 + i*16;
+        txt(id, 12, by, p.text, 9.2, "left", false, 30, true);
+        rr(46, by-4.5, 152, 9, 4.5, p.line); rr(46, by-4.5, Math.round(snr/50*152), 9, 4.5, cl);
+        txt(String(snr), 226, by, p.text, 9.2, "right", false, 24, true);
+      });
+      navbar(["RET","LEFT","GPS","RIGHT","REFRESH"]);
+    }
+  }
+
+  function renderFilterBar() {
+    const bar = document.getElementById("filterBar");
+    bar.innerHTML = "";
+    FILTERS.forEach(([id, label]) => {
+      const btn = document.createElement("button");
+      const act = activeFilter === id;
+      btn.className = `px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition ${
+        act
+          ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]"
+          : "bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]"
+      }`;
+      btn.textContent = label;
+      btn.onclick = () => { activeFilter = id; renderFilterBar(); renderSheets(); };
+      bar.appendChild(btn);
+    });
+  }
+
+  function openZoom(num, caption, src) {
+    document.getElementById("zoomNum").textContent = String(num).padStart(3, "0");
+    document.getElementById("zoomTitle").textContent = caption;
+    document.getElementById("zoomMeta").textContent = `240 × 320 / RGB565 • ${src}`;
+    drawScreenOnCanvas(document.getElementById("zoomCanvas"), num, 3);
+    const modal = document.getElementById("zoomModal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function renderSheets() {
+    const root = document.getElementById("sheetsRoot");
+    root.innerHTML = "";
+    SHEETS.filter(sh => activeFilter === "all" || sh.cat === activeFilter).forEach(sh => {
+      const card = document.createElement("section");
+      card.className = "bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4 shadow-sm";
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)] text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-sm inline-block" style="background:#0F7B60"></span>
+            <span class="font-bold">ESP32-DIV</span>
+            <span class="text-[var(--muted-foreground)]">ROZHRANÍ V ČEŠTINĚ</span>
+          </div>
+          <span class="font-mono font-semibold text-[var(--primary)]">LIST ${String(sh.id).padStart(2,"0")} / 12</span>
+        </div>
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold">${sh.title}</h2>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">${sh.note}</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1" id="grid-${sh.id}"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] font-mono">
+          <span>240 × 320 / RGB565</span>
+          <span>${sh.src}</span>
+        </div>
+      `;
+      root.appendChild(card);
+
+      const grid = card.querySelector(`#grid-${sh.id}`);
+      sh.screens.forEach(([num, caption]) => {
+        const cell = document.createElement("div");
+        cell.className = "flex flex-col items-center sm:items-start space-y-2 group cursor-pointer";
+        cell.innerHTML = `
+          <div class="w-full flex justify-center p-2 rounded-xl bg-[#070B11] border border-[var(--border)] group-hover:border-[var(--primary)] transition">
+            <canvas width="240" height="320" class="w-[216px] h-[288px] rounded block"></canvas>
+          </div>
+          <div class="flex items-baseline gap-2 px-0.5 text-xs">
+            <span class="font-mono font-bold text-[var(--primary)]">${String(num).padStart(3,"0")}</span>
+            <span class="font-semibold text-[var(--foreground)]">${caption}</span>
+          </div>
+        `;
+        const cv = cell.querySelector("canvas");
+        drawScreenOnCanvas(cv, num, 2);
+        cell.onclick = () => openZoom(num, caption, sh.src);
+        grid.appendChild(cell);
+      });
+    });
+  }
+
+  document.getElementById("btnForceTheme").onclick = () => {
+    themeMode = (themeMode + 1) % 3;
+    const labels = [
+      "🌓 Režim katalogu: Dle listu (Tmavý + Světlý)",
+      "🌑 Režim katalogu: Vše Tmavý motiv (#090E16)",
+      "☀️ Režim katalogu: Vše Světlý motiv (#EEF3F7)"
+    ];
+    document.getElementById("btnForceTheme").textContent = labels[themeMode];
+    renderSheets();
+  };
+  document.getElementById("btnCloseZoom").onclick = () => {
+    const modal = document.getElementById("zoomModal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  };
+  document.getElementById("zoomModal").addEventListener("click", (e) => {
+    if (e.target.id === "zoomModal") document.getElementById("btnCloseZoom").click();
+  });
+
+  renderFilterBar();
+  renderSheets();
+  </script>
+</body>
+</html>
